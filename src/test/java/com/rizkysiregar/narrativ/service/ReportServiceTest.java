@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminReportDTO;
@@ -81,6 +83,8 @@ class ReportServiceTest {
     private AuditLogService auditLogService;
     @Mock
     private FileStorageService fileStorageService;
+    @Mock
+    private EngagementOutbox engagementOutbox;
 
     @InjectMocks
     private ReportService service;
@@ -133,7 +137,23 @@ class ReportServiceTest {
         assertEquals(ReportTargetType.POST, saved.getValue().getTargetType());
         assertEquals(post.getId(), saved.getValue().getTargetId());
         assertEquals("buy now", saved.getValue().getDescription());
+        // an open report on a post counts in the ranking, so Kafka hears about it
+        verify(engagementOutbox).record(EngagementType.REPORTED, post.getId(), post.getUser().getId(), reporterId);
         assertEquals(ReportStatus.OPEN, saved.getValue().getStatus());
+    }
+
+    @Test
+    void createReport_aReportOnACommentDoesNotTouchThePostCounters() {
+        UserEntity commenter = user("commenter");
+        PostEntity post = post(user("author"));
+        CommentEntity comment = comment(commenter, post);
+        when(commentRepository.findById(comment.getId())).thenReturn(Optional.of(comment));
+        when(postRepository.existsInteractableById(post.getId())).thenReturn(true);
+
+        service.createReport(reporterId,
+                new CreateReportRequest(ReportTargetType.COMMENT, comment.getId().toString(), ReportReason.SPAM, null));
+
+        verifyNoInteractions(engagementOutbox);
     }
 
     @Test
@@ -225,6 +245,29 @@ class ReportServiceTest {
         verifyNoInteractions(moderationService, userManagementService);
         verify(auditLogService).record(eq(AdminAuditAction.REPORT_RESOLVE), eq(AuditTargetType.REPORT),
                 eq(report.getId().toString()), isNull(), any());
+    }
+
+    @Test
+    void resolve_aPostReportClosedIsOneOpenReportLessForKafka() {
+        UUID postId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        ReportEntity report = openReport(ReportTargetType.POST, postId);
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(postRepository.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
+
+        service.resolve(report.getId().toString(), new ResolveReportRequest(ReportAction.NONE, null), adminId);
+
+        verify(engagementOutbox).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
+    }
+
+    @Test
+    void resolve_aCommentReportClosedRecordsNothingForKafka() {
+        ReportEntity report = openReport(ReportTargetType.COMMENT, UUID.randomUUID());
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+
+        service.resolve(report.getId().toString(), new ResolveReportRequest(ReportAction.NONE, null), adminId);
+
+        verifyNoInteractions(engagementOutbox);
     }
 
     @Test
@@ -337,6 +380,19 @@ class ReportServiceTest {
         verifyNoInteractions(moderationService, userManagementService);
         verify(auditLogService).record(eq(AdminAuditAction.REPORT_DISMISS), eq(AuditTargetType.REPORT),
                 eq(report.getId().toString()), eq("tidak melanggar"), any());
+    }
+
+    @Test
+    void dismiss_aPostReportClosedIsOneOpenReportLessForKafka() {
+        UUID postId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        ReportEntity report = openReport(ReportTargetType.POST, postId);
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(postRepository.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
+
+        service.dismiss(report.getId().toString(), new DismissReportRequest("tidak melanggar"), adminId);
+
+        verify(engagementOutbox).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
     }
 
     @Test

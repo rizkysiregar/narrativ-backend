@@ -12,6 +12,8 @@ import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.model.enums.ReportAction;
 import com.rizkysiregar.narrativ.model.enums.ReportReason;
 import com.rizkysiregar.narrativ.model.enums.ReportStatus;
@@ -78,6 +80,7 @@ public class ReportService {
     private final UserManagementService userManagementService;
     private final AuditLogService auditLogService;
     private final FileStorageService fileStorageService;
+    private final EngagementOutbox engagementOutbox;
 
     // ------------------------------------------------------------------ user side
 
@@ -108,6 +111,10 @@ public class ReportService {
         } catch (DataIntegrityViolationException e) {
             // two requests of the same user at once: the unique constraint is the real guard
             throw new BusinessException(GlobalMessage.REPORT_ALREADY_EXISTS, HttpStatus.CONFLICT);
+        }
+        // only the reports on a post count in the ranking (post_stats)
+        if (request.targetType() == ReportTargetType.POST) {
+            engagementOutbox.record(EngagementType.REPORTED, targetId, ownerId, reporterId);
         }
         return Operation.CREATED;
     }
@@ -213,6 +220,7 @@ public class ReportService {
         // reports of the same target. If the action is refused the whole transaction rolls back and it stays open.
         close(report, ReportStatus.RESOLVED, adminId, action, note);
         reportRepository.saveAndFlush(report);
+        recordReportClosed(report, adminId);
 
         if (action != ReportAction.NONE) {
             perform(report, action, note, adminId);
@@ -235,6 +243,7 @@ public class ReportService {
         String note = request == null ? null : blankToNull(request.note());
         close(report, ReportStatus.DISMISSED, adminId, null, note);
         reportRepository.saveAndFlush(report);
+        recordReportClosed(report, adminId);
 
         auditLogService.record(AdminAuditAction.REPORT_DISMISS, AuditTargetType.REPORT, report.getId().toString(),
                 note, AuditLogService.metadata(
@@ -269,6 +278,14 @@ public class ReportService {
             case COMMENT -> commentRepository.findById(report.getTargetId()).map(comment -> comment.getUser().getId()).orElseThrow(this::notFound);
             case USER -> report.getTargetId();
         };
+    }
+
+    // a closed report on a post is one open report less in post_stats; reports on comments and users do not count there
+    private void recordReportClosed(ReportEntity report, UUID adminId) {
+        if (report.getTargetType() == ReportTargetType.POST) {
+            postRepository.findAuthorIdById(report.getTargetId()).ifPresent(authorId ->
+                    engagementOutbox.record(EngagementType.REPORT_CLOSED, report.getTargetId(), authorId, adminId));
+        }
     }
 
     private void close(ReportEntity report, ReportStatus status, UUID adminId, ReportAction action, String note) {

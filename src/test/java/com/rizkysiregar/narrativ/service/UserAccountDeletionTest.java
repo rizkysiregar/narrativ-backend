@@ -1,5 +1,8 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
@@ -68,6 +71,8 @@ class UserAccountDeletionTest {
     private ReportClosingService reportClosingService;
     @Mock
     private ProfileImageUrlResolver profileImageUrlResolver;
+    @Mock
+    private EngagementOutbox engagementOutbox;
 
     @InjectMocks
     private UserManagementService service;
@@ -154,6 +159,27 @@ class UserAccountDeletionTest {
         assertNull(user.getProfileImage());
         assertEquals("random-hash", user.getPassword());
         assertFalse(oldPassword != null && oldPassword.equals(user.getPassword()));
+    }
+
+    @Test
+    void deleteRecordsAnUnlikeForKafkaForEveryLikeOnSomeoneElsesPostBeforeTheLikesGo() {
+        UserEntity user = user(Role.USER);
+        UUID postA = UUID.randomUUID();
+        UUID authorA = UUID.randomUUID();
+        UUID postB = UUID.randomUUID();
+        UUID authorB = UUID.randomUUID();
+        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(authService.confirmsIdentity(user, "pw", null)).thenReturn(true);
+        when(authService.unusablePasswordHash()).thenReturn("random-hash");
+        when(likeRepository.findPostsLikedOfOthers(userId))
+                .thenReturn(List.of(new PostAuthorRef(postA, authorA), new PostAuthorRef(postB, authorB)));
+
+        service.deleteMyAccount(userId, new DeleteAccountRequest("pw", null));
+
+        InOrder order = inOrder(engagementOutbox, likeRepository);
+        order.verify(engagementOutbox).record(EngagementType.UNLIKED, postA, authorA, userId);
+        order.verify(engagementOutbox).record(EngagementType.UNLIKED, postB, authorB, userId);
+        order.verify(likeRepository).deleteAllByUserId(userId);
     }
 
     @Test

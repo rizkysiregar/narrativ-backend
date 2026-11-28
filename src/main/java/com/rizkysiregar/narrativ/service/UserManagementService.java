@@ -5,6 +5,8 @@ import com.rizkysiregar.narrativ.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminUserDetailDTO;
 import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.ReportAction;
@@ -64,6 +66,7 @@ public class UserManagementService {
     private final UserBlockRepository userBlockRepository;
     private final PostMediaRepository postMediaRepository;
     private final MediaCleanupService mediaCleanupService;
+    private final EngagementOutbox engagementOutbox;
 
     private static final String DELETED_COMMENT_TEXT = "[deleted]";
 
@@ -123,6 +126,9 @@ public class UserManagementService {
         profileImageService.deleteProfileImage(currentUserId);
         deleteOwnPosts(currentUserId);
         commentRepository.overwriteContentByUserId(currentUserId, DELETED_COMMENT_TEXT);
+        // the likes this account gave to other people's posts disappear, so each is an unlike for post_stats
+        likeRepository.findPostsLikedOfOthers(currentUserId).forEach(liked ->
+                engagementOutbox.record(EngagementType.UNLIKED, liked.postId(), liked.authorId(), currentUserId));
         likeRepository.deleteAllByUserId(currentUserId);
         followRepository.deleteAllByUserId(currentUserId);
         userBlockRepository.deleteAllByUserId(currentUserId);

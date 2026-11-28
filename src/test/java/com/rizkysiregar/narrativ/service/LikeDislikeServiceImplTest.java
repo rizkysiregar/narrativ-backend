@@ -1,5 +1,12 @@
 package com.rizkysiregar.narrativ.service;
 
+import org.mockito.InOrder;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.mockito.Spy;
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.service.NotificationInboxService;
 import com.rizkysiregar.narrativ.exception.BusinessException;
 import com.rizkysiregar.narrativ.messaging.event.PostLikedEvent;
@@ -26,6 +33,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,6 +55,11 @@ class LikeDislikeServiceImplTest {
     private PostEventPublisher postEventPublisher;
     @Mock
     private NotificationInboxService inboxService;
+    @Mock
+    private EngagementOutbox engagementOutbox;
+    // runs the callback right away; the transaction itself belongs to the integration, not to this test
+    @Spy
+    private TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
 
     @InjectMocks
     private LikeDislikeServiceImpl service;
@@ -77,7 +91,7 @@ class LikeDislikeServiceImplTest {
 
         assertEquals(Operation.LIKED, service.likePost(postId, liker));
 
-        verify(likeRepository).save(any());
+        verify(likeRepository).saveAndFlush(any());
     }
 
     @Test
@@ -99,6 +113,36 @@ class LikeDislikeServiceImplTest {
     }
 
     @Test
+    void aNewLikeIsWrittenToTheOutboxForKafka() {
+        when(userRepository.findById(liker)).thenReturn(Optional.of(likerEntity()));
+        when(postCrudRepository.findInteractableById(postId))
+                .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
+        when(userRepository.getReferenceById(liker)).thenReturn(new UserEntity());
+        when(postCrudRepository.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
+
+        service.likePost(postId, liker);
+
+        // saved and recorded inside the same transaction callback, the author travels with the event
+        InOrder order = inOrder(likeRepository, engagementOutbox);
+        order.verify(likeRepository).saveAndFlush(any());
+        order.verify(engagementOutbox).record(EngagementType.LIKED, postId, owner.getId(), liker);
+    }
+
+    @Test
+    void aLikeThatLosesTheRaceToADuplicateIsAnsweredAsLikedAndPublishesNothing() {
+        when(userRepository.findById(liker)).thenReturn(Optional.of(likerEntity()));
+        when(postCrudRepository.findInteractableById(postId))
+                .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
+        when(userRepository.getReferenceById(liker)).thenReturn(new UserEntity());
+        when(postCrudRepository.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
+        when(likeRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk_likes_user_post"));
+
+        assertEquals(Operation.LIKED, service.likePost(postId, liker));
+
+        verifyNoInteractions(postEventPublisher);
+    }
+
+    @Test
     void likingAPostThatIsAlreadyLikedPublishesNothing() {
         when(userRepository.findById(liker)).thenReturn(Optional.of(likerEntity()));
         when(postCrudRepository.findInteractableById(postId))
@@ -107,8 +151,8 @@ class LikeDislikeServiceImplTest {
 
         assertEquals(Operation.LIKED, service.likePost(postId, liker));
 
-        verify(likeRepository, never()).save(any());
-        verifyNoInteractions(postEventPublisher);
+        verify(likeRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(postEventPublisher, engagementOutbox);
     }
 
     @Test
@@ -126,7 +170,7 @@ class LikeDislikeServiceImplTest {
         // a block must not be told apart from a post that does not exist
         assertEquals(missing.getMessage(), blocked.getMessage());
         assertEquals(HttpStatus.BAD_REQUEST, blocked.getHttpStatus());
-        verify(likeRepository, never()).save(any());
+        verify(likeRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -145,5 +189,24 @@ class LikeDislikeServiceImplTest {
         service.dislikePost(postId, liker);
 
         verify(inboxService).removeLike(postId, liker);
+    }
+
+    @Test
+    void anUnlikeIsWrittenToTheOutboxForKafka() {
+        when(likeRepository.deleteDirectly(liker, postId)).thenReturn(1);
+        when(postCrudRepository.findAuthorIdById(postId)).thenReturn(Optional.of(owner.getId()));
+
+        service.dislikePost(postId, liker);
+
+        verify(engagementOutbox).record(EngagementType.UNLIKED, postId, owner.getId(), liker);
+    }
+
+    @Test
+    void unlikingALikeThatDoesNotExistRecordsNothing() {
+        when(likeRepository.deleteDirectly(liker, postId)).thenReturn(0);
+
+        assertThrows(BusinessException.class, () -> service.dislikePost(postId, liker));
+
+        verifyNoInteractions(engagementOutbox);
     }
 }
