@@ -1,0 +1,49 @@
+# Kafka client settings, imported by application.yml (spring.config.import) and loaded as it is by the Kafka tests,
+# so what the tests run on is what production runs on. The environment-specific values come from env vars:
+#   KAFKA_BOOTSTRAP_SERVERS          host:port list; any one broker is enough, the rest is discovered
+#   KAFKA_CONSUMER_GROUP_ID          prefix of the consumer groups; DIFFERENT per environment, because dev and prod
+#                                    share one cluster and a shared group would split the partitions between them
+#   KAFKA_TOPIC_ENGAGEMENT_EVENTS    topic name; different per environment for the same reason
+#   KAFKA_TOPIC_REPLICAS             optional, 3 by default (the shared cluster has 3 brokers); 1 for one local broker
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    admin:
+      # start without Kafka: the outbox keeps the events until the cluster is back
+      fail-fast: false
+    producer:
+      # a write counts only when all in-sync replicas have it (the brokers require at least 2 of 3)
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # no value-serializer here: KafkaConfig sets one that picks by type (events as JSON, raw bytes untouched)
+      properties:
+        # a retry of the producer can never write a message twice
+        enable.idempotence: true
+        # an unreachable broker fails a send after 5 seconds, not after the default minute, so the relay never sits
+        # on the database transaction for long
+        max.block.ms: 5000
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP_ID}
+      # a group without a saved position starts at the oldest message, not at "now": a new projector sees the history
+      auto-offset-reset: earliest
+      # the container commits after the listener returned (listener.ack-mode), never before
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # a message that cannot be read must not crash the container in a loop: the wrapper turns the failure into a
+      # value the error handler sends to the dead-letter topic
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: com.rizkysiregar.narrativ.messaging.event.EngagementEvent
+        spring.json.trusted.packages: com.rizkysiregar.narrativ.messaging.event
+        # the message carries no Java type, the default type above is the contract
+        spring.json.use.type.headers: false
+    listener:
+      ack-mode: record
+
+app:
+  kafka:
+    topics:
+      engagement-events: ${KAFKA_TOPIC_ENGAGEMENT_EVENTS}
+      partitions: 3
+      replicas: ${KAFKA_TOPIC_REPLICAS:3}
