@@ -25,7 +25,7 @@ client) and [narrativ-media-worker](https://github.com/rizkysiregar/narrativ-med
 | Framework      | Spring Boot 4.0 (Web MVC, Data JPA, Security, Validation, Thymeleaf)     |
 | Database       | PostgreSQL, schema managed by Flyway (`ddl-auto: validate`)              |
 | Cache / limits | Redis (OTPs, refresh tokens, event deduplication, Bucket4j rate limits)  |
-| Messaging      | RabbitMQ (topic exchange plus a dead-letter queue for every queue)       |
+| Messaging      | RabbitMQ (tasks: push, email, thumbnails), Kafka (engagement event log)  |
 | Object storage | MinIO (S3 compatible), presigned upload and download URLs                |
 | Push / auth    | Firebase Admin SDK (FCM, App Check), Google ID token verification        |
 | Email          | Spring Mail (SMTP) with Thymeleaf HTML templates                         |
@@ -114,6 +114,7 @@ flowchart LR
     Redis[("Redis<br/>OTP, refresh tokens,<br/>rate limits, dedup")]
     MinIO[("MinIO<br/>media")]
     Rabbit{{"RabbitMQ<br/>post.exchange + DLQs"}}
+    Kafka{{"Kafka<br/>engagement events + dlt"}}
     Worker["narrativ-media-worker"]
     FCM["Firebase<br/>FCM, App Check"]
     SMTP["SMTP"]
@@ -124,6 +125,8 @@ flowchart LR
     Services --> Redis
     Services -. "presign URLs" .-> MinIO
     Publishers --> Rabbit --> Consumers
+    Services -. "outbox, same transaction" .-> Postgres
+    Postgres -. "relay" .-> Kafka --> Consumers
     Rabbit <--> Worker
     Worker --> MinIO
     Consumers --> Postgres
@@ -137,6 +140,10 @@ flowchart LR
 - **Asynchronous path:** side effects (pushes, emails, inbox entries, thumbnails) are published to RabbitMQ only
   after the database transaction commits, so a rolled-back request never notifies anyone and a slow broker never
   fails a request. Consumers deduplicate redeliveries through Redis, and every queue has a dead-letter queue.
+- **Engagement events go through Kafka:** a like, an unlike, a comment, a deleted comment or a report on a post is
+  written to an outbox table in the same transaction as the change, a relay publishes it to Kafka, and a consumer
+  folds it into `post_stats`, the counters the ranked feeds score from (see [Engagement events](#engagement-events-kafka)
+  and [ADR 0001](docs/adr/0001-engagement-events-kafka.md)).
 - **Media never passes through the service:** clients upload straight to MinIO with presigned URLs, and the
   service only stores object keys.
 
@@ -196,6 +203,43 @@ consumers deduplicate redeliveries through Redis (`EventDeduplicator`).
 | `video.thumbnail.requested` | `video.thumbnail.request.queue`  | `narrativ-media-worker` (ext.) | Generates a thumbnail for an uploaded video       |
 | `video.thumbnail.generated` | `video.thumbnail.result.queue`   | `VideoThumbnailResultConsumer` | Stores the thumbnail key on the post media        |
 
+### Engagement events (Kafka)
+
+Likes, comments and reports are facts that several readers care about and that must survive a broker outage, so they
+do not go through RabbitMQ (which is for one-off tasks) but through a Kafka topic that keeps them.
+
+```
+service (one DB transaction) ──► engagement_outbox ──► relay ──► Kafka topic ──► post-stats-projector ──► post_stats
+                                                      (polls)   key = postId     (consumer group)         (ranking reads it)
+                                                                      └─ failures: 3 retries, then <topic>.dlt
+```
+
+- **Outbox:** `EngagementOutbox.record(...)` inserts the event in the transaction of the like, comment or report, so
+  the change and its event commit together. A broker that is down never fails a request and never loses an event.
+- **Relay** (`EngagementOutboxRelay`): polls the table, sends in id order with `acks=all` and an idempotent
+  producer, stamps rows only after the broker acknowledged them, and stops at the first failure so the order of a
+  post's events never swaps. One instance relays at a time (a Postgres advisory lock).
+- **Key = `postId`:** all events of a post land on one partition, so a like and its unlike are read in order.
+- **Projector** (`EngagementEventConsumer` → `PostStatsProjector`): one transaction per event records the event id in
+  `processed_engagement_event` and moves the counters, so an event delivered twice counts once. The author's own likes
+  and comments are ignored, as the ranking always did.
+- **Failures:** a failing event is retried 3 times (1s, 2s, 4s), then parked on `<topic>.dlt` with the exception in
+  its headers. An event that can never succeed (unreadable or incomplete) skips the retries. Either way the events
+  behind it go on.
+- **Safety net:** `PostStatsReconcileJob` (`app.engagement.reconcile.enabled=true`, off by default) recomputes the
+  counters of recent posts from the likes, comments and reports and logs how many posts were wrong.
+- **Replay:** to rebuild `post_stats` from the log, truncate `post_stats` and `processed_engagement_event`, then reset
+  the offsets of the `<group>-post-stats` group to earliest.
+
+The brokers are the shared 3-node cluster (replication factor 3, `min.insync.replicas=2`); locally it is one broker
+from `docker-compose.yml` (UI at http://localhost:8081). Dev and prod share the cluster, so `KAFKA_CONSUMER_GROUP_ID`
+and `KAFKA_TOPIC_ENGAGEMENT_EVENTS` differ per environment.
+
+| Topic (per environment)             | Key      | Value             | Consumer group            | Effect                                   |
+|-------------------------------------|----------|-------------------|---------------------------|------------------------------------------|
+| `narrativ.<env>.engagement.events`  | `postId` | `EngagementEvent` | `<group>-post-stats`      | Keeps `post_stats` (likes, comments, open reports) |
+| `narrativ.<env>.engagement.events.dlt` | `postId` | the failed event | none (look at it by hand) | Parking place for events that failed     |
+
 ## Project structure
 
 ```
@@ -204,13 +248,13 @@ narrativ-backend/
 │   ├── NarrativApplication.java
 │   ├── adviser/        # response envelope wrapping and global exception handling
 │   ├── annotation/     # @IgnoreResponseBinding (opt out of the envelope)
-│   ├── config/         # Security, App Check, RabbitMQ, Redis, MinIO, Swagger, Jackson, async, WebClient
+│   ├── config/         # Security, App Check, RabbitMQ, Kafka, Redis, MinIO, Swagger, Jackson, async, WebClient
 │   ├── constant/       # constants, whitelists, GlobalMessage (codes and error keys)
 │   ├── controller/     # REST controllers (Admin* controllers serve the admin panel)
 │   ├── exception/      # BusinessException
 │   ├── filter/         # RequestTrace -> AppCheck -> Jwt -> RateLimit servlet filters
 │   ├── i18n/           # locale resolution and localized messages
-│   ├── messaging/      # event payloads, publishers, consumers, idempotency
+│   ├── messaging/      # event payloads, publishers, consumers, idempotency, Kafka outbox and relay
 │   ├── model/          # entity, dto, request (incl. custom constraints), response, enums
 │   ├── repository/     # Spring Data JPA repositories
 │   ├── service/        # business logic; sub-packages appcheck, auth, email, firebase, otp, ratelimit, impl
@@ -251,8 +295,8 @@ cd narrativ-backend
 
 ### 1b. Run fully local (recommended for day-to-day work)
 
-`docker-compose.yml` runs PostgreSQL, Redis, RabbitMQ, MinIO and Mailpit on your machine, apart from the shared dev
-environment (own database, vhost and bucket; emails land in Mailpit instead of real mailboxes).
+`docker-compose.yml` runs PostgreSQL, Redis, RabbitMQ, Kafka, MinIO and Mailpit on your machine, apart from the shared dev
+environment (own database, vhost, topics and bucket; emails land in Mailpit instead of real mailboxes).
 
 ```shell
 docker compose up -d
@@ -261,8 +305,8 @@ cp .env.local.example .env.local     # set FIREBASE_CREDENTIALS_FILE and SECRET_
 ```
 
 `.env.local` is read after `.env` and wins over it; remove it to run against the dev infrastructure again (step 2).
-`docker compose down -v` wipes all local data. UIs: RabbitMQ http://localhost:15672, MinIO http://localhost:9001,
-Mailpit http://localhost:8025 (credentials in `docker-compose.yml`).
+`docker compose down -v` wipes all local data. UIs: RabbitMQ http://localhost:15672, Kafka http://localhost:8081,
+MinIO http://localhost:9001, Mailpit http://localhost:8025 (credentials in `docker-compose.yml`).
 
 ### 2. Configure the environment
 
@@ -279,6 +323,8 @@ Important variables:
 |------------------------------------------------|------------------------------------------------------------------|
 | `SPRING_PROFILES_ACTIVE`                       | `local-dev` (laptop to dev infra), `dev` or `prod` (Kubernetes)  |
 | `DEV_INFRA_HOST`                               | Host of the dev PostgreSQL / Redis / RabbitMQ in `local-dev`     |
+| `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_CONSUMER_GROUP_ID`, `KAFKA_TOPIC_ENGAGEMENT_EVENTS` | Kafka brokers, consumer group prefix and topic name; the last two differ per environment |
+| `KAFKA_TOPIC_REPLICAS`                         | Replicas per topic, 3 by default; 1 for a single local broker    |
 | `SECRET_KEY`                                   | JWT signing key                                                  |
 | `FIREBASE_CREDENTIALS_FILE` / `_JSON`          | Firebase service account (file wins when both are set)           |
 | `APP_APPCHECK_MODE`, `APP_APPCHECK_PROJECT_NUMBER` | App Check mode (`off` locally) and Firebase project number   |
