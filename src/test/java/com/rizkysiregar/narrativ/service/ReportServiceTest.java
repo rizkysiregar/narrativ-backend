@@ -4,9 +4,11 @@ import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.model.dto.AdminPostDTO;
 import com.rizkysiregar.narrativ.model.dto.AdminReportDTO;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
@@ -25,12 +27,18 @@ import com.rizkysiregar.narrativ.model.request.CreateReportRequest;
 import com.rizkysiregar.narrativ.model.request.DismissReportRequest;
 import com.rizkysiregar.narrativ.model.request.ModerationReasonRequest;
 import com.rizkysiregar.narrativ.model.request.ResolveReportRequest;
+import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
 import com.rizkysiregar.narrativ.repository.ReportRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.util.Operation;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -39,12 +47,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -56,7 +70,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.RETURNS_MOCKS;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -465,5 +481,200 @@ class ReportServiceTest {
                 new AdminReportSearchRequest(null, null, null, null, null, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 7)), page));
 
         verifyNoInteractions(reportRepository);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Specification<ReportEntity> searchedSpecification(AdminReportSearchRequest request) {
+        ReportEntity report = openReport(ReportTargetType.POST, UUID.randomUUID());
+        UserEntity reporter = new UserEntity();
+        reporter.setId(reporterId);
+        reporter.setUsername("reporter");
+        when(reportRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(report), PageRequest.of(2, 10), 21));
+        when(userRepository.findAllById(Set.of(reporterId))).thenReturn(List.of(reporter));
+
+        PaginatedResponse<AdminReportDTO> result = service.search(request, PageRequest.of(2, 10));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals("reporter", result.getContent().get(0).reporterUsername());
+        assertEquals(2, result.getPageNumber());
+        assertEquals(10, result.getPageSize());
+        assertEquals(21, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+        assertTrue(result.isLast());
+
+        ArgumentCaptor<Specification<ReportEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(reportRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Predicate[] predicatesBuiltBy(Specification<ReportEntity> specification, CriteriaBuilder cb) {
+        Root<ReportEntity> root = mock(Root.class, RETURNS_MOCKS);
+        specification.toPredicate(root, mock(CriteriaQuery.class), cb);
+        ArgumentCaptor<Predicate[]> predicates = ArgumentCaptor.forClass(Predicate[].class);
+        verify(cb).and(predicates.capture());
+        return predicates.getValue();
+    }
+
+    @Test
+    void search_withoutFiltersAddsNoCondition() {
+        Specification<ReportEntity> specification = searchedSpecification(
+                new AdminReportSearchRequest(null, null, null, " ", null, null, null));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(0, predicatesBuiltBy(specification, cb).length);
+    }
+
+    @Test
+    void search_everyFilterBecomesOneCondition() {
+        UUID targetId = UUID.randomUUID();
+        Specification<ReportEntity> specification = searchedSpecification(new AdminReportSearchRequest(
+                "open", "post", "spam", reporterId.toString(), targetId.toString(),
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7)));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(7, predicatesBuiltBy(specification, cb).length);
+        verify(cb).equal(any(), eq(ReportStatus.OPEN));
+        verify(cb).equal(any(), eq(ReportTargetType.POST));
+        verify(cb).equal(any(), eq(ReportReason.SPAM));
+        verify(cb).equal(any(), eq(reporterId));
+        verify(cb).equal(any(), eq(targetId));
+    }
+
+    @Test
+    void search_theDateRangeCoversWholeAdminDaysFromTheStartOfTheFirstToTheStartOfTheDayAfterTheLast() {
+        Specification<ReportEntity> specification = searchedSpecification(new AdminReportSearchRequest(
+                null, null, null, null, null, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7)));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(2, predicatesBuiltBy(specification, cb).length);
+        // Jakarta is UTC+7, so the admin day starts at 17:00 UTC of the day before
+        verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(Instant.parse("2026-10-31T17:00:00Z")));
+        verify(cb).lessThan(any(Expression.class), eq(Instant.parse("2026-11-07T17:00:00Z")));
+    }
+
+    // ------------------------------------------------------- detail per target type
+
+    @Test
+    void getReport_aPostShowsItsMediaWithPresignedUrls() throws Exception {
+        PostEntity post = post(user("author"));
+        ReportEntity report = openReport(ReportTargetType.POST, post.getId());
+        PostMediaEntity photo = PostMediaEntity.builder().id(UUID.randomUUID()).postId(post.getId())
+                .mediaType(MediaType.IMAGE).mediaKey("photo.jpg").build();
+        PostMediaEntity video = PostMediaEntity.builder().id(UUID.randomUUID()).postId(post.getId())
+                .mediaType(MediaType.VIDEO).mediaKey("clip.mp4").thumbnailKey("clip.jpg").build();
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postMediaRepository.findByPostIdOrderByPositionAsc(post.getId())).thenReturn(List.of(photo, video));
+        when(fileStorageService.getPresignUrl("photo.jpg")).thenReturn("https://s/photo");
+        when(fileStorageService.getPresignUrl("clip.mp4")).thenReturn("https://s/clip");
+        when(fileStorageService.getPresignUrl("clip.jpg")).thenReturn("https://s/clip-thumb");
+
+        List<AdminPostDTO.Media> media = service.getReport(report.getId().toString()).target().media();
+
+        assertEquals(2, media.size());
+        assertEquals("https://s/photo", media.get(0).url());
+        assertNull(media.get(0).thumbnailUrl());
+        assertEquals(MediaType.VIDEO, media.get(1).type());
+        assertEquals("https://s/clip-thumb", media.get(1).thumbnailUrl());
+    }
+
+    @Test
+    void getReport_aFailingPresignLeavesThatUrlEmptyInsteadOfFailingTheWholeDetail() throws Exception {
+        PostEntity post = post(user("author"));
+        ReportEntity report = openReport(ReportTargetType.POST, post.getId());
+        PostMediaEntity photo = PostMediaEntity.builder().id(UUID.randomUUID()).postId(post.getId())
+                .mediaType(MediaType.IMAGE).mediaKey("photo.jpg").build();
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postMediaRepository.findByPostIdOrderByPositionAsc(post.getId())).thenReturn(List.of(photo));
+        when(fileStorageService.getPresignUrl("photo.jpg")).thenThrow(new IllegalStateException("storage down"));
+
+        AdminReportDTO result = service.getReport(report.getId().toString());
+
+        assertTrue(result.target().exists());
+        assertNull(result.target().media().get(0).url());
+    }
+
+    @Test
+    void getReport_aDeletedPostShowsNoMedia() {
+        PostEntity post = post(user("author"));
+        post.setDeleted(true);
+        ReportEntity report = openReport(ReportTargetType.POST, post.getId());
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+
+        AdminReportDTO result = service.getReport(report.getId().toString());
+
+        assertTrue(result.target().deletedByOwner());
+        assertTrue(result.target().media().isEmpty());
+        verifyNoInteractions(postMediaRepository, fileStorageService);
+    }
+
+    @Test
+    void getReport_aCommentShowsItsTextAndThePostItBelongsTo() {
+        PostEntity post = post(user("author"));
+        CommentEntity comment = comment(user("commenter"), post);
+        ReportEntity report = openReport(ReportTargetType.COMMENT, comment.getId());
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(commentRepository.findById(comment.getId())).thenReturn(Optional.of(comment));
+
+        AdminReportDTO.Target target = service.getReport(report.getId().toString()).target();
+
+        assertTrue(target.exists());
+        assertEquals("commenter", target.authorUsername());
+        assertEquals("text", target.text());
+        assertEquals(post.getId().toString(), target.postId());
+        assertEquals("ACTIVE", target.moderationStatus());
+    }
+
+    @Test
+    void getReport_aUserShowsTheAccountStatus() {
+        UserEntity reported = user("reported");
+        reported.setStatus(UserStatus.BANNED);
+        ReportEntity report = openReport(ReportTargetType.USER, reported.getId());
+        when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
+        when(userRepository.findById(reported.getId())).thenReturn(Optional.of(reported));
+        when(userRepository.findById(reporterId)).thenReturn(Optional.empty());
+
+        AdminReportDTO.Target target = service.getReport(report.getId().toString()).target();
+
+        assertTrue(target.exists());
+        assertEquals("reported", target.authorUsername());
+        assertEquals("BANNED", target.userStatus());
+        assertNull(target.text());
+    }
+
+    @Test
+    void getReport_aCommentOrUserThatIsGoneIsReportedAsMissing() {
+        ReportEntity commentReport = openReport(ReportTargetType.COMMENT, UUID.randomUUID());
+        ReportEntity userReport = openReport(ReportTargetType.USER, UUID.randomUUID());
+        when(reportRepository.findById(commentReport.getId())).thenReturn(Optional.of(commentReport));
+        when(reportRepository.findById(userReport.getId())).thenReturn(Optional.of(userReport));
+        when(commentRepository.findById(commentReport.getTargetId())).thenReturn(Optional.empty());
+        when(userRepository.findById(userReport.getTargetId())).thenReturn(Optional.empty());
+        when(userRepository.findById(reporterId)).thenReturn(Optional.empty());
+
+        assertFalse(service.getReport(commentReport.getId().toString()).target().exists());
+        assertFalse(service.getReport(userReport.getId().toString()).target().exists());
+    }
+
+    // ------------------------------------------------------------ remaining branches
+
+    @Test
+    void resolve_aNoteMustBeBetweenFiveAndFiveHundredCharacters() {
+        ReportEntity tooShort = openReport(ReportTargetType.POST, UUID.randomUUID());
+        ReportEntity tooLong = openReport(ReportTargetType.POST, UUID.randomUUID());
+        when(reportRepository.findById(tooShort.getId())).thenReturn(Optional.of(tooShort));
+        when(reportRepository.findById(tooLong.getId())).thenReturn(Optional.of(tooLong));
+
+        assertFails(GlobalMessage.REPORT_NOTE_REQUIRED, HttpStatus.BAD_REQUEST, () -> service.resolve(
+                tooShort.getId().toString(), new ResolveReportRequest(ReportAction.TAKEDOWN, "four"), adminId));
+        assertFails(GlobalMessage.REPORT_NOTE_REQUIRED, HttpStatus.BAD_REQUEST, () -> service.resolve(
+                tooLong.getId().toString(), new ResolveReportRequest(ReportAction.TAKEDOWN, "x".repeat(501)), adminId));
+
+        verifyNoInteractions(moderationService);
+        verify(reportRepository, never()).saveAndFlush(any());
     }
 }

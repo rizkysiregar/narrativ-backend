@@ -153,5 +153,136 @@ public class FileStorageServiceTest {
         verify(minioClient, times(1)).getObject(any(GetObjectArgs.class));
     }
 
+    // ------------------------------------------------------------- stat failures
 
+    private void assertInternalError(Runnable action) {
+        BusinessException ex = assertThrows(BusinessException.class, action::run);
+        assertEquals(GlobalMessage.INTERNAL_ERROR.getMessage(), ex.getMessage());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, ex.getHttpStatus());
+    }
+
+    @Test
+    void statObject_aMissingBucketOrObjectCodeIsAlsoNotFound() throws Exception {
+        for (String code : new String[]{"NoSuchBucket", "NoSuchObject"}) {
+            ErrorResponse errorResponse = new ErrorResponse(code, "gone", TEST_BUCKET, "k", "/k", "req", "host");
+            when(minioClient.statObject(any(StatObjectArgs.class)))
+                    .thenThrow(new ErrorResponseException(errorResponse, null, null));
+
+            BusinessException ex = assertThrows(BusinessException.class, () -> fileStorageService.statObject("k"));
+
+            assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus(), code);
+        }
+    }
+
+    @Test
+    void statObject_anyOtherStorageErrorIsAnInternalErrorNotANotFound() throws Exception {
+        ErrorResponse errorResponse = new ErrorResponse("AccessDenied", "no", TEST_BUCKET, "k", "/k", "req", "host");
+        okhttp3.Response response = mock(okhttp3.Response.class);
+        when(response.header("x-amz-request-id")).thenReturn("req-1");
+        when(response.header("cf-ray")).thenReturn("ray-1");
+        when(minioClient.statObject(any(StatObjectArgs.class)))
+                .thenThrow(new ErrorResponseException(errorResponse, response, null));
+
+        assertInternalError(() -> fileStorageService.statObject("k"));
+    }
+
+    @Test
+    void statObject_aStorageErrorWithoutACodeIsStillAnInternalError() throws Exception {
+        ErrorResponse errorResponse = new ErrorResponse(null, "unknown", TEST_BUCKET, "k", "/k", "req", "host");
+        when(minioClient.statObject(any(StatObjectArgs.class)))
+                .thenThrow(new ErrorResponseException(errorResponse, null, null));
+
+        assertInternalError(() -> fileStorageService.statObject("k"));
+    }
+
+    @Test
+    void statObject_aConnectionFailureIsAnInternalError() throws Exception {
+        when(minioClient.statObject(any(StatObjectArgs.class))).thenThrow(new java.io.IOException("connection reset"));
+
+        assertInternalError(() -> fileStorageService.statObject("k"));
+    }
+
+    @Test
+    void getObject_aFailureIsAnInternalError() throws Exception {
+        when(minioClient.statObject(any(StatObjectArgs.class))).thenThrow(new java.io.IOException("connection reset"));
+
+        assertInternalError(() -> fileStorageService.getObject("k", TEST_BUCKET));
+        verify(minioClient, never()).getObject(any(GetObjectArgs.class));
+    }
+
+    // ---------------------------------------------------------------- upload, list, delete
+
+    @Test
+    void uploadObject_putsTheStreamInTheBucketWithItsContentTypeAndReturnsTheKey() throws Exception {
+        ArgumentCaptor<PutObjectArgs> args = ArgumentCaptor.forClass(PutObjectArgs.class);
+
+        String key = fileStorageService.uploadObject("u1/a.png", new ByteArrayInputStream(new byte[3]), 3, "image/png");
+
+        assertEquals("u1/a.png", key);
+        verify(minioClient).putObject(args.capture());
+        assertEquals(TEST_BUCKET, args.getValue().bucket());
+        assertEquals("u1/a.png", args.getValue().object());
+        assertEquals("image/png", args.getValue().contentType());
+    }
+
+    private Result<io.minio.messages.Item> result(String name, boolean dir, java.time.ZonedDateTime modified) {
+        io.minio.messages.Item item = mock(io.minio.messages.Item.class);
+        lenient().when(item.objectName()).thenReturn(name);
+        lenient().when(item.isDir()).thenReturn(dir);
+        lenient().when(item.lastModified()).thenReturn(modified);
+        return new Result<>(item);
+    }
+
+    @Test
+    void listObjects_returnsTheFilesWithTheirTimestampAndSkipsFoldersAndEntriesWithoutOne() {
+        java.time.ZonedDateTime modified = java.time.ZonedDateTime.parse("2026-11-29T10:00:00Z");
+        // the results are built first: a mock cannot be created while another call is being stubbed
+        java.util.List<Result<io.minio.messages.Item>> results = java.util.List.of(
+                result("u1/a.png", false, modified),
+                result("u1/folder/", true, modified),
+                result("u1/b.png", false, null));
+        when(minioClient.listObjects(any(ListObjectsArgs.class))).thenReturn(results);
+
+        java.util.List<com.rizkysiregar.narrativ.model.dto.StoredObject> listed =
+                fileStorageService.listObjects("u1/").toList();
+
+        assertEquals(1, listed.size());
+        assertEquals("u1/a.png", listed.get(0).key());
+        assertEquals(modified.toInstant(), listed.get(0).lastModified());
+        ArgumentCaptor<ListObjectsArgs> args = ArgumentCaptor.forClass(ListObjectsArgs.class);
+        verify(minioClient).listObjects(args.capture());
+        assertEquals("u1/", args.getValue().prefix());
+        assertTrue(args.getValue().recursive());
+    }
+
+    @Test
+    void listObjects_anEntryThatCannotBeReadFailsLoudlyInsteadOfBeingSkipped() {
+        // a silently skipped entry would look like an orphan-free bucket to the cleanup that uses this list
+        java.util.List<Result<io.minio.messages.Item>> results =
+                java.util.List.of(new Result<io.minio.messages.Item>(new java.io.IOException("broken")));
+        when(minioClient.listObjects(any(ListObjectsArgs.class))).thenReturn(results);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> fileStorageService.listObjects("u1/").toList());
+
+        assertTrue(ex.getMessage().contains("u1/"));
+    }
+
+    @Test
+    void deleteObject_removesTheKeyFromTheBucket() throws Exception {
+        ArgumentCaptor<RemoveObjectArgs> args = ArgumentCaptor.forClass(RemoveObjectArgs.class);
+
+        fileStorageService.deleteObject("u1/a.png");
+
+        verify(minioClient).removeObject(args.capture());
+        assertEquals(TEST_BUCKET, args.getValue().bucket());
+        assertEquals("u1/a.png", args.getValue().object());
+    }
+
+    @Test
+    void deleteObject_aFailureIsLoggedAndNotThrownSoOneBadFileDoesNotStopACleanup() throws Exception {
+        doThrow(new java.io.IOException("storage down")).when(minioClient).removeObject(any(RemoveObjectArgs.class));
+
+        assertDoesNotThrow(() -> fileStorageService.deleteObject("u1/a.png"));
+    }
 }
