@@ -32,7 +32,7 @@
         <lombok.version>1.18.42</lombok.version>
         <!-- Minimum line coverage enforced by `mvn test`. Raise it as tests are added; never lower it.
              Override for a one-off run: ./mvnw test -Djacoco.line.minimum=0.80 -->
-        <jacoco.line.minimum>0.87</jacoco.line.minimum>
+        <jacoco.line.minimum>0.88</jacoco.line.minimum>
     </properties>
     <dependencies>
         <dependency>
