@@ -98,7 +98,14 @@ POSTGRES_DATABASE=narrativ
 REDIS_PORT=6379
 RABBITMQ_PORT=5672
 ZIPKIN_PORT=9411
+KAFKA_BOOTSTRAP_SERVERS=192.168.x.x:9092,192.168.x.x:9094,192.168.x.x:9096
+KAFKA_CONSUMER_GROUP_ID=narrativ-dev
+KAFKA_TOPIC_ENGAGEMENT_EVENTS=narrativ.dev.engagement.events
 ```
+
+The Kafka cluster is shared by dev and prod and has no per-environment isolation like a RabbitMQ vhost, so the group
+id and the topic name must differ per environment (`narrativ-prod` and `narrativ.prod.engagement.events` in prod).
+The application refuses to start without these three values.
 
 It also holds operational settings such as server port, logging level, rate limits, health endpoint settings, and non-sensitive MinIO endpoint/bucket configuration.
 

@@ -116,17 +116,16 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
 
     /**
      * What the ranked feeds pick from: the posts since {@code since} that explore may show (same filters as
-     * {@link #findExplorePostsAfter}), newest first, with the counts their score is made of. The author's own likes
-     * and comments do not count, so nobody lifts their own post. {@code onlyUnknown} leaves out the viewer's own
-     * posts and those of the people they follow, for the suggestions under the home feed, which already lists them.
+     * {@link #findExplorePostsAfter}), newest first, with the counts their score is made of. The counts are read from
+     * post_stats, which the Kafka projector keeps up to date, instead of being counted per post on every ranking; a
+     * post with no row there has no engagement yet. In post_stats the author's own likes and comments are already left
+     * out, so nobody lifts their own post. {@code onlyUnknown} leaves out the viewer's own posts and those of the
+     * people they follow, for the suggestions under the home feed, which already lists them.
      */
     @Query("""
             SELECT new com.rizkysiregar.narrativ.model.dto.RankingCandidate(p.id, author.id, p.createdAt,
-                (SELECT COUNT(l) FROM LikeEntity l WHERE l.post.id = p.id AND l.user.id <> author.id),
-                (SELECT COUNT(c) FROM CommentEntity c WHERE c.post.id = p.id AND c.user.id <> author.id),
-                (SELECT COUNT(r) FROM ReportEntity r WHERE r.targetType = com.rizkysiregar.narrativ.model.enums.ReportTargetType.POST
-                    AND r.targetId = p.id AND r.status = com.rizkysiregar.narrativ.model.enums.ReportStatus.OPEN))
-            FROM PostEntity p JOIN p.user author
+                COALESCE(s.likeCount, 0L), COALESCE(s.commentCount, 0L), COALESCE(s.openReportCount, 0L))
+            FROM PostEntity p JOIN p.user author LEFT JOIN PostStatsEntity s ON s.postId = p.id
             WHERE p.createdAt >= :since
               AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
               AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN

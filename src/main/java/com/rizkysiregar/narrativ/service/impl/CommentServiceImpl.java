@@ -1,6 +1,8 @@
 package com.rizkysiregar.narrativ.service.impl;
 
 import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
 import com.rizkysiregar.narrativ.model.enums.NotificationType;
 import com.rizkysiregar.narrativ.model.response.CommentResponse;
@@ -31,6 +33,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,11 +49,13 @@ public class CommentServiceImpl implements CommentService {
     private final CommentEventPublisher commentEventPublisher;
     private final ProfileImageUrlResolver profileImageUrlResolver;
     private final ActivityEventPublisher activityEventPublisher;
+    private final EngagementOutbox engagementOutbox;
 
     private static final int NOTIFICATION_PREVIEW_LENGTH = 100;
     private static final int MAX_QUOTE_LENGTH = 300;
 
     @Override
+    @Transactional
     public Operation addComment(UUID postId, UUID userId, String rawContent, UUID parentId, String rawQuote) {
         // the controller validates the request; this keeps a blank comment out for any other caller too
         if (rawContent == null || rawContent.isBlank()) {
@@ -104,6 +109,7 @@ public class CommentServiceImpl implements CommentService {
                 .build();
 
         commentRepository.save(comment);
+        engagementOutbox.record(EngagementType.COMMENTED, post.getId(), post.getUser().getId(), userId);
 
         // the post owner is always told, the owner of the answered comment too; nobody is told about themselves
         UUID postOwnerId = post.getUser().getId();
@@ -187,13 +193,22 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException(GlobalMessage.ACCESS_DENIED, HttpStatus.FORBIDDEN);
         }
 
+        // every comment that goes away is one comment less in post_stats: this one, and for a top-level comment
+        // also each of its replies, so their authors are read before the replies are deleted
+        List<UUID> removedCommentAuthors = new ArrayList<>();
+        removedCommentAuthors.add(comment.getUser().getId());
         if (comment.getParent() == null) {
+            removedCommentAuthors.addAll(commentRepository.findReplyAuthorIds(commentId));
             commentRepository.deleteAllByParentId(commentId);
         } else {
             commentRepository.clearReplyTo(commentId);
         }
         commentRepository.delete(comment);
         commentRepository.flush();
+        UUID postId = comment.getPost().getId();
+        UUID postAuthorId = comment.getPost().getUser().getId();
+        removedCommentAuthors.forEach(authorId ->
+                engagementOutbox.record(EngagementType.COMMENT_DELETED, postId, postAuthorId, authorId));
         log.info("COMMENT.DELETED commentId={} requesterId={} asPostOwner={}", commentId, requesterId, !isAuthor);
         return Operation.DELETED;
     }

@@ -24,6 +24,11 @@ public interface PostCrudRepository extends JpaRepository<PostEntity, UUID>, Jpa
 
     long countByUserIdAndIsDeletedFalse(UUID userId);
 
+    // who wrote a post, whatever its state: engagement events carry the author, and an unlike or a closed report
+    // still has to be recorded for a post that was taken down since
+    @Query("SELECT p.user.id FROM PostEntity p WHERE p.id = :postId")
+    Optional<UUID> findAuthorIdById(@Param("postId") UUID postId);
+
     // other users can interact with a post (like, comment) while it is not deleted, its author is not banned
     // and it is not taken down; a taken down post is still listed (with a status) but nothing new can be added to it
     @Query("SELECT p FROM PostEntity p WHERE p.id = :id AND p.isDeleted = false AND p.user.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND p.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE")

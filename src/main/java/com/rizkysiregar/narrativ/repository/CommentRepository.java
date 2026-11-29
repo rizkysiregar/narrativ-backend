@@ -78,6 +78,10 @@ public interface CommentRepository extends JpaRepository<CommentEntity, UUID>, J
     @Query("SELECT c.post.user.id FROM CommentEntity c WHERE c.id = :commentId")
     Optional<UUID> findPostOwnerId(@Param("commentId") UUID commentId);
 
+    // who wrote the replies of a top-level comment: they go away with it, and each is one comment in post_stats
+    @Query("SELECT c.user.id FROM CommentEntity c WHERE c.parent.id = :parentId")
+    List<UUID> findReplyAuthorIds(@Param("parentId") UUID parentId);
+
     // all replies of a top-level comment in one statement, so they may reference each other
     @Modifying
     @Query("DELETE FROM CommentEntity c WHERE c.parent.id = :parentId")

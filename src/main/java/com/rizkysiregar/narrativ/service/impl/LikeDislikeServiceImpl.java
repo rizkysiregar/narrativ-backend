@@ -3,7 +3,9 @@ package com.rizkysiregar.narrativ.service.impl;
 import com.rizkysiregar.narrativ.service.NotificationInboxService;
 import com.rizkysiregar.narrativ.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.messaging.event.PostLikedEvent;
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.messaging.publisher.PostEventPublisher;
 import com.rizkysiregar.narrativ.model.dto.PostLikeCountDTO;
 import com.rizkysiregar.narrativ.model.entity.LikeEntity;
@@ -22,6 +24,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -37,6 +40,8 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     private final UserBlockRepository userBlockRepository;
     private final PostEventPublisher postEventPublisher;
     private final NotificationInboxService inboxService;
+    private final EngagementOutbox engagementOutbox;
+    private final TransactionTemplate transactionTemplate;
 
     @Override
     public Operation likePost(UUID postId, UUID userId) {
@@ -56,7 +61,12 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
                 likeEntity.setUser(userRepository.getReferenceById(userId));
                 likeEntity.setPost(postCrudRepository.getReferenceById(postId));
                 likeEntity.setCreatedAt(LocalDateTime.now());
-                likeRepository.save(likeEntity);
+                // the like and its engagement event are one transaction: both exist or neither does. A duplicate
+                // (two taps at once) fails the insert here, rolls both back and is answered below like a repeat.
+                transactionTemplate.executeWithoutResult(status -> {
+                    likeRepository.saveAndFlush(likeEntity);
+                    engagementOutbox.record(EngagementType.LIKED, postId, post.getUser().getId(), userId);
+                });
 
                 // only a like that was really added tells the owner; the consumer also drops repeats of an
                 // unlike/like toggle
@@ -88,6 +98,8 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
         }
         // an unliked post no longer says so in the owner's inbox
         inboxService.removeLike(postId, userId);
+        postCrudRepository.findAuthorIdById(postId)
+                .ifPresent(authorId -> engagementOutbox.record(EngagementType.UNLIKED, postId, authorId, userId));
         return Operation.DISLIKED;
     }
 

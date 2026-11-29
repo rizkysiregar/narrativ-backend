@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
+import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
 import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
 import com.rizkysiregar.narrativ.model.enums.NotificationType;
@@ -43,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,6 +67,8 @@ class CommentServiceImplTest {
     private ProfileImageUrlResolver profileImageUrlResolver;
     @Mock
     private ActivityEventPublisher activityEventPublisher;
+    @Mock
+    private EngagementOutbox engagementOutbox;
 
     @InjectMocks
     private CommentServiceImpl commentService;
@@ -229,6 +234,19 @@ class CommentServiceImplTest {
     }
 
     @Test
+    void addComment_isWrittenToTheOutboxWithThePostAuthorForKafka() {
+        UserEntity owner = user("owner");
+        PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
+        UserEntity ani = user("ani");
+        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(userRepository.findById(ani.getId())).thenReturn(Optional.of(ani));
+
+        commentService.addComment(post.getId(), ani.getId(), "halo", null);
+
+        verify(engagementOutbox).record(EngagementType.COMMENTED, post.getId(), owner.getId(), ani.getId());
+    }
+
+    @Test
     void addComment_ownerCommentingOnTheirOwnPostDoesNotNotifyAnyone() {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
@@ -285,6 +303,28 @@ class CommentServiceImplTest {
         verify(commentRepository).clearReplyTo(reply.getId());
         verify(commentRepository, never()).deleteAllByParentId(any());
         verify(commentRepository).delete(reply);
+        // one comment less in post_stats, whose engagement is the reply author's
+        verify(engagementOutbox).record(EngagementType.COMMENT_DELETED, post.getId(), postOwner.getId(), author.getId());
+        verifyNoMoreInteractions(engagementOutbox);
+    }
+
+    @Test
+    void deleteComment_aTopLevelCommentRecordsOneDeletionForItselfAndOneForEachReply() {
+        UserEntity postOwner = user("owner");
+        UserEntity author = user("ani");
+        UserEntity replier1 = user("budi");
+        UserEntity replier2 = user("citra");
+        PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(postOwner).build();
+        CommentEntity root = comment(post, author, null);
+        when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
+        when(commentRepository.findReplyAuthorIds(root.getId())).thenReturn(List.of(replier1.getId(), replier2.getId()));
+
+        commentService.deleteComment(root.getId(), author.getId());
+
+        verify(engagementOutbox).record(EngagementType.COMMENT_DELETED, post.getId(), postOwner.getId(), author.getId());
+        verify(engagementOutbox).record(EngagementType.COMMENT_DELETED, post.getId(), postOwner.getId(), replier1.getId());
+        verify(engagementOutbox).record(EngagementType.COMMENT_DELETED, post.getId(), postOwner.getId(), replier2.getId());
+        verifyNoMoreInteractions(engagementOutbox);
     }
 
     @Test

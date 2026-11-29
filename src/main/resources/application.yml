@@ -22,7 +22,7 @@ spring:
     fallback-to-system-locale: false
   config:
     # .env.local (docker-compose.yml setup, see .env.local.example) is read last, so it wins over .env
-    import: optional:file:./.env[.properties],optional:file:./.env.local[.properties]
+    import: optional:file:./.env[.properties],optional:file:./.env.local[.properties],classpath:kafka.yml
   servlet:
     multipart:
       max-file-size: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE}
