@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -125,5 +127,75 @@ class GoogleTokenVerifierServiceTest {
 
         assertTrue(GoogleTokenVerifierService.validators().validate(foreign).hasErrors());
         assertFalse(GoogleTokenVerifierService.validators().validate(google).hasErrors());
+    }
+
+    // ------------------------------------------------------------- decoding and validators
+
+    private Jwt jwt(String issuer, Instant expiresAt) {
+        return Jwt.withTokenValue("token").header("alg", "RS256")
+                .issuer(issuer).issuedAt(expiresAt.minusSeconds(3600)).expiresAt(expiresAt)
+                .claims(claims -> claims.putAll(payload("true")))
+                .build();
+    }
+
+    @Test
+    void verifyToken_returnsTheUserOfADecodedToken() {
+        when(decoder.decode("id-token")).thenReturn(jwt("https://accounts.google.com", Instant.now().plusSeconds(600)));
+
+        GoogleUserInfo info = service.verifyToken("id-token");
+
+        assertEquals("rizky@example.com", info.getEmail());
+    }
+
+    @Test
+    void verifyToken_aTokenTheDecoderRejectsIsUnauthorized() {
+        when(decoder.decode("forged")).thenThrow(new BadJwtException("bad signature"));
+
+        BusinessException error = assertThrows(BusinessException.class, () -> service.verifyToken("forged"));
+
+        assertEquals(GlobalMessage.GOOGLE_UNAUTHORIZED.getMessage(), error.getMessage());
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getHttpStatus());
+    }
+
+    @Test
+    void verifyToken_whenGoogleKeysCannotBeFetchedItIsNotReportedAsABadToken() {
+        when(decoder.decode("id-token")).thenThrow(new JwtException("keys unavailable"));
+
+        BusinessException error = assertThrows(BusinessException.class, () -> service.verifyToken("id-token"));
+
+        assertEquals(GlobalMessage.GOOGLE_TOKEN_FAILED_TO_VERIFY.getMessage(), error.getMessage());
+    }
+
+    @Test
+    void validators_acceptBothGoogleIssuersWhileTheTokenIsValid() {
+        for (String issuer : new String[]{"https://accounts.google.com", "accounts.google.com"}) {
+            assertFalse(GoogleTokenVerifierService.validators()
+                    .validate(jwt(issuer, Instant.now().plusSeconds(600))).hasErrors(), issuer);
+        }
+    }
+
+    @Test
+    void validators_rejectAnotherIssuerAndAnExpiredToken() {
+        assertTrue(GoogleTokenVerifierService.validators()
+                .validate(jwt("https://evil.example.com", Instant.now().plusSeconds(600))).hasErrors());
+        assertTrue(GoogleTokenVerifierService.validators()
+                .validate(jwt("https://accounts.google.com", Instant.now().minusSeconds(600))).hasErrors());
+    }
+
+    @Test
+    void theAudienceMayBeAListAndMustContainOurClientId() {
+        Map<String, Object> mine = payload("true");
+        mine.put("aud", java.util.List.of("other-app", CLIENT_ID));
+        Map<String, Object> notMine = payload("true");
+        notMine.put("aud", java.util.List.of("other-app"));
+
+        assertEquals("rizky@example.com", service.toVerifiedUser(mine).getEmail());
+        BusinessException error = assertThrows(BusinessException.class, () -> service.toVerifiedUser(notMine));
+        assertEquals(GlobalMessage.GOOGLE_TOKEN_MISS_MATCH.getMessage(), error.getMessage());
+    }
+
+    @Test
+    void theProductionConstructorBuildsItsDecoderWithoutCallingGoogle() {
+        assertDoesNotThrow(() -> new GoogleTokenVerifierService());
     }
 }

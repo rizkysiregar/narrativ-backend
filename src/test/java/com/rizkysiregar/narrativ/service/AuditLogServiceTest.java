@@ -12,7 +12,10 @@ import com.rizkysiregar.narrativ.model.request.AuditLogSearchRequest;
 import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.AdminAuditLogRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.support.SpecificationProbe;
 import com.rizkysiregar.narrativ.util.ClientIpResolver;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -172,5 +176,45 @@ class AuditLogServiceTest {
         Map<String, Object> result = AuditLogService.metadata("a", 1, "b", null, "c", "x");
 
         assertEquals(Map.of("a", 1, "c", "x"), result);
+    }
+
+    // ------------------------------------------------------- the conditions of a search
+
+    @SuppressWarnings("unchecked")
+    private Specification<AdminAuditLogEntity> searchedSpecification(AuditLogSearchRequest request) {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(auditLogRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<AdminAuditLogEntity>of(), pageable, 0));
+        auditLogService.search(request, pageable);
+        ArgumentCaptor<Specification<AdminAuditLogEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(auditLogRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @Test
+    void search_withoutFiltersAddsNoCondition() {
+        Specification<AdminAuditLogEntity> specification = searchedSpecification(
+                new AuditLogSearchRequest(" ", " ", " ", " ", null, null));
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(0, SpecificationProbe.conditionsOf(specification, cb).length);
+    }
+
+    @Test
+    void search_everyFilterBecomesOneCondition() {
+        UUID adminId = UUID.randomUUID();
+        Specification<AdminAuditLogEntity> specification = searchedSpecification(new AuditLogSearchRequest(
+                adminId.toString(), "user_ban", "user", "target-1",
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7)));
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(6, SpecificationProbe.conditionsOf(specification, cb).length);
+        verify(cb).equal(any(), eq(adminId));
+        verify(cb).equal(any(), eq(AdminAuditAction.USER_BAN));
+        verify(cb).equal(any(), eq(AuditTargetType.USER));
+        verify(cb).equal(any(), eq("target-1"));
+        // whole admin days (UTC+7): from the start of the first up to the start of the day after the last
+        verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(Instant.parse("2026-10-31T17:00:00Z")));
+        verify(cb).lessThan(any(Expression.class), eq(Instant.parse("2026-11-07T17:00:00Z")));
     }
 }

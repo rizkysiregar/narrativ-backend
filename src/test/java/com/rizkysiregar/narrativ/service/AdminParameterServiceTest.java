@@ -8,8 +8,13 @@ import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
 import com.rizkysiregar.narrativ.model.request.CreateParameterRequest;
 import com.rizkysiregar.narrativ.model.request.UpdateParameterRequest;
+import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.ParameterRepository;
+import com.rizkysiregar.narrativ.support.SpecificationProbe;
 import com.rizkysiregar.narrativ.util.Operation;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -17,13 +22,19 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.mockito.Mockito.times;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -111,6 +122,39 @@ class AdminParameterServiceTest {
         assertEquals("false", metadata.getValue().get("previousValue"));
         assertEquals("true", metadata.getValue().get("newValue"));
         assertEquals("maintenance.mode", metadata.getValue().get("paramKey"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void update_aNewDescriptionIsAuditedWithTheOldOneAndLeavesTheValueAlone() {
+        ParameterEntity entity = parameter(3L, "maintenance.mode", "false", "flag");
+        when(parameterRepository.findById(3L)).thenReturn(Optional.of(entity));
+        when(parameterRepository.save(any(ParameterEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AdminParameterDTO result = service.update(3L, new UpdateParameterRequest(null, " switches the app off "));
+
+        assertEquals("false", result.paramValue());
+        assertEquals("switches the app off", result.description());
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        verify(auditLogService).record(eq(AdminAuditAction.PARAMETER_UPDATE), eq(AuditTargetType.PARAMETER), eq("3"), isNull(), metadata.capture());
+        assertEquals(List.of("description"), metadata.getValue().get("fields"));
+        assertEquals("flag", metadata.getValue().get("previousDescription"));
+        assertEquals("switches the app off", metadata.getValue().get("newDescription"));
+        assertFalse(metadata.getValue().containsKey("previousValue"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void update_valueAndDescriptionTogetherAreBothNamedInTheAudit() {
+        ParameterEntity entity = parameter(3L, "app.title", "old", "flag");
+        when(parameterRepository.findById(3L)).thenReturn(Optional.of(entity));
+        when(parameterRepository.save(any(ParameterEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.update(3L, new UpdateParameterRequest("new", "the title"));
+
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        verify(auditLogService).record(eq(AdminAuditAction.PARAMETER_UPDATE), eq(AuditTargetType.PARAMETER), eq("3"), isNull(), metadata.capture());
+        assertEquals(List.of("paramValue", "description"), metadata.getValue().get("fields"));
     }
 
     @Test
@@ -225,5 +269,70 @@ class AdminParameterServiceTest {
         service.delete(5L);
 
         verify(featureFlagService).evictAfterCommit();
+    }
+
+    // ------------------------------------------------------------------ search, get
+
+    @SuppressWarnings("unchecked")
+    private Specification<ParameterEntity> searchedSpecification(String keyword) {
+        when(parameterRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<ParameterEntity>of(), PageRequest.of(0, 10), 0));
+        service.search(keyword, PageRequest.of(0, 10));
+        ArgumentCaptor<Specification<ParameterEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(parameterRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void search_listsTheParametersOfThePageWithItsInfo() {
+        when(parameterRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(parameter(1L, "a.key", "v", "d")), PageRequest.of(0, 1), 3));
+
+        PaginatedResponse<AdminParameterDTO> result = service.search(null, PageRequest.of(0, 1));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals("a.key", result.getContent().get(0).paramKey());
+        assertEquals(3, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+    }
+
+    @Test
+    void search_withoutAKeywordAddsNoCondition() {
+        Specification<ParameterEntity> specification = searchedSpecification("  ");
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(0, SpecificationProbe.conditionsOf(specification, cb).length);
+    }
+
+    @Test
+    void search_aKeywordLooksInTheKeyAndTheDescriptionWithItsWildcardsEscaped() {
+        Specification<ParameterEntity> specification = searchedSpecification("50%");
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+        Root<ParameterEntity> root = SpecificationProbe.root();
+
+        assertEquals(1, SpecificationProbe.conditionsOf(specification, cb, root).length);
+        verify(root).get("paramKey");
+        verify(root).get("description");
+        verify(cb, times(2)).like(any(Expression.class), eq("%50\\%%"), eq('\\'));
+        verify(cb).or(any(Expression.class), any(Expression.class));
+    }
+
+    @Test
+    void get_returnsTheParameterWithItsStoredValues() {
+        when(parameterRepository.findById(5L)).thenReturn(Optional.of(parameter(5L, "a.key", "v", "d")));
+
+        AdminParameterDTO result = service.get(5L);
+
+        assertEquals(5L, result.id());
+        assertEquals("a.key", result.paramKey());
+        assertEquals("v", result.paramValue());
+    }
+
+    @Test
+    void get_anUnknownParameterIsNotFound() {
+        when(parameterRepository.findById(9L)).thenReturn(Optional.empty());
+
+        assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.get(9L));
     }
 }

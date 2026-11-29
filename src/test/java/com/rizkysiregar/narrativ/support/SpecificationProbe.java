@@ -26,10 +26,19 @@ public final class SpecificationProbe {
         return mock(CriteriaBuilder.class, RETURNS_MOCKS);
     }
 
-    /** The conditions the specification combined with {@code and(...)} when run against the given builder. */
+    /** A root whose every call returns a mock; pass it to {@link #conditionsOf(Specification, CriteriaBuilder, Root)}
+     *  to verify afterwards which columns the specification read ({@code verify(root).get("description")}). */
     @SuppressWarnings("unchecked")
+    public static <T> Root<T> root() {
+        return mock(Root.class, RETURNS_MOCKS);
+    }
+
+    /** The conditions the specification combined with {@code and(...)} when run against the given builder. */
     public static <T> Predicate[] conditionsOf(Specification<T> specification, CriteriaBuilder cb) {
-        Root<T> root = mock(Root.class, RETURNS_MOCKS);
+        return conditionsOf(specification, cb, root());
+    }
+
+    public static <T> Predicate[] conditionsOf(Specification<T> specification, CriteriaBuilder cb, Root<T> root) {
         specification.toPredicate(root, mock(CriteriaQuery.class, RETURNS_MOCKS), cb);
         ArgumentCaptor<Predicate[]> conditions = ArgumentCaptor.forClass(Predicate[].class);
         verify(cb).and(conditions.capture());

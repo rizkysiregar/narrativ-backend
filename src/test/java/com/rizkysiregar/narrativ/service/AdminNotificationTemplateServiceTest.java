@@ -17,6 +17,7 @@ import com.rizkysiregar.narrativ.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -249,8 +250,12 @@ class AdminNotificationTemplateServiceTest {
     void search_theKeywordLooksInCodeTitleAndBodyWithItsWildcardsEscaped() {
         Specification<NotificationTemplateEntity> specification = searchedSpecification(null, null, null, "50%");
         CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+        Root<NotificationTemplateEntity> root = SpecificationProbe.root();
 
-        assertEquals(1, SpecificationProbe.conditionsOf(specification, cb).length);
+        assertEquals(1, SpecificationProbe.conditionsOf(specification, cb, root).length);
+        verify(root).get("code");
+        verify(root).get("title");
+        verify(root).get("body");
         verify(cb, times(3)).like(any(Expression.class), eq("%50\\%%"), eq('\\'));
         verify(cb).or(any(Predicate[].class));
     }
