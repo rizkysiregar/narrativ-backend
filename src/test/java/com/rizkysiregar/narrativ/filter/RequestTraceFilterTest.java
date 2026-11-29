@@ -161,6 +161,18 @@ class RequestTraceFilterTest {
     }
 
     @Test
+    void aRequestIdWithCharactersOutsideTheAllowedSetIsReplacedEvenWithoutLineBreaks() throws Exception {
+        for (String unsafe : new String[]{"has space", "<script>alert(1)</script>", "a=b&c=d", "id;drop"}) {
+            MockHttpServletRequest request = request("GET", "/posts");
+            request.addHeader("X-Request-ID", unsafe);
+
+            MockHttpServletResponse response = run(filter(RequestTraceFilter.BodyMode.NEVER), request, 200);
+
+            assertEquals(36, response.getHeader("X-Request-ID").length(), unsafe);
+        }
+    }
+
+    @Test
     void aMissingOrTooLongRequestIdGetsAGeneratedOne() throws Exception {
         MockHttpServletResponse none = run(filter(RequestTraceFilter.BodyMode.NEVER), request("GET", "/a"), 200);
         MockHttpServletRequest longId = request("GET", "/b");
@@ -229,6 +241,37 @@ class RequestTraceFilterTest {
         assertFalse(lines.get(1).contains("hunter2"));
         assertTrue(lines.get(2).contains("body=[unparseable JSON]"), lines.get(2));
         assertTrue(lines.get(3).contains("body=[omitted: body exceeds 8 KB logging limit]"), lines.get(3));
+    }
+
+    @Test
+    void aChunkedBodyWithoutAContentLengthIsStillCutAtTheLoggingLimit() throws Exception {
+        // no Content-Length to go by: only what the wrapper managed to cache tells the body is too big
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/x") {
+            @Override
+            public long getContentLengthLong() {
+                return -1;
+            }
+        };
+        request.setContentType("application/json");
+        request.setContent(("{\"blob\":\"" + "x".repeat(9000) + "\"}").getBytes(StandardCharsets.UTF_8));
+
+        run(filter(RequestTraceFilter.BodyMode.ALWAYS), request, 200);
+
+        assertTrue(theLine().getFormattedMessage().contains("body=[omitted: body exceeds 8 KB logging limit]"));
+    }
+
+    @Test
+    void aContainerThatHidesTheHeaderNamesStillGetsItsFailureLogged() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/x") {
+            @Override
+            public java.util.Enumeration<String> getHeaderNames() {
+                return null;
+            }
+        };
+
+        run(filter(RequestTraceFilter.BodyMode.NEVER), request, 500);
+
+        assertTrue(theLine().getFormattedMessage().contains("headers={}"));
     }
 
     // ----------------------------------------------------------------- query and headers
