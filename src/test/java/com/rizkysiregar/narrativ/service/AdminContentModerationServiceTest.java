@@ -17,11 +17,18 @@ import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
 import com.rizkysiregar.narrativ.model.request.AdminCommentSearchRequest;
 import com.rizkysiregar.narrativ.model.request.AdminPostSearchRequest;
 import com.rizkysiregar.narrativ.model.request.ModerationReasonRequest;
+import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.LikeRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
+import com.rizkysiregar.narrativ.util.AdminDates;
 import com.rizkysiregar.narrativ.util.Operation;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,7 +36,10 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
@@ -41,6 +51,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -49,7 +60,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.RETURNS_MOCKS;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -408,5 +421,158 @@ class AdminContentModerationServiceTest {
                 new AdminCommentSearchRequest(null, null, "HIDDEN", null), page));
 
         verifyNoInteractions(postRepository, commentRepository);
+    }
+
+    // ------------------------------------------------------------ searching posts
+
+    private <T> Predicate[] predicatesBuiltBy(Specification<T> specification, CriteriaBuilder cb) {
+        @SuppressWarnings("unchecked")
+        Root<T> root = mock(Root.class, RETURNS_MOCKS);
+        specification.toPredicate(root, mock(CriteriaQuery.class, RETURNS_MOCKS), cb);
+        ArgumentCaptor<Predicate[]> predicates = ArgumentCaptor.forClass(Predicate[].class);
+        verify(cb).and(predicates.capture());
+        return predicates.getValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Specification<PostEntity> searchedPostSpecification(AdminPostSearchRequest request) {
+        when(postRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<PostEntity>of(), PageRequest.of(0, 10), 0));
+        service.searchPosts(request, PageRequest.of(0, 10));
+        ArgumentCaptor<Specification<PostEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(postRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @Test
+    void searchPosts_listsEachPostWithItsOwnMediaAndThePageInfo() throws Exception {
+        PostEntity withMedia = post(author());
+        PostEntity captionOnly = post(author());
+        PostMediaEntity photo = media(withMedia, 0, "photo.jpg", MediaType.IMAGE, null);
+        when(postRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(withMedia, captionOnly), PageRequest.of(1, 2), 5));
+        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(List.of(withMedia.getId(), captionOnly.getId())))
+                .thenReturn(List.of(photo));
+        when(fileStorageService.getPresignUrl("photo.jpg")).thenReturn("https://s/photo");
+
+        PaginatedResponse<AdminPostDTO> result = service.searchPosts(
+                new AdminPostSearchRequest(null, null, null, null, null, null, null, null), PageRequest.of(1, 2));
+
+        assertEquals(2, result.getContent().size());
+        assertEquals(1, result.getContent().get(0).media().size());
+        assertEquals("https://s/photo", result.getContent().get(0).media().get(0).url());
+        assertTrue(result.getContent().get(1).media().isEmpty());
+        assertEquals(1, result.getPageNumber());
+        assertEquals(2, result.getPageSize());
+        assertEquals(5, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+        assertFalse(result.isLast());
+    }
+
+    @Test
+    void searchPosts_anEmptyPageDoesNotAskForMedia() {
+        when(postRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<PostEntity>of(), PageRequest.of(0, 10), 0));
+
+        PaginatedResponse<AdminPostDTO> result = service.searchPosts(
+                new AdminPostSearchRequest(null, null, null, null, null, null, null, null), PageRequest.of(0, 10));
+
+        assertTrue(result.getContent().isEmpty());
+        verifyNoInteractions(postMediaRepository);
+    }
+
+    @Test
+    void searchPosts_withoutFiltersAddsNoConditionAndABlankKeywordIsIgnored() {
+        Specification<PostEntity> specification = searchedPostSpecification(
+                new AdminPostSearchRequest(" ", null, null, " ", null, "  ", null, null));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(0, predicatesBuiltBy(specification, cb).length);
+    }
+
+    @Test
+    void searchPosts_everyFilterBecomesOneCondition() {
+        UUID authorId = UUID.randomUUID();
+        Specification<PostEntity> specification = searchedPostSpecification(new AdminPostSearchRequest(
+                authorId.toString(), "video", true, "taken_down", false, "50%_off",
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7)));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        // author, media type, has media, moderation status, deleted, keyword, from, to
+        assertEquals(8, predicatesBuiltBy(specification, cb).length);
+        verify(cb).equal(any(), eq(authorId));
+        verify(cb).equal(any(), eq(MediaType.VIDEO));
+        verify(cb).equal(any(), eq(ModerationStatus.TAKEN_DOWN));
+        verify(cb).isFalse(any());
+        verify(cb, never()).not(any());
+        // the range is whole admin days: from the start of the first, up to (excluding) the start of the day after the last
+        verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(AdminDates.startInclusive(LocalDate.of(2026, 11, 1))));
+        verify(cb).lessThan(any(Expression.class), eq(AdminDates.endExclusive(LocalDate.of(2026, 11, 7))));
+        // the keyword reaches the LIKE with its wildcards escaped, never as a pattern of its own
+        verify(cb).like(any(Expression.class), eq("%50\\%\\_off%"), eq('\\'));
+    }
+
+    @Test
+    void searchPosts_postsWithoutMediaAndDeletedOnesUseTheOppositeConditions() {
+        Specification<PostEntity> specification = searchedPostSpecification(new AdminPostSearchRequest(
+                null, null, false, null, true, null, null, null));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(2, predicatesBuiltBy(specification, cb).length);
+        verify(cb).not(any());
+        verify(cb).isTrue(any());
+        verify(cb, never()).isFalse(any());
+    }
+
+    // --------------------------------------------------------- searching comments
+
+    @SuppressWarnings("unchecked")
+    private Specification<CommentEntity> searchedCommentSpecification(AdminCommentSearchRequest request) {
+        when(commentRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<CommentEntity>of(), PageRequest.of(0, 10), 0));
+        service.searchComments(request, PageRequest.of(0, 10));
+        ArgumentCaptor<Specification<CommentEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(commentRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @Test
+    void searchComments_listsTheCommentsOfThePage() {
+        CommentEntity rude = comment(author(), post(author()));
+        when(commentRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(rude), PageRequest.of(0, 10), 1));
+
+        PaginatedResponse<AdminCommentDTO> result = service.searchComments(
+                new AdminCommentSearchRequest(null, null, null, null), PageRequest.of(0, 10));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals(rude.getId().toString(), result.getContent().get(0).id());
+        assertEquals("rude", result.getContent().get(0).content());
+        assertEquals(1, result.getTotalElements());
+        assertTrue(result.isLast());
+    }
+
+    @Test
+    void searchComments_everyFilterBecomesOneCondition() {
+        UUID postId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        Specification<CommentEntity> specification = searchedCommentSpecification(new AdminCommentSearchRequest(
+                postId.toString(), authorId.toString(), "taken_down", "rude"));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(4, predicatesBuiltBy(specification, cb).length);
+        verify(cb).equal(any(), eq(postId));
+        verify(cb).equal(any(), eq(authorId));
+        verify(cb).equal(any(), eq(ModerationStatus.TAKEN_DOWN));
+        verify(cb).like(any(Expression.class), eq("%rude%"), eq('\\'));
+    }
+
+    @Test
+    void searchComments_withoutFiltersAddsNoCondition() {
+        Specification<CommentEntity> specification = searchedCommentSpecification(
+                new AdminCommentSearchRequest(null, " ", null, " "));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(0, predicatesBuiltBy(specification, cb).length);
     }
 }
