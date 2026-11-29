@@ -3,9 +3,12 @@ package com.rizkysiregar.narrativ.repository;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.model.entity.LikeEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.model.entity.UserBlockEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.model.enums.MediaType;
+import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
 import com.rizkysiregar.narrativ.model.enums.ReportReason;
 import com.rizkysiregar.narrativ.model.enums.ReportStatus;
 import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
@@ -48,7 +51,28 @@ final class RepositoryTestData {
     }
 
     PostEntity post(UserEntity author, String caption) {
-        return em.persistAndFlush(PostEntity.builder().user(author).caption(caption).createdAt(LocalDateTime.now()).build());
+        return post(author, caption, LocalDateTime.now());
+    }
+
+    PostEntity post(UserEntity author, String caption, LocalDateTime createdAt) {
+        return em.persistAndFlush(PostEntity.builder().user(author).caption(caption).createdAt(createdAt).build());
+    }
+
+    PostEntity deletedPost(UserEntity author, String caption) {
+        PostEntity post = post(author, caption);
+        post.setDeleted(true);
+        return em.persistAndFlush(post);
+    }
+
+    PostEntity takenDownPost(UserEntity author, String caption) {
+        PostEntity post = post(author, caption);
+        post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+        return em.persistAndFlush(post);
+    }
+
+    void media(PostEntity post) {
+        em.persistAndFlush(PostMediaEntity.builder().postId(post.getId()).position(0).mediaKey("k/" + UUID.randomUUID() + ".jpg")
+                .mediaType(MediaType.IMAGE).createdAt(LocalDateTime.now()).build());
     }
 
     void like(UserEntity user, PostEntity post) {
