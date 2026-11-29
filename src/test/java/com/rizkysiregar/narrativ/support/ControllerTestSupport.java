@@ -5,6 +5,7 @@ import com.rizkysiregar.narrativ.adviser.RestErrorHandlerControllerAdviser;
 import com.rizkysiregar.narrativ.model.UserPrincipal;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
@@ -27,7 +28,7 @@ public final class ControllerTestSupport {
     public static MockMvc standalone(Object... controllers) {
         return MockMvcBuilders.standaloneSetup(controllers)
                 .setControllerAdvice(new RestErrorHandlerControllerAdviser(), new CustomResponseAdvise())
-                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver(), new PageableHandlerMethodArgumentResolver())
                 .build();
     }
 
