@@ -66,8 +66,12 @@ final class RepositoryTestData {
 
     /** {@code blocker} no longer wants to see {@code blocked}. */
     void block(UserEntity blocker, UserEntity blocked) {
+        block(blocker, blocked, Instant.now());
+    }
+
+    void block(UserEntity blocker, UserEntity blocked, Instant createdAt) {
         em.persistAndFlush(UserBlockEntity.builder().id(UUID.randomUUID()).blockerId(blocker.getId())
-                .blockedId(blocked.getId()).createdAt(Instant.now()).build());
+                .blockedId(blocked.getId()).createdAt(createdAt).build());
     }
 
     void clear() {
