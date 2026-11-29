@@ -30,6 +30,9 @@
     <properties>
         <java.version>25</java.version>
         <lombok.version>1.18.42</lombok.version>
+        <!-- Minimum line coverage enforced by `mvn test`. Raise it as tests are added; never lower it.
+             Override for a one-off run: ./mvnw test -Djacoco.line.minimum=0.80 -->
+        <jacoco.line.minimum>0.74</jacoco.line.minimum>
     </properties>
     <dependencies>
         <dependency>
@@ -315,12 +318,35 @@
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
+                    <!-- Report and gate run in the test phase so a plain `mvn test` produces
+                         target/site/jacoco/index.html and fails when coverage drops. -->
                     <execution>
                         <id>report</id>
-                        <phase>verify</phase>
+                        <phase>test</phase>
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${jacoco.line.minimum}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
