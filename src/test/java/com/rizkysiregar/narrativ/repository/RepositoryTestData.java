@@ -1,8 +1,14 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.model.entity.CommentEntity;
+import com.rizkysiregar.narrativ.model.entity.LikeEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.model.entity.UserBlockEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.model.enums.ReportReason;
+import com.rizkysiregar.narrativ.model.enums.ReportStatus;
+import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
@@ -43,6 +49,19 @@ final class RepositoryTestData {
 
     PostEntity post(UserEntity author, String caption) {
         return em.persistAndFlush(PostEntity.builder().user(author).caption(caption).createdAt(LocalDateTime.now()).build());
+    }
+
+    void like(UserEntity user, PostEntity post) {
+        em.persistAndFlush(LikeEntity.builder().user(user).post(post).createdAt(LocalDateTime.now()).build());
+    }
+
+    void comment(UserEntity user, PostEntity post, String content) {
+        em.persistAndFlush(CommentEntity.builder().user(user).post(post).content(content).build());
+    }
+
+    void report(UserEntity reporter, PostEntity post, ReportStatus status) {
+        em.persistAndFlush(ReportEntity.builder().reporterId(reporter.getId()).targetType(ReportTargetType.POST)
+                .targetId(post.getId()).reason(ReportReason.SPAM).status(status).build());
     }
 
     /** {@code blocker} no longer wants to see {@code blocked}. */
