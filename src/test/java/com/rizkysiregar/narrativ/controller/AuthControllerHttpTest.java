@@ -261,6 +261,17 @@ class AuthControllerHttpTest {
         assertEquals("google-id-token", request.getValue().getIdToken());
     }
 
+    @Test
+    void aWebGoogleLoginAlsoMovesTheRefreshTokenIntoTheCookie() throws Exception {
+        when(authService.googleLogin(any(GoogleLoginRequest.class))).thenReturn(session());
+
+        mockMvc.perform(post("/auth/google").header(ClientPlatform.HEADER, "web").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"google-id-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.refreshToken").doesNotExist())
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("HttpOnly")));
+    }
+
     // ------------------------------------------------------------------ the session
 
     @Test
