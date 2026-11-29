@@ -10,8 +10,13 @@ import com.rizkysiregar.narrativ.model.enums.TemplateCategory;
 import com.rizkysiregar.narrativ.model.enums.TemplateMode;
 import com.rizkysiregar.narrativ.model.request.CreateNotificationTemplateRequest;
 import com.rizkysiregar.narrativ.model.request.UpdateNotificationTemplateRequest;
+import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.NotificationTemplateRepository;
+import com.rizkysiregar.narrativ.support.SpecificationProbe;
 import com.rizkysiregar.narrativ.util.Operation;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,6 +24,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
@@ -35,6 +44,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -184,6 +194,133 @@ class AdminNotificationTemplateServiceTest {
         assertEquals("CASUAL", snapshot.get("category"));
         assertEquals("global", snapshot.get("topic"));
         assertEquals(true, snapshot.get("active"));
+    }
+
+    // ------------------------------------------------------------------ search
+
+    @SuppressWarnings("unchecked")
+    private Specification<NotificationTemplateEntity> searchedSpecification(TemplateCategory category, TemplateMode mode,
+                                                                           Boolean active, String keyword) {
+        when(templateRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<NotificationTemplateEntity>of(), PageRequest.of(0, 10), 0));
+        service.search(category, mode, active, keyword, PageRequest.of(0, 10));
+        ArgumentCaptor<Specification<NotificationTemplateEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(templateRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void search_listsTheTemplatesOfThePageWithItsInfo() {
+        NotificationTemplateEntity hello = template();
+        when(templateRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(hello), PageRequest.of(0, 1), 2));
+
+        PaginatedResponse<AdminNotificationTemplateDTO> result = service.search(null, null, null, null, PageRequest.of(0, 1));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals("CASUAL_HELLO", result.getContent().get(0).code());
+        assertEquals(2, result.getTotalElements());
+        assertEquals(2, result.getTotalPages());
+        assertFalse(result.isLast());
+    }
+
+    @Test
+    void search_withoutFiltersAddsNoCondition() {
+        Specification<NotificationTemplateEntity> specification = searchedSpecification(null, null, null, "  ");
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(0, SpecificationProbe.conditionsOf(specification, cb).length);
+    }
+
+    @Test
+    void search_categoryModeAndActiveAreMatchedByTheirStoredName() {
+        Specification<NotificationTemplateEntity> specification = searchedSpecification(
+                TemplateCategory.EVENT, TemplateMode.DIRECT, false, null);
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(3, SpecificationProbe.conditionsOf(specification, cb).length);
+        verify(cb).equal(any(), eq("EVENT"));
+        verify(cb).equal(any(), eq("DIRECT"));
+        verify(cb).equal(any(), eq(false));
+    }
+
+    @Test
+    void search_theKeywordLooksInCodeTitleAndBodyWithItsWildcardsEscaped() {
+        Specification<NotificationTemplateEntity> specification = searchedSpecification(null, null, null, "50%");
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(1, SpecificationProbe.conditionsOf(specification, cb).length);
+        verify(cb, times(3)).like(any(Expression.class), eq("%50\\%%"), eq('\\'));
+        verify(cb).or(any(Predicate[].class));
+    }
+
+    // ------------------------------------------------------------------- update
+
+    @Test
+    void update_everyFieldThatDiffersIsChangedAndNamedInTheAudit() {
+        NotificationTemplateEntity existing = template();
+        when(templateRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(templateRepository.save(existing)).thenReturn(existing);
+
+        AdminNotificationTemplateDTO result = service.update(existing.getId(), new UpdateNotificationTemplateRequest(
+                " New title ", " New body ", TemplateMode.DIRECT, TemplateCategory.EVENT, "weekly", false));
+
+        assertEquals("New title", result.title());
+        assertEquals("New body", result.body());
+        assertEquals("DIRECT", result.mode());
+        assertEquals("EVENT", result.category());
+        assertEquals("weekly", result.topic());
+        assertFalse(result.active());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        verify(auditLogService).record(eq(AdminAuditAction.TEMPLATE_UPDATE), eq(AuditTargetType.NOTIFICATION_TEMPLATE),
+                eq(existing.getId().toString()), isNull(), metadata.capture());
+        assertEquals(List.of("title", "body", "mode", "category", "topic", "active"), metadata.getValue().get("fields"));
+        assertEquals("CASUAL_HELLO", metadata.getValue().get("code"));
+        assertEquals(true, metadata.getValue().get("previousActive"));
+        assertEquals(false, metadata.getValue().get("newActive"));
+    }
+
+    @Test
+    void update_aFieldSentWithItsCurrentValueIsNotCountedAsAChange() {
+        NotificationTemplateEntity existing = template();
+        when(templateRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+
+        service.update(existing.getId(), new UpdateNotificationTemplateRequest(
+                "Hai", "Ada yang baru", TemplateMode.STATIC, TemplateCategory.CASUAL, "global", true));
+        // every value equals the stored one: nothing to save and nothing to audit
+        verify(templateRepository, never()).save(any());
+        verifyNoInteractions(auditLogService);
+    }
+
+    @Test
+    void update_onlyTheDifferingFieldIsNamedWhenTheOthersMatch() {
+        NotificationTemplateEntity existing = template();
+        when(templateRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(templateRepository.save(existing)).thenReturn(existing);
+
+        service.update(existing.getId(), new UpdateNotificationTemplateRequest(
+                "Hai", "Isi baru", TemplateMode.STATIC, TemplateCategory.CASUAL, "global", true));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        verify(auditLogService).record(eq(AdminAuditAction.TEMPLATE_UPDATE), eq(AuditTargetType.NOTIFICATION_TEMPLATE),
+                any(), isNull(), metadata.capture());
+        assertEquals(List.of("body"), metadata.getValue().get("fields"));
+        assertFalse(metadata.getValue().containsKey("previousActive"));
+    }
+
+    @Test
+    void get_returnsTheTemplateWithItsStoredValues() {
+        NotificationTemplateEntity existing = template();
+        when(templateRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+
+        AdminNotificationTemplateDTO result = service.get(existing.getId());
+
+        assertEquals(existing.getId().toString(), result.id());
+        assertEquals("CASUAL_HELLO", result.code());
+        assertEquals("global", result.topic());
     }
 
     @Test

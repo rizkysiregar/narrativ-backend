@@ -3,6 +3,8 @@ package com.rizkysiregar.narrativ.service;
 import com.rizkysiregar.narrativ.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminBroadcastDTO;
+import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.support.SpecificationProbe;
 import com.rizkysiregar.narrativ.model.entity.NotificationBroadcastEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
@@ -13,13 +15,18 @@ import com.rizkysiregar.narrativ.repository.NotificationBroadcastRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.firebase.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -27,8 +34,10 @@ import reactor.core.publisher.Mono;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -135,6 +144,75 @@ class AdminBroadcastServiceTest {
         ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
         verify(auditLogService).record(eq(AdminAuditAction.BROADCAST_SEND), eq(AuditTargetType.BROADCAST), any(), isNull(), metadata.capture());
         assertEquals("FAILED", metadata.getValue().get("status"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void broadcast_aFailureWithoutAMessageIsRecordedWithoutAnError() {
+        when(firebaseNotificationService.sendNotificationToTopic(any(), any(), any()))
+                .thenReturn(Mono.error(new RuntimeException()));
+
+        assertThrows(BusinessException.class, () -> service.broadcast(request(), adminId));
+
+        ArgumentCaptor<NotificationBroadcastEntity> saved = ArgumentCaptor.forClass(NotificationBroadcastEntity.class);
+        verify(broadcastRepository).save(saved.capture());
+        assertEquals(BroadcastStatus.FAILED, saved.getValue().getStatus());
+        assertNull(saved.getValue().getError());
+    }
+
+    @SuppressWarnings("unchecked")
+    private Specification<NotificationBroadcastEntity> searchedSpecification(
+            BroadcastStatus status, String topic, UUID byAdmin, LocalDate from, LocalDate to) {
+        when(broadcastRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<NotificationBroadcastEntity>of(), PageRequest.of(0, 10), 0));
+        service.search(status, topic, byAdmin, from, to, PageRequest.of(0, 10));
+        ArgumentCaptor<Specification<NotificationBroadcastEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(broadcastRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void search_listsTheBroadcastsWithTheUsernameOfTheirAdmin() {
+        NotificationBroadcastEntity sent = NotificationBroadcastEntity.builder().id(UUID.randomUUID()).adminId(adminId)
+                .topic("global").title("t").body("b").status(BroadcastStatus.SENT).createdAt(Instant.now()).build();
+        UserEntity admin = new UserEntity();
+        admin.setId(adminId);
+        admin.setUsername("boss");
+        when(broadcastRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(sent), PageRequest.of(0, 1), 4));
+        when(userRepository.findAllById(Set.of(adminId))).thenReturn(List.of(admin));
+
+        PaginatedResponse<AdminBroadcastDTO> result = service.search(null, null, null, null, null, PageRequest.of(0, 1));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals("boss", result.getContent().get(0).adminUsername());
+        assertEquals(4, result.getTotalElements());
+        assertEquals(4, result.getTotalPages());
+    }
+
+    @Test
+    void search_withoutFiltersAddsNoCondition() {
+        Specification<NotificationBroadcastEntity> specification = searchedSpecification(null, "  ", null, null, null);
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(0, SpecificationProbe.conditionsOf(specification, cb).length);
+    }
+
+    @Test
+    void search_everyFilterBecomesOneCondition() {
+        UUID byAdmin = UUID.randomUUID();
+        Specification<NotificationBroadcastEntity> specification = searchedSpecification(
+                BroadcastStatus.FAILED, " global ", byAdmin, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7));
+        CriteriaBuilder cb = SpecificationProbe.criteriaBuilder();
+
+        assertEquals(5, SpecificationProbe.conditionsOf(specification, cb).length);
+        verify(cb).equal(any(), eq(BroadcastStatus.FAILED));
+        verify(cb).equal(any(), eq("global"));
+        verify(cb).equal(any(), eq(byAdmin));
+        // whole admin days (UTC+7): from the start of the first up to the start of the day after the last
+        verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(Instant.parse("2026-10-31T17:00:00Z")));
+        verify(cb).lessThan(any(Expression.class), eq(Instant.parse("2026-11-07T17:00:00Z")));
     }
 
     @Test
