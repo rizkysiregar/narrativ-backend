@@ -92,11 +92,13 @@ class LikeRepositoryTest extends PostgresRepositoryTest {
     void anUnlikeDeletesExactlyOnePairAndReportsWhetherItFoundOne() {
         data.like(fan, post);
         data.like(fan, otherPost);
+        data.like(other, post);
 
         assertEquals(1, likeRepository.deleteDirectly(fan.getId(), post.getId()));
         assertEquals(0, likeRepository.deleteDirectly(fan.getId(), post.getId()));
 
-        assertTrue(likeRepository.existsByUserIdAndPostId(fan.getId(), otherPost.getId()));
+        assertTrue(likeRepository.existsByUserIdAndPostId(fan.getId(), otherPost.getId()), "the same user's like of another post stays");
+        assertTrue(likeRepository.existsByUserIdAndPostId(other.getId(), post.getId()), "another user's like of the same post stays");
     }
 
     @Test
