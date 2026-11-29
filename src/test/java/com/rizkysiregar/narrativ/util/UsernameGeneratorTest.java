@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.util;
 
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.model.request.constraint.UsernameRules;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -53,19 +53,47 @@ class UsernameGeneratorTest {
         assertTrue(username.matches("budi\\d{4}"), username);
     }
 
-    /**
-     * KNOWN BUG, found while writing these tests: users.username is VARCHAR(16) and UserEntity validates max 16,
-     * but the generator never shortens its result, so a Google sign-up with a long address
-     * ("firstname.lastname.long@gmail.com") cannot be saved. Enable this test together with the fix
-     * (cut the base so that base + the 4 digit suffix still fits in 16).
-     */
     @Test
-    @Disabled("known bug: the generated username can be longer than the 16 characters the database allows")
-    void aGeneratedUsernameNeverExceedsWhatTheDatabaseAllows() {
+    void aLongNameIsCutToWhatTheDatabaseAllows() {
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
 
         String username = generator.generateFromEmail("firstname.lastname.verylong@gmail.com");
 
-        assertTrue(username.length() <= 16, username);
+        // users.username is VARCHAR(16): the first 16 characters of the name, not the whole of it
+        assertEquals("firstnamelastnam", username);
+        assertEquals(16, username.length());
+    }
+
+    @Test
+    void aNameOfExactlySixteenCharactersIsKeptAsItIs() {
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+
+        assertEquals("abcdefghijklmnop", generator.generateFromEmail("abcdefghijklmnop@mail.com"));
+    }
+
+    @Test
+    void aTakenLongNameKeepsRoomForTheSuffixSoItStillFits() {
+        when(userRepository.findByUsername("firstnamelastnam")).thenReturn(Optional.of(new UserEntity()));
+        when(userRepository.findByUsername(org.mockito.ArgumentMatchers.argThat(name -> name != null && name.matches("firstnamelas\\d{4}"))))
+                .thenReturn(Optional.empty());
+
+        String username = generator.generateFromEmail("firstname.lastname.verylong@gmail.com");
+
+        // 12 letters of the name + 4 digits = 16
+        assertTrue(username.matches("firstnamelas\\d{4}"), username);
+        assertEquals(16, username.length());
+    }
+
+    @Test
+    void everyGeneratedNameIsAValidUsername() {
+        when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+
+        for (String email : new String[]{"a@x.com", "x.y.z@x.com", "ÉMILE.zola@x.com", "__@x.com",
+                "a-very-long-and-complicated.address+tag@x.com"}) {
+            String username = generator.generateFromEmail(email);
+
+            assertTrue(username.length() >= 3 && username.length() <= 16, email + " -> " + username);
+            assertTrue(username.matches(UsernameRules.PATTERN), email + " -> " + username);
+        }
     }
 }
