@@ -3,6 +3,7 @@ package com.rizkysiregar.narrativ.service;
 import com.rizkysiregar.narrativ.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminUserDetailDTO;
+import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
@@ -15,10 +16,17 @@ import com.rizkysiregar.narrativ.model.request.AdminUserSearchRequest;
 import com.rizkysiregar.narrativ.model.request.BanUserRequest;
 import com.rizkysiregar.narrativ.model.request.UnbanUserRequest;
 import com.rizkysiregar.narrativ.model.request.UpdateMyUserRequest;
+import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.util.AdminDates;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.FollowRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,7 +34,10 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDate;
@@ -44,6 +55,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.RETURNS_MOCKS;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -329,6 +342,181 @@ class UserManagementServiceTest {
                 new AdminUserSearchRequest(null, null, null, null, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 7)), page));
 
         verifyNoInteractions(userRepository);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Specification<UserEntity> searchedSpecification(AdminUserSearchRequest request) {
+        when(userRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<UserEntity>of(), PageRequest.of(0, 10), 0));
+        userManagementService.searchUsersForAdmin(request, PageRequest.of(0, 10));
+        ArgumentCaptor<Specification<UserEntity>> spec = ArgumentCaptor.forClass(Specification.class);
+        verify(userRepository).findAll(spec.capture(), any(Pageable.class));
+        return spec.getValue();
+    }
+
+    private Predicate[] predicatesBuiltBy(Specification<UserEntity> specification, CriteriaBuilder cb) {
+        @SuppressWarnings("unchecked")
+        Root<UserEntity> root = mock(Root.class, RETURNS_MOCKS);
+        specification.toPredicate(root, mock(CriteriaQuery.class), cb);
+        ArgumentCaptor<Predicate[]> predicates = ArgumentCaptor.forClass(Predicate[].class);
+        verify(cb).and(predicates.capture());
+        return predicates.getValue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void searchUsersForAdmin_returnsTheUsersWithTheirImageUrlAndThePageInfo() {
+        UserEntity found = user(UUID.randomUUID(), Role.USER);
+        found.setProfileImage("me.jpg");
+        when(userRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(found), PageRequest.of(0, 1), 3));
+        when(profileImageUrlResolver.resolve("me.jpg")).thenReturn("https://img/me");
+
+        PaginatedResponse<AdminUserDetailDTO> result = userManagementService.searchUsersForAdmin(
+                new AdminUserSearchRequest(null, null, null, null, null, null), PageRequest.of(0, 1));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals("someone", result.getContent().get(0).username());
+        assertEquals("https://img/me", result.getContent().get(0).profileImageUrl());
+        assertEquals(3, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+        assertFalse(result.isLast());
+    }
+
+    @Test
+    void searchUsersForAdmin_withoutFiltersAddsNoCondition() {
+        Specification<UserEntity> specification = searchedSpecification(
+                new AdminUserSearchRequest(" ", " ", " ", " ", null, null));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(0, predicatesBuiltBy(specification, cb).length);
+    }
+
+    @Test
+    void searchUsersForAdmin_everyFilterBecomesAConditionAndTextIsMatchedCaseInsensitively() {
+        Specification<UserEntity> specification = searchedSpecification(new AdminUserSearchRequest(
+                "  JaNe ", " Mail@X.com", "admin", "banned",
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7), true));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        // username, email, role, not deleted + status, from, to, seeded
+        assertEquals(8, predicatesBuiltBy(specification, cb).length);
+        verify(cb).like(any(Expression.class), eq("%jane%"));
+        verify(cb).like(any(Expression.class), eq("%mail@x.com%"));
+        verify(cb).equal(any(), eq(Role.ADMIN));
+        verify(cb).isFalse(any());
+        verify(cb).equal(any(), eq(UserStatus.BANNED));
+        verify(cb).equal(any(), eq(true));
+        verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(AdminDates.startInclusive(LocalDate.of(2026, 11, 1))));
+        verify(cb).lessThan(any(Expression.class), eq(AdminDates.endExclusive(LocalDate.of(2026, 11, 7))));
+    }
+
+    @Test
+    void searchUsersForAdmin_deletedMeansTheDeletedFlagWhateverTheBanStatus() {
+        Specification<UserEntity> specification = searchedSpecification(
+                new AdminUserSearchRequest(null, null, null, "deleted", null, null));
+        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+
+        assertEquals(1, predicatesBuiltBy(specification, cb).length);
+        verify(cb).isTrue(any());
+        verify(cb, never()).isFalse(any());
+    }
+
+    // --------------------------------------------------------------- profile
+
+    @Test
+    void getMyProfile_returnsTheProfileWithTheResolvedImageUrl() {
+        UUID id = UUID.randomUUID();
+        UserEntity me = user(id, Role.USER);
+        me.setProfileImage("me.jpg");
+        when(userRepository.findActiveById(id)).thenReturn(Optional.of(me));
+        when(profileImageUrlResolver.resolve("me.jpg")).thenReturn("https://img/me");
+
+        UserDetailDTO result = userManagementService.getMyProfile(id);
+
+        assertEquals(id.toString(), result.id());
+        assertEquals("someone", result.username());
+        assertEquals("Some One", result.fullName());
+        assertEquals("https://img/me", result.profileImageUrl());
+    }
+
+    @Test
+    void getMyProfile_aDeletedOrUnknownAccountIsNotFound() {
+        UUID id = UUID.randomUUID();
+        when(userRepository.findActiveById(id)).thenReturn(Optional.empty());
+
+        assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> userManagementService.getMyProfile(id));
+    }
+
+    @Test
+    void updateMyProfile_changesTheGivenFieldsAndLeavesTheOthers() {
+        UUID id = UUID.randomUUID();
+        UserEntity me = user(id, Role.USER);
+        when(userRepository.findActiveById(id)).thenReturn(Optional.of(me));
+        when(userRepository.save(me)).thenReturn(me);
+
+        userManagementService.updateMyProfile(id, new UpdateMyUserRequest("newname", null, "Jane", "Doe", "08123456789"));
+
+        assertEquals("newname", me.getUsername());
+        assertEquals("Jane", me.getFirstName());
+        assertEquals("Doe", me.getLastName());
+        assertEquals("08123456789", me.getPhoneNumber());
+        assertEquals("someone@mail.com", me.getEmail());
+    }
+
+    @Test
+    void updateMyProfile_aUsernameSomeoneElseHasIsRefused() {
+        UUID id = UUID.randomUUID();
+        UserEntity me = user(id, Role.USER);
+        when(userRepository.findActiveById(id)).thenReturn(Optional.of(me));
+        when(userRepository.existsByUsernameAndIdNot("taken", id)).thenReturn(true);
+
+        assertFails(GlobalMessage.USERNAME_ALREADY_TAKEN, HttpStatus.BAD_REQUEST, () -> userManagementService.updateMyProfile(id,
+                new UpdateMyUserRequest("taken", null, null, null, null)));
+
+        assertEquals("someone", me.getUsername());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void updateUserForAdmin_theEmailIsStoredNormalizedAndATakenOneIsRefused() {
+        UUID id = UUID.randomUUID();
+        UserEntity existing = user(id, Role.USER);
+        when(userRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(userRepository.save(existing)).thenReturn(existing);
+
+        userManagementService.updateUserForAdmin(id.toString(),
+                new AdminUpdateUserRequest(null, "  New@Mail.COM ", null, null, null, null, null), adminId);
+        assertEquals("new@mail.com", existing.getEmail());
+
+        when(userRepository.existsByEmailAndIdNot("busy@mail.com", id)).thenReturn(true);
+        assertFails(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST, () -> userManagementService.updateUserForAdmin(
+                id.toString(), new AdminUpdateUserRequest(null, "Busy@Mail.com", null, null, null, null, null), adminId));
+        assertEquals("new@mail.com", existing.getEmail());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void updateUserForAdmin_everyFieldSentIsAppliedAndNamedInTheAuditOnce() {
+        UUID id = UUID.randomUUID();
+        UserEntity existing = user(id, Role.USER);
+        when(userRepository.findById(id)).thenReturn(Optional.of(existing));
+        when(userRepository.save(existing)).thenReturn(existing);
+
+        userManagementService.updateUserForAdmin(id.toString(), new AdminUpdateUserRequest(
+                "newname", "new@mail.com", "Jane", "Doe", "08123456789", "pic.jpg", Role.ADMIN), adminId);
+
+        assertEquals("newname", existing.getUsername());
+        assertEquals("Jane", existing.getFirstName());
+        assertEquals("Doe", existing.getLastName());
+        assertEquals("08123456789", existing.getPhoneNumber());
+        assertEquals("pic.jpg", existing.getProfileImage());
+        assertEquals(Role.ADMIN, existing.getRole());
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        verify(auditLogService).record(eq(AdminAuditAction.USER_UPDATE), eq(AuditTargetType.USER),
+                eq(id.toString()), isNull(), metadata.capture());
+        assertEquals(List.of("username", "email", "firstName", "lastName", "phoneNumber", "profileImage", "role"),
+                metadata.getValue().get("fields"));
     }
 
     // --------------------------------------------------------------- create
