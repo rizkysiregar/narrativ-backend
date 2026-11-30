@@ -34,8 +34,8 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
-        spring.json.value.default.type: com.rizkysiregar.narrativ.messaging.event.EngagementEvent
-        spring.json.trusted.packages: com.rizkysiregar.narrativ.messaging.event
+        spring.json.value.default.type: com.rizkysiregar.narrativ.engagement.internal.EngagementEvent
+        spring.json.trusted.packages: com.rizkysiregar.narrativ.engagement.internal
         # the message carries no Java type, the default type above is the contract
         spring.json.use.type.headers: false
     listener:

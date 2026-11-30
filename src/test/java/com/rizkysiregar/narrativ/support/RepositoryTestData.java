@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.support;
 
-import com.rizkysiregar.narrativ.model.entity.CommentEntity;
-import com.rizkysiregar.narrativ.model.entity.LikeEntity;
+import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
+import com.rizkysiregar.narrativ.engagement.internal.LikeEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;

@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.model.dto;
 
-import com.rizkysiregar.narrativ.model.entity.CommentEntity;
+import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 
 import java.time.Instant;

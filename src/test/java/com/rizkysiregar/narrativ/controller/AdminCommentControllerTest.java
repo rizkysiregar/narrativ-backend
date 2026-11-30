@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.dto.AdminCommentDTO;
-import com.rizkysiregar.narrativ.model.entity.CommentEntity;
+import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
