@@ -7,7 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.mockito.Spy;
 import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.service.NotificationInboxService;
+import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.post.internal.PostEventPublisher;

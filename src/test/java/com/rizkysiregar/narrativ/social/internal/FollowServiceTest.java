@@ -1,10 +1,10 @@
 package com.rizkysiregar.narrativ.social.internal;
 
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
-import com.rizkysiregar.narrativ.service.NotificationInboxService;
-import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
-import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
-import com.rizkysiregar.narrativ.model.enums.NotificationType;
+import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
+import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
+import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
+import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;

@@ -1,10 +1,10 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
+import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
-import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
-import com.rizkysiregar.narrativ.model.enums.NotificationType;
+import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
+import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import com.rizkysiregar.narrativ.engagement.internal.CommentResponse;
 import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
