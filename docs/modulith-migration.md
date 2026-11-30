@@ -306,11 +306,14 @@ Each phase has an exit criterion. Do not start the next phase until it is met (e
 - [x] Confirm the Modulith line paired with Boot 4.0.x and write the exact version into D1 (2026-11-30).
 - [x] Delete `FcmBroadcastEntity` and `FcmBroadcastMessageRepository` (D13), own commit (`e25dcef`).
 - [x] D24: Kafka already name-independent; RabbitMQ guarded by `RabbitMessageTypeTest` (2026-11-30).
-- [ ] Add `spring-modulith-bom` to `<dependencyManagement>`; add `spring-modulith-starter-core` and
-      `spring-modulith-starter-test` (test scope).
-- [ ] Create `src/test/java/com/rizkysiregar/narrativ/ModularityTests.java`:
-      prints `ApplicationModules.of(NarrativApplication.class)` only (informational, D9); it must not fail.
-- [ ] Run it and note the output in §7 Log (no baseline yet).
+- [x] Add `spring-modulith-bom` (property `spring-modulith.version`) to `<dependencyManagement>`; add
+      `spring-modulith-api` (annotations only, no runtime behaviour) and `spring-modulith-starter-test` (test scope).
+      `spring-modulith-starter-core` is deliberately **not** added: it brings `moments` and the runtime core, which no
+      phase needs before Phase 3 (Phase 3 adds `spring-modulith-starter-jpa`).
+- [x] Create `src/test/java/com/rizkysiregar/narrativ/ModularityTests.java`:
+      prints `ApplicationModules.of(NarrativApplication.class)` and the violation count (informational, D9); it never
+      fails on violations. Full list on request: `./mvnw test -Dtest=ModularityTests -Dmodulith.violations=print`.
+- [x] Run it and note the output in §7 Log (no baseline yet).
 - [ ] Write `docs/adr/0002-modular-monolith-spring-modulith.md` (context, module map, dependency graph, D1–D24).
 - [ ] Add `.git-blame-ignore-revs` (empty for now) and mention it in the README.
 
@@ -392,7 +395,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 0 – Setup and baseline
-**Next task:** confirm the Modulith version for D1, then delete the dead code of D13.
+**Next task:** write ADR 0002, then `.git-blame-ignore-revs` + README note; then Phase 0 exit.
 
 ### Phase 1 module checklist
 
@@ -427,6 +430,9 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 |---|---|---|
 | 2026-11-30 | Branch `refactor/spring-modulith` created from `master` (`3e4a590`); this plan written. | |
 | 2026-11-30 | Decisions D1–D15 discussed and accepted with the owner; open questions in §11 resolved. | |
+| 2026-11-30 | Phase 0: dead code removed (D13); test baseline with Docker: 1162 run, 0 failed, 1 skipped, ~51 s. | `e25dcef` |
+| 2026-11-30 | Phase 0: D24 verified (Kafka already name-independent), `RabbitMessageTypeTest` added; D1 fixed to Modulith 2.0.10. | `7867478` |
+| 2026-11-30 | Phase 0: Modulith dependencies + informational `ModularityTests`. ArchUnit reads the Java 25 classes. Modulith sees the 13 layer packages as modules (`adviser`, `annotation`, `config`, `constant`, `controller`, `exception`, `filter`, `i18n`, `messaging`, `model`, `repository`, `service`, `util`) and reports **2534 violations** (informational; not the ratchet baseline). Full suite: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. | (this commit) |
 | 2026-11-30 | Plan review found hidden cycles (`user ↔ identity`, `UserPrincipal`, `audit ↔ user`, `user ↔ social` via profile/search, `post ↔ engagement` via feed item counts) and a Phase 1 / ratchet conflict; D9 revised, D12 extended, D16–D24 accepted, dependency graph corrected; full import scan maps every remaining edge to a decision (§3.5), target graph has no cycle. | |
 
 ---
@@ -452,8 +458,8 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 # full build with coverage gate and modularity test
 ./mvnw test
 
-# only the modularity test
-./mvnw test -Dtest=ModularityTests
+# only the modularity test (add -Dmodulith.violations=print for the full list)
+./mvnw test -Dtest=ModularityTests -Djacoco.skip=true
 
 # who still uses a repository from outside its module (example: UserRepository)
 grep -rlw UserRepository src/main/java | grep -v '/user/'

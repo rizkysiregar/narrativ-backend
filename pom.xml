@@ -30,6 +30,7 @@
     <properties>
         <java.version>25</java.version>
         <lombok.version>1.18.42</lombok.version>
+        <spring-modulith.version>2.0.10</spring-modulith.version>
         <!-- Minimum line coverage enforced by `mvn test`. Raise it as tests are added; never lower it.
              Measured 91.0% with Docker and 90.2% without (the repository tests are skipped where Docker is not reachable,
              as in the Maven container of the Jenkins Test stage), so the gate stays at 0.90 to hold in both.
@@ -87,6 +88,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-kafka-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Spring Modulith (docs/modulith-migration.md): the annotations that mark application modules and their
+             named interfaces (no runtime behaviour), and the test support that verifies the module structure -->
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
 
@@ -303,6 +315,14 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- the 2.0.x line is the one built against Spring Boot 4.0.x; move to 2.1.x only together with Boot 4.1 -->
+            <dependency>
+                <groupId>org.springframework.modulith</groupId>
+                <artifactId>spring-modulith-bom</artifactId>
+                <version>${spring-modulith.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.quartz-scheduler</groupId>
                 <artifactId>quartz</artifactId>
