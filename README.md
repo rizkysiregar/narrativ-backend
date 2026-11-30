@@ -260,45 +260,115 @@ and `KAFKA_TOPIC_ENGAGEMENT_EVENTS` differ per environment.
 
 ## Project structure
 
+The backend is a **modular monolith**: one package per business capability (a *module*), verified by
+[Spring Modulith](https://spring.io/projects/spring-modulith). One deployable, one database, but the boundaries
+between capabilities are enforced by the build: a module may only use the modules it declares, only through their
+published API, and without cycles. The rules and the history of how the code got there are in
+[ADR 0002](docs/adr/0002-modular-monolith-spring-modulith.md) and [docs/modulith-migration.md](docs/modulith-migration.md);
+a generated page per module is in [docs/modules](docs/modules/README.md).
+
+```
+src/main/java/com/rizkysiregar/narrativ/
+├── NarrativApplication.java
+├── common/         # shared kernel (an open module): response envelope, errors, i18n, security filters, configuration
+├── identity/       # sign-in (password, Google), JWT, refresh tokens, OTP, e-mail change
+├── user/           # the account and profile, admin user management, lifecycle events (UserDeleted, UserBanned, ...)
+├── social/         # follows, blocks, other users' profiles and the user search
+├── post/           # the write side of posts: create, delete, media, upload URLs, video thumbnails
+├── feed/           # the read side of posts: post detail, home, explore, following, search, ranking
+├── engagement/     # likes, comments, the Kafka outbox and the projector behind post statistics
+├── notification/   # inbox, push, devices, broadcasts, templates; turns events of other modules into notifications
+├── moderation/     # reports, takedown and restore, the admin lists of posts and comments
+├── chat/           # the Marpokat chat integration
+├── audit/          # the admin audit log
+├── parameter/      # app parameters and feature flags
+├── metrics/        # the admin dashboard numbers
+├── storage/        # object storage (MinIO)
+├── email/          # sending e-mail
+└── legal/          # privacy policy, terms, delete-account pages
+```
+
+Inside a module, the root package is its **API** (what other modules may call), and the sub-packages say what is what:
+
+| Package | Contents |
+|---|---|
+| `<module>` (root) | the API: query and command interfaces, the DTOs and enums that appear in their signatures |
+| `<module>.web` | REST controllers and their request/response types; nobody depends on a controller |
+| `<module>.internal` | everything else: services, repositories, consumers, jobs, implementations of the API |
+| `<module>.entity` | JPA entities that other modules may reference (published as the `entity` named interface) |
+| `<module>.events` | the events the module publishes (published as the `events` named interface) |
+
+Modules talk to each other in three ways, never through another module's repositories: **queries** and **commands**
+(`PostQueries`, `PostCommands`, `UserQueries`, ...) for what a request needs now, **events** for what other modules
+should react to (`UserDeleted`, `UserFollowed`, ...), and a small **port** where the dependency would point the wrong way
+(`CredentialsPort`: defined in `user`, implemented by `identity`). Events whose listeners may lag are kept in the
+Spring Modulith event publication registry (table `event_publication`) until they are delivered.
+
+Every module may also use `common`. The graph below is generated from the code (`ModuleDocumentationTest`), and
+`ModularityTests` fails the build on any dependency it does not show.
+
+
+```mermaid
+flowchart TD
+    chat --> parameter
+    chat --> social
+    chat --> user
+    engagement --> post
+    engagement --> social
+    engagement --> user
+    feed --> engagement
+    feed --> parameter
+    feed --> post
+    feed --> social
+    feed --> storage
+    feed --> user
+    identity --> audit
+    identity --> email
+    identity --> user
+    legal
+    metrics --> moderation
+    moderation --> audit
+    moderation --> engagement
+    moderation --> notification
+    moderation --> post
+    moderation --> storage
+    moderation --> user
+    notification --> audit
+    notification --> email
+    notification --> engagement
+    notification --> parameter
+    notification --> post
+    notification --> social
+    notification --> storage
+    notification --> user
+    parameter --> audit
+    post --> storage
+    post --> user
+    social --> user
+    user --> audit
+    user --> storage
+```
+
 ```
 narrativ-backend/
-├── src/main/java/com/rizkysiregar/narrativ/
-│   ├── NarrativApplication.java
-│   ├── adviser/        # response envelope wrapping and global exception handling
-│   ├── annotation/     # @IgnoreResponseBinding (opt out of the envelope)
-│   ├── config/         # Security, App Check, RabbitMQ, Kafka, Redis, MinIO, Swagger, Jackson, async, WebClient
-│   ├── constant/       # constants, whitelists, GlobalMessage (codes and error keys)
-│   ├── controller/     # REST controllers (Admin* controllers serve the admin panel)
-│   ├── exception/      # BusinessException
-│   ├── filter/         # RequestTrace -> AppCheck -> Jwt -> RateLimit servlet filters
-│   ├── i18n/           # locale resolution and localized messages
-│   ├── messaging/      # event payloads, publishers, consumers, idempotency, Kafka outbox and relay
-│   ├── model/          # entity, dto, request (incl. custom constraints), response, enums
-│   ├── repository/     # Spring Data JPA repositories
-│   ├── service/        # business logic; sub-packages appcheck, auth, email, firebase, otp, ratelimit, impl
-│   └── util/           # helpers (paging, Redis, IP resolution, masking, after-commit hooks, ...)
 ├── src/main/resources/
 │   ├── application.yml              # shared config, every value read from env vars
 │   ├── application-{local-dev,dev,prod}.yml
-│   ├── db/migration/                # Flyway migrations V1..V23
+│   ├── db/migration/                # Flyway migrations V1..V24
 │   ├── i18n/messages*.properties    # EN (default) and ID messages
 │   ├── legal/                       # privacy policy, terms, delete-account pages (EN/ID)
 │   ├── templates/email/             # OTP, comment reply and post status emails
 │   └── logback-spring.xml
-├── src/test/java/...                # unit and slice tests (JUnit 5, Mockito, AssertJ)
+├── src/test/java/...                # tests live in the package of the module they test (JUnit 5, Mockito, AssertJ)
 ├── deploy/                          # *.secrets.env.example for dev/prod Kubernetes secrets
-├── docs/                            # deployment and CI guides (see below)
+├── docs/                            # deployment and CI guides, ADRs, the migration plan, generated module docs
 ├── Dockerfile                       # layered JRE image, non-root user 10001
 └── Jenkinsfile                      # CI + GitOps pipeline
 ```
 
-Request flow: `controller` → `service` → `repository`; side effects are published after commit by
-`messaging/publisher` and handled by `messaging/consumer`.
-
-> **Migration in progress:** this layout is being replaced by a modular monolith with one package per business
-> capability, whose boundaries are verified by Spring Modulith. See
-> [ADR 0002](docs/adr/0002-modular-monolith-spring-modulith.md) and the plan and progress in
-> [docs/modulith-migration.md](docs/modulith-migration.md).
+Request flow: a controller (`<module>.web`) calls the services of its module; side effects for other modules are
+published as events (in the transaction for what must commit together, after the commit through RabbitMQ for pushes,
+e-mail and thumbnails, through the Kafka outbox for engagement facts).
 
 ## Getting started
 

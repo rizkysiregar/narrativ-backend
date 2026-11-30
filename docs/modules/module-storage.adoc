@@ -1,0 +1,9 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.storage`
+|Spring components
+|_Services_
+
+* `c.r.n.s.FileStorageService` (via `c.r.n.s.internal.FileStorageServiceImpl`)
+|===

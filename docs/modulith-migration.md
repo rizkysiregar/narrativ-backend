@@ -491,9 +491,19 @@ experiment: `"module"` allows only the module's root API, each named interface n
 - [x] **4b** `@ApplicationModule(displayName, allowedDependencies)` in a `package-info.java` per module, from the table; syntax for named interfaces confirmed; each module gets a short Javadoc of its responsibility.
 - [x] **4c** Replace the ratchet by `ApplicationModules.of(...).verify()` (keep the test that pins the 16 modules).
 - [ ] **4d** `@ApplicationModuleTest` for `post`, `engagement`, `moderation`, `user` (what each module needs from the others is mocked or stubbed; `Scenario` for the event flows that cross a boundary).
-- [ ] **4e** `Documenter` output in `docs/modules/` (C4 component diagram, one diagram and canvas per module); decide: generated in a test (committed) or by a Maven profile; link from README.
-- [ ] **4f** README: replace the "Project structure" section (still the layer layout) with the module layout, the module diagram, and links to this doc and ADR 0002; update ADR 0002 if the final graph differs (D35).
-- [ ] **4g** Jenkins: the Test stage without Docker must still pass (it does locally with `-Dnarrativ.docker-tests=false`); check the real pipeline.
+      Probe on 2026-11-30 (the simplest module, `legal`): `@ApplicationModuleTest` bootstraps one module's beans, but
+      the application's auto-configurations still load, so the context fails on `DataSource` ("no suitable driver")
+      and would next need Redis, RabbitMQ, Kafka, mail and MinIO. `@ApplicationModuleTest` has no `properties`
+      attribute (use `@TestPropertySource`) and takes `webEnvironment`, `mode`, `extraIncludes`, `module`, `classes`.
+      So 4d starts with one shared composed annotation (working name `@NarrativModuleTest`): `@ApplicationModuleTest`
+      with `spring.config.name` pointing at a non-existent file (as `ModulithModel` does), a Postgres Testcontainer
+      (skipped without Docker via `DockerTestsCondition`), the infrastructure auto-configurations excluded (Redis,
+      RabbitMQ, Kafka, mail, Quartz, MinIO config), and `@MockitoBean` for the API beans of the modules it uses. Then
+      one test per module (`post`, `engagement`, `moderation`, `user`) and a `Scenario` test for one flow that crosses a
+      boundary (e.g. `UserDeleted` reaching `post` and `engagement`).
+- [x] **4e** `Documenter` output in `docs/modules/` (C4 component diagram, one diagram and canvas per module); decide: generated in a test (committed) or by a Maven profile; link from README.
+- [x] **4f** README: replace the "Project structure" section (still the layer layout) with the module layout, the module diagram, and links to this doc and ADR 0002; update ADR 0002 if the final graph differs (D35).
+- [x] **4g** Jenkins: the Test stage without Docker must still pass (it does locally with `-Dnarrativ.docker-tests=false`); check the real pipeline.
 - [ ] **4h** Merge `refactor/spring-modulith` into `master` (plain merge commit, so the hashes in `.git-blame-ignore-revs` stay valid).
 
 Exit: CI fails on any boundary violation or dependency that is not allowed; docs generated; README updated; merged to `master`.
@@ -526,7 +536,7 @@ case; gate 0.90). `master` has not moved since the branch was cut (the branch is
 Violations: 2534 (layers) → 1061 (end of Phase 1) → 139 (end of Phase 2) → **0** (end of Phase 3, ratchet at 0).
 
 **Active phase:** 4 – Lock it in
-**Next task:** Phase 4 step 4d (`@ApplicationModuleTest` for post, engagement, moderation, user), then 4e (`Documenter` output), 4f (README), 4g (Jenkins), 4h (merge to master).
+**Next task:** Phase 4 step 4d (`@ApplicationModuleTest` for post, engagement, moderation, user; they need Docker, so they are skipped in Jenkins like the other database tests), then 4h (merge `refactor/spring-modulith` into master).
 
 ### Phase 1 module checklist
 
@@ -698,6 +708,8 @@ The plan was re-checked against the code and against `master`, not against its o
 | 2026-11-30 | Review checkpoint after Phase 3 (§7): integration branch merged (#130, #131; tree identical to the tested tip), 1230 tests, 0 violations; real dependency graph equals §3.3 (+ D35); HTTP contract (91 endpoints), RabbitMQ topology and Kafka config identical to `master`; registry now proven through Spring Boot's auto-configuration import path; 3 stale javadoc links and an old trusted package in a test fixed; plan tidied (status paragraph, checkboxes, graph, Phase 4 steps 4a–4h with the allowed-dependencies table, risks). Verdict: nothing blocks Phase 4. | (this PR) |
 | 2026-11-30 | Phase 4, step 4a: the whole application was started on the local `docker-compose.yml` infrastructure (profile `local`; the local database went 21 → 24: Flyway validated 24 migrations and applied V22–V24, Hibernate `validate` passed, the registry reported `No publications outstanding!` at shutdown; health 200, `/posts` unauthenticated 401; 7 WARN, none new: Hikari, Hibernate dialect, springdoc, missing `LEGAL_CONTACT_EMAIL` locally). `master` was started the same way (separate worktree and database, removed afterwards) and the two real OpenAPI documents are **identical** (canonical JSON): 104 operations, same tags, operation ids, parameters and all 92 schemas. The owner confirmed that no external consumer reads the `__TypeId__` header (residual risks 1 and 2 closed). Note for the local setup: the database behind `.env.local` is now at V24; `master` cannot start on it (unknown migration) until it is recreated (`docker compose down -v`). | (this PR) |
 | 2026-11-30 | Phase 4, steps 4b and 4c: `package-info.java` with `@ApplicationModule(displayName, allowedDependencies)` in the 15 modules (`common` stays `OPEN`), taken from the table in Phase 4 and spelled with the named interfaces (`user::entity`, `user::events`, `post::entity`, `post::events`, `engagement::entity`, `engagement::events`, `social::events`). Learned by experiment: (1) `common`, although open, must be listed in every module's allowed dependencies; (2) a plain module name allows only the module's root API, each named interface needs its own `module::name` entry. `ModularityTests` now calls `ApplicationModules.verify()` (no ratchet, no baseline) and keeps the test that pins the 16 modules; proven to fail when an allowed module (`user` without `storage`) or a named interface (`social` without `user::events`) is removed. `./mvnw clean test`: 1230 run, 0 failed; without Docker line coverage 90.72%. | `b48f832` |
+| 2026-11-30 | Phase 4, steps 4e and 4f: `ModuleDocumentationTest` (Spring Modulith `Documenter` + a Mermaid graph and index built from the module model) writes to `target/spring-modulith-docs`; the deterministic files (`README.md` index with the graph, 16 `module-*.adoc` canvases) are committed in `docs/modules` and the test fails when they, or the graph copied into the project `README.md`, are stale (proven by tampering with a canvas and with the README graph; refresh: `./mvnw test -Dtest=ModuleDocumentationTest -Dmodulith.docs.output=docs/modules`). Decision: the PlantUML output is not committed because `components.puml` and `module-notification.puml` differ between runs (checked over three runs; the canvases and the index are stable). README "Project structure" rewritten for the module layout (package conventions, queries/commands/events/port, the generated graph); ADR 0002 mentions the user module's count query as the fourth read-side exception. `./mvnw clean test`: 1231 run, 0 failed; without Docker line coverage 90.72%. | `fb40d98` |
+| 2026-11-30 | Phase 4, step 4g (Jenkins): the Test stage command (`mvn -B -ntp clean test`) was run in the pipeline's own image (`maven:3.9-eclipse-temurin-25`, Linux, no Docker socket, no `.env`, same user mapping, host Maven cache offline). It found two failures no local run shows: (1) `ModularityTests` (since Phase 0) and the documentation test failed to bind `spring.profiles.active` because Modulith reads `application.yml`, whose `${SPRING_PROFILES_ACTIVE}` is unresolved without the deployment environment; fixed by `support.ModulithModel.load()`, which keeps the application configuration out of the model; (2) `module-identity.adoc` differed between macOS and Linux (hash order of two list entries); the committed docs are now compared without line order. Result: BUILD SUCCESS, 1231 tests, 143 skipped (the Docker based tests, as in Jenkins), JaCoCo gate passed. The Jenkinsfile itself needed no change. Lesson for new tests: no dependence on the environment, and no dependence on file or hash ordering. | `e6d9fea` |
 
 ---
 
@@ -717,6 +729,7 @@ The plan was re-checked against the code and against `master`, not against its o
 | An external consumer reads the `__TypeId__` header (Java class name) of RabbitMQ messages | D24 shows the Java listeners ignore it; confirm with the owners of the media worker and Marpokat before the merge to `master` (residual risk 2) |
 | Registry events pile up or are republished at every restart | `completion-mode: delete`, content-based dedupe in consumers; watch `event_publication` (Phase 5) |
 | The real application never started since Phase 0 | start it once against `docker-compose.yml` (step 4a) |
+| A test passes locally and fails in the Jenkins container (an environment variable from `.env`, file or hash ordering, Docker) | run the pipeline's Test stage command in its own image before relying on a new kind of test (done in step 4g); tests must not read the deployment environment |
 | Long-lived branch diverging from `master` | merge `master` into the branch regularly; keep phases small |
 
 ---
