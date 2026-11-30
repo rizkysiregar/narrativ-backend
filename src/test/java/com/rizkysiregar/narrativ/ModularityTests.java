@@ -1,6 +1,7 @@
 package com.rizkysiregar.narrativ;
 
 import org.junit.jupiter.api.Test;
+import com.rizkysiregar.narrativ.support.ModulithModel;
 import org.springframework.modulith.core.ApplicationModules;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ModularityTests {
 
-    private final ApplicationModules modules = ApplicationModules.of(NarrativApplication.class);
+    private final ApplicationModules modules = ModulithModel.load();
 
     @Test
     void theApplicationConsistsOfThePlannedModules() {

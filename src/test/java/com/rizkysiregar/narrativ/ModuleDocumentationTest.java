@@ -1,6 +1,7 @@
 package com.rizkysiregar.narrativ;
 
 import org.junit.jupiter.api.Test;
+import com.rizkysiregar.narrativ.support.ModulithModel;
 import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.docs.Documenter;
 
@@ -24,8 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * a Mermaid dependency graph, which GitHub renders.
  *
  * <p>Everything is written to {@code target/spring-modulith-docs} on every run (the PlantUML there is not
- * deterministic, so it is not committed). The deterministic part, the index with the Mermaid graph and the module
- * canvases, is committed in {@code docs/modules}, and this test fails when that copy is out of date. To refresh it, run
+ * deterministic, so it is not committed). The stable part, the index with the Mermaid graph and the module canvases,
+ * is committed in {@code docs/modules}, and this test fails when that copy is out of date (line order is ignored). To
+ * refresh it, run
  * {@code ./mvnw test -Dtest=ModuleDocumentationTest -Dmodulith.docs.output=docs/modules}.
  */
 class ModuleDocumentationTest {
@@ -36,7 +38,7 @@ class ModuleDocumentationTest {
 
     @Test
     void writesTheDiagramsAndCanvasesOfEveryModule() throws Exception {
-        ApplicationModules modules = ApplicationModules.of(NarrativApplication.class);
+        ApplicationModules modules = ModulithModel.load();
 
         new Documenter(modules, Documenter.Options.defaults().withOutputFolder(OUTPUT))
                 .writeModulesAsPlantUml()
@@ -61,8 +63,8 @@ class ModuleDocumentationTest {
                 Path committed = COMMITTED.resolve(file.getFileName().toString());
                 assertThat(committed).as("docs/modules is out of date: run ./mvnw test -Dtest=ModuleDocumentationTest "
                         + "-Dmodulith.docs.output=docs/modules and commit the result (%s)", committed).exists();
-                assertThat(Files.readString(committed)).as("%s is out of date; refresh it as the previous message says", committed)
-                        .isEqualTo(Files.readString(file));
+                assertThat(lines(committed)).as("%s is out of date; refresh it as the previous message says", committed)
+                        .containsExactlyInAnyOrderElementsOf(lines(file));
             }
             // the project README shows the same graph
             String generated = Files.readString(Path.of(OUTPUT, "README.md"));
@@ -78,7 +80,15 @@ class ModuleDocumentationTest {
         }
     }
 
-    /** The files whose content is deterministic, so they can be committed and compared. */
+    /**
+     * The lines of a file. Compared without their order: the order of the entries in the lists of a canvas depends on
+     * hashing and differs between operating systems (found by running the pipeline's container), the content does not.
+     */
+    private static List<String> lines(Path file) throws IOException {
+        return Files.readAllLines(file);
+    }
+
+    /** The files whose content is stable, so they can be committed and compared. */
     private static List<Path> publishedFiles() throws IOException {
         try (Stream<Path> files = Files.list(Path.of(OUTPUT))) {
             return files.filter(path -> path.getFileName().toString().equals("README.md")
