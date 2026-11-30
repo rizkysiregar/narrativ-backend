@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.social.web;
 import com.rizkysiregar.narrativ.user.PublicUserDTO;
 import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.service.AuthService;
+import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
