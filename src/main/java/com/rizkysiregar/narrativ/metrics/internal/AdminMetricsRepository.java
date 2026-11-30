@@ -1,6 +1,6 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.metrics.internal;
 
-import com.rizkysiregar.narrativ.model.enums.GrowthSource;
+import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;

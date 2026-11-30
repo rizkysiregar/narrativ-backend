@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.enums;
+package com.rizkysiregar.narrativ.metrics.internal;
 
 /** What the growth statistics count. The table name is fixed here, never taken from a request. */
 public enum GrowthSource {

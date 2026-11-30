@@ -1,11 +1,11 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.metrics.web;
 
-import com.rizkysiregar.narrativ.model.dto.AdminGrowthDTO;
-import com.rizkysiregar.narrativ.model.dto.AdminOverviewDTO;
-import com.rizkysiregar.narrativ.model.enums.GrowthSource;
-import com.rizkysiregar.narrativ.model.enums.MetricGranularity;
+import com.rizkysiregar.narrativ.metrics.internal.AdminGrowthDTO;
+import com.rizkysiregar.narrativ.metrics.internal.AdminOverviewDTO;
+import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
+import com.rizkysiregar.narrativ.metrics.internal.MetricGranularity;
 import com.rizkysiregar.narrativ.model.enums.Role;
-import com.rizkysiregar.narrativ.service.AdminMetricsService;
+import com.rizkysiregar.narrativ.metrics.internal.AdminMetricsService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

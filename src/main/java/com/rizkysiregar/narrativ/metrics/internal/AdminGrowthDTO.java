@@ -1,6 +1,6 @@
-package com.rizkysiregar.narrativ.model.dto;
+package com.rizkysiregar.narrativ.metrics.internal;
 
-import com.rizkysiregar.narrativ.model.enums.MetricGranularity;
+import com.rizkysiregar.narrativ.metrics.internal.MetricGranularity;
 
 import java.time.LocalDate;
 import java.util.List;

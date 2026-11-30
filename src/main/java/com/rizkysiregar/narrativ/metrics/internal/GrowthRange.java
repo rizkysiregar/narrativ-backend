@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.enums;
+package com.rizkysiregar.narrativ.metrics.internal;
 
 /** Ready made date ranges for the growth statistics; "today" is the date in the admin time zone. */
 public enum GrowthRange {

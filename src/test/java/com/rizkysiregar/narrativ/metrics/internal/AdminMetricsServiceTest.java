@@ -1,15 +1,15 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.metrics.internal;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.rizkysiregar.narrativ.common.config.JacksonConfig;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.dto.AdminGrowthDTO;
-import com.rizkysiregar.narrativ.model.dto.AdminOverviewDTO;
-import com.rizkysiregar.narrativ.model.enums.GrowthSource;
+import com.rizkysiregar.narrativ.metrics.internal.AdminGrowthDTO;
+import com.rizkysiregar.narrativ.metrics.internal.AdminOverviewDTO;
+import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
 import com.rizkysiregar.narrativ.model.enums.ReportStatus;
-import com.rizkysiregar.narrativ.repository.AdminMetricsRepository;
+import com.rizkysiregar.narrativ.metrics.internal.AdminMetricsRepository;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.ReportRepository;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
@@ -225,7 +225,7 @@ class AdminMetricsServiceTest {
 
     @Test
     void aCachedAnswerIsReturnedWithoutTouchingTheDatabase() throws Exception {
-        AdminGrowthDTO cached = new AdminGrowthDTO("users", com.rizkysiregar.narrativ.model.enums.MetricGranularity.DAY,
+        AdminGrowthDTO cached = new AdminGrowthDTO("users", com.rizkysiregar.narrativ.metrics.internal.MetricGranularity.DAY,
                 LocalDate.of(2026, 11, 5), TODAY, "Asia/Jakarta",
                 List.of(new AdminGrowthDTO.Bucket(LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 5), 9)), 9,
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 4), 3, 200.0);
