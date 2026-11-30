@@ -79,7 +79,7 @@ class PostCommandsImpl implements PostCommands {
         List<String> mediaKeys = media.stream().map(PostMediaEntity::getMediaKey).toList();
         List<String> thumbnailKeys = media.stream().map(PostMediaEntity::getThumbnailKey).filter(Objects::nonNull).toList();
 
-        // the media rows reference the post, so they go before it
+        // the media rows have a foreign key to the post, so they are removed with it (PostModuleTest fails without this)
         postMediaRepository.deleteAllByPostId(postId);
         postCrudRepository.delete(post);
 
