@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.post.PostMediaResponse;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.post.PostCountDTO;
@@ -49,7 +49,7 @@ import java.util.stream.Collectors;
 public class PostFeedServiceImpl implements PostFeedService {
 
     private final PostPaginationRepository postPaginationRepository;
-    private final UserBlockRepository userBlockRepository;
+    private final BlockQueries blockQueries;
     private final PostMediaRepository postMediaRepository;
     private final LikeRepository likeRepository;
     private final CommentRepository commentRepository;
@@ -192,7 +192,7 @@ public class PostFeedServiceImpl implements PostFeedService {
         UserEntity user = userQueries.findActiveByUsername(username)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
 
-        if (userBlockRepository.existsBetween(viewerId, user.getId())) {
+        if (blockQueries.existsBetween(viewerId, user.getId())) {
             throw new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND);
         }
 

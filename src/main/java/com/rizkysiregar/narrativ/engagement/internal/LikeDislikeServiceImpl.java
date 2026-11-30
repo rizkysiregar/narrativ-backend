@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
@@ -31,7 +31,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     private final LikeRepository likeRepository;
     private final UserQueries userQueries;
     private final PostCrudRepository postCrudRepository;
-    private final UserBlockRepository userBlockRepository;
+    private final BlockQueries blockQueries;
     private final PostLikedEventPublisher postLikedEventPublisher;
     private final NotificationInboxService inboxService;
     private final EngagementOutbox engagementOutbox;
@@ -46,7 +46,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
 
         // a post of someone on either side of a block answers like a post that is gone
         PostEntity post = postCrudRepository.findInteractableById(postId)
-                .filter(found -> !userBlockRepository.existsBetween(userId, found.getUser().getId()))
+                .filter(found -> !blockQueries.existsBetween(userId, found.getUser().getId()))
                 .orElseThrow(() -> new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST));
 
         try {

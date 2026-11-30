@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
 import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
 import com.rizkysiregar.narrativ.notification.internal.NotificationType;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
@@ -51,7 +51,7 @@ class CommentServiceImplTest {
     @Mock
     private CommentRepository commentRepository;
     @Mock
-    private UserBlockRepository userBlockRepository;
+    private BlockQueries blockQueries;
     @Mock
     private PostCrudRepository postCrudRepository;
     @Mock
@@ -414,7 +414,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UUID commenter = UUID.randomUUID();
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
-        when(userBlockRepository.existsBetween(commenter, owner.getId())).thenReturn(true);
+        when(blockQueries.existsBetween(commenter, owner.getId())).thenReturn(true);
 
         assertThrows(EntityNotFoundException.class, () -> commentService.addComment(post.getId(), commenter, "hi", null));
 
@@ -431,8 +431,8 @@ class CommentServiceImplTest {
         UUID replier = UUID.randomUUID();
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
-        when(userBlockRepository.existsBetween(replier, owner.getId())).thenReturn(false);
-        when(userBlockRepository.existsBetween(replier, blockedAuthor.getId())).thenReturn(true);
+        when(blockQueries.existsBetween(replier, owner.getId())).thenReturn(false);
+        when(blockQueries.existsBetween(replier, blockedAuthor.getId())).thenReturn(true);
 
         assertThrows(EntityNotFoundException.class,
                 () -> commentService.addComment(post.getId(), replier, "setuju", root.getId()));

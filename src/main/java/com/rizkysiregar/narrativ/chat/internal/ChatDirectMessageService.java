@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.chat.internal;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +24,7 @@ public class ChatDirectMessageService {
     private final MarpokatProperties properties;
     private final MarpokatClient marpokat;
     private final UserQueries userQueries;
-    private final UserBlockRepository userBlockRepository;
+    private final BlockQueries blockQueries;
 
     public DirectMessageResponse open(UUID currentUserId, UUID targetUserId) {
         if (currentUserId.equals(targetUserId)) {
@@ -39,7 +39,7 @@ public class ChatDirectMessageService {
         UserEntity target = userQueries.findActiveById(targetUserId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
         // a user on either side of a block does not exist for the other, here as everywhere else in the app
-        if (userBlockRepository.existsBetween(currentUserId, targetUserId)) {
+        if (blockQueries.existsBetween(currentUserId, targetUserId)) {
             throw new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND);
         }
         try {

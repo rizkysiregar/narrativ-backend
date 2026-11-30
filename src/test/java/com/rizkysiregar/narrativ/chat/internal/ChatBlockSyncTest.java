@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -27,18 +27,18 @@ class ChatBlockSyncTest {
     @Mock
     private MarpokatClient marpokat;
     @Mock
-    private UserBlockRepository userBlockRepository;
+    private BlockQueries blockQueries;
 
     private ChatBlockSync sync(boolean enabled) {
         MarpokatProperties props = enabled
                 ? new MarpokatProperties("http://marpokat", "mpk_key", "mps_secret", Duration.ofHours(1))
                 : new MarpokatProperties("", "", "", Duration.ofHours(1));
-        return new ChatBlockSync(props, marpokat, userBlockRepository);
+        return new ChatBlockSync(props, marpokat, blockQueries);
     }
 
     @Test
     void aBlockFreezesTheExistingDm() {
-        when(userBlockRepository.existsBetween(A, B)).thenReturn(true);
+        when(blockQueries.existsBetween(A, B)).thenReturn(true);
         when(marpokat.findDirectMessage(A.toString(), B.toString())).thenReturn(Optional.of("chan-1"));
 
         sync(true).sync(A, B);
@@ -48,7 +48,7 @@ class ChatBlockSyncTest {
 
     @Test
     void liftingTheLastBlockUnfreezesIt() {
-        when(userBlockRepository.existsBetween(A, B)).thenReturn(false);
+        when(blockQueries.existsBetween(A, B)).thenReturn(false);
         when(marpokat.findDirectMessage(A.toString(), B.toString())).thenReturn(Optional.of("chan-1"));
 
         sync(true).sync(A, B);
@@ -59,7 +59,7 @@ class ChatBlockSyncTest {
     @Test
     void aBlockInTheOtherDirectionKeepsItFrozen() {
         // A lifted theirs, but B's block is still there: existsBetween covers both directions
-        when(userBlockRepository.existsBetween(A, B)).thenReturn(true);
+        when(blockQueries.existsBetween(A, B)).thenReturn(true);
         when(marpokat.findDirectMessage(A.toString(), B.toString())).thenReturn(Optional.of("chan-1"));
 
         sync(true).sync(A, B);
@@ -70,7 +70,7 @@ class ChatBlockSyncTest {
 
     @Test
     void withoutADmNothingIsFrozenAndNothingIsCreated() {
-        when(userBlockRepository.existsBetween(A, B)).thenReturn(true);
+        when(blockQueries.existsBetween(A, B)).thenReturn(true);
         when(marpokat.findDirectMessage(anyString(), anyString())).thenReturn(Optional.empty());
 
         sync(true).sync(A, B);
@@ -81,7 +81,7 @@ class ChatBlockSyncTest {
 
     @Test
     void marpokatBeingDownDoesNotBreakTheBlock() {
-        when(userBlockRepository.existsBetween(A, B)).thenReturn(true);
+        when(blockQueries.existsBetween(A, B)).thenReturn(true);
         doThrow(new MarpokatClient.MarpokatException("down")).when(marpokat).findDirectMessage(anyString(), anyString());
 
         sync(true).sync(A, B); // must not throw: the block itself is already committed
@@ -91,6 +91,6 @@ class ChatBlockSyncTest {
     void doesNothingWhenChatIsNotConfigured() {
         sync(false).sync(A, B);
 
-        verifyNoInteractions(marpokat, userBlockRepository);
+        verifyNoInteractions(marpokat, blockQueries);
     }
 }

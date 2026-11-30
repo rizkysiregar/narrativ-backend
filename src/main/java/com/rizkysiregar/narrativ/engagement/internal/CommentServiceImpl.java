@@ -10,7 +10,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
@@ -38,7 +38,7 @@ import java.util.UUID;
 public class CommentServiceImpl implements CommentService {
 
     private final CommentRepository commentRepository;
-    private final UserBlockRepository userBlockRepository;
+    private final BlockQueries blockQueries;
     private final PostCrudRepository postCrudRepository;
     private final UserQueries userQueries;
     private final CommentEventPublisher commentEventPublisher;
@@ -67,7 +67,7 @@ public class CommentServiceImpl implements CommentService {
         PostEntity post = postCrudRepository.findInteractableById(postId)
                 .orElseThrow(() -> new EntityNotFoundException("Post Not Found"));
         // a block hides the post for both sides, so it answers like a post that is gone
-        if (userBlockRepository.existsBetween(userId, post.getUser().getId())) {
+        if (blockQueries.existsBetween(userId, post.getUser().getId())) {
             throw new EntityNotFoundException("Post Not Found");
         }
 
@@ -82,7 +82,7 @@ public class CommentServiceImpl implements CommentService {
                 throw new EntityNotFoundException("Parent comment not found");
             }
             // no reply, and so no notification, to someone on either side of a block
-            if (userBlockRepository.existsBetween(userId, replyTo.getUser().getId())) {
+            if (blockQueries.existsBetween(userId, replyTo.getUser().getId())) {
                 throw new EntityNotFoundException("Parent comment not found");
             }
             parentComment = replyTo.getParent() != null ? replyTo.getParent() : replyTo;
@@ -134,7 +134,7 @@ public class CommentServiceImpl implements CommentService {
         UUID postOwnerId = postCrudRepository.findInteractableById(postId)
                 .orElseThrow(() -> new EntityNotFoundException("Post Not Found"))
                 .getUser().getId();
-        if (userBlockRepository.existsBetween(viewerId, postOwnerId)) {
+        if (blockQueries.existsBetween(viewerId, postOwnerId)) {
             throw new EntityNotFoundException("Post Not Found");
         }
         Page<CommentResponse> commentPage = commentRepository.findTopLevelCommentResponses(postId, viewerId, pageable);

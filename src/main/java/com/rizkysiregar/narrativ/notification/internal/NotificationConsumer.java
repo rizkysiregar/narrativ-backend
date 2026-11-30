@@ -4,8 +4,8 @@ import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.FollowQueries;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,8 +29,8 @@ public class NotificationConsumer {
     private static final int FOLLOWER_PAGE_SIZE = 500;
 
     private final FirebaseNotificationService notificationService;
-    private final FollowRepository followRepository;
-    private final UserBlockRepository userBlockRepository;
+    private final FollowQueries followQueries;
+    private final BlockQueries blockQueries;
     private final MessageSource messageSource;
     private final EventDeduplicator deduplicator;
 
@@ -49,9 +49,9 @@ public class NotificationConsumer {
                     "authorId", authorId.toString(),
                     "authorUsername", String.valueOf(event.getUsername()));
             // a follower who blocked the author (or was blocked by them) must not be pushed
-            Set<UUID> blocked = new HashSet<>(userBlockRepository.findRelatedUserIds(authorId));
+            Set<UUID> blocked = new HashSet<>(blockQueries.findRelatedUserIds(authorId));
             PageRequest page = PageRequest.of(0, FOLLOWER_PAGE_SIZE);
-            List<UUID> followerIds = followRepository.findActiveFollowerIdsByFollowedId(authorId, page);
+            List<UUID> followerIds = followQueries.findActiveFollowerIdsByFollowedId(authorId, page);
             long sentCount = 0;
             RuntimeException firstFailure = null;
             while (!followerIds.isEmpty()) {
@@ -85,7 +85,7 @@ public class NotificationConsumer {
                     break;
                 }
                 UUID afterFollowerId = followerIds.getLast();
-                followerIds = followRepository.findActiveFollowerIdsByFollowedIdAfter(authorId, afterFollowerId, page);
+                followerIds = followQueries.findActiveFollowerIdsByFollowedIdAfter(authorId, afterFollowerId, page);
             }
             log.info("NOTIFICATION.DISPATCHED postId={} followers={}", event.getPostId(), sentCount);
             if (firstFailure != null) {

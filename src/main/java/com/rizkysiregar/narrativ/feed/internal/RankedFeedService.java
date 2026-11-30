@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.feed.internal;
 
 import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
+import com.rizkysiregar.narrativ.social.FollowQueries;
 import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +46,7 @@ public class RankedFeedService {
 
     private final PostPaginationRepository postPaginationRepository;
     private final ParameterRepository parameterRepository;
-    private final FollowRepository followRepository;
+    private final FollowQueries followQueries;
     private final RedisUtil redisUtil;
 
     /**
@@ -124,7 +124,7 @@ public class RankedFeedService {
     private Set<UUID> followedAmong(UUID viewerId, List<RankingCandidate> candidates) {
         List<UUID> authors = candidates.stream().map(RankingCandidate::authorId).distinct()
                 .filter(author -> !author.equals(viewerId)).toList();
-        return authors.isEmpty() ? Set.of() : new HashSet<>(followRepository.findFollowedIdsAmong(viewerId, authors));
+        return authors.isEmpty() ? Set.of() : new HashSet<>(followQueries.findFollowedIdsAmong(viewerId, authors));
     }
 
     private FeedRankingSettings settings() {
