@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
+import com.rizkysiregar.narrativ.support.ModulithEventRegistry;
 import com.rizkysiregar.narrativ.common.security.AppCheckFilter;
 import com.rizkysiregar.narrativ.common.security.RateLimitFilter;
 import jakarta.servlet.FilterChain;
@@ -42,7 +43,8 @@ import static org.mockito.Mockito.doAnswer;
                         + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
                         + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
                         + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration,"
-                        + "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration"
+                        + "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration,"
+                        + ModulithEventRegistry.EXCLUDES
         })
 class ManagementPortSecurityTest {
 
