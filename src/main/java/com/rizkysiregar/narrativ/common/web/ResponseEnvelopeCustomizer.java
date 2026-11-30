@@ -69,11 +69,11 @@ public class ResponseEnvelopeCustomizer implements OperationCustomizer {
                 .required(List.of("code", "message"));
     }
 
-    // the advice only handles controllers of this package
+    // the advice handles the controllers of the application package and below
     private static boolean advised(HandlerMethod handlerMethod) {
         Class<?> controller = handlerMethod.getMethod().getDeclaringClass();
         return controller.isAnnotationPresent(RestController.class)
-                && (controller.getPackageName() + ".").startsWith(CustomResponseAdvise.CONTROLLER_PACKAGE + ".");
+                && (controller.getPackageName() + ".").startsWith(CustomResponseAdvise.APPLICATION_PACKAGE + ".");
     }
 
     // what CustomResponseAdvise passes through unchanged
