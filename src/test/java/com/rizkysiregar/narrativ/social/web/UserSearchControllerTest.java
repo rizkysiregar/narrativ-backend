@@ -2,7 +2,8 @@ package com.rizkysiregar.narrativ.social.web;
 
 import com.rizkysiregar.narrativ.user.PublicUserDTO;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
+import com.rizkysiregar.narrativ.social.internal.PublicUserService;
+import com.rizkysiregar.narrativ.social.internal.UserSearchRequest;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,14 +34,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserSearchControllerTest {
 
     @Mock
-    private AuthService authService;
+    private PublicUserService publicUserService;
 
     private MockMvc mockMvc;
     private UUID me;
 
     @BeforeEach
     void setUp() {
-        mockMvc = ControllerTestSupport.standalone(new UserSearchController(authService));
+        mockMvc = ControllerTestSupport.standalone(new UserSearchController(publicUserService));
         me = ControllerTestSupport.authenticateAsUser();
     }
 
@@ -55,7 +56,7 @@ class UserSearchControllerTest {
 
     @Test
     void listingUsersFiltersByTheUsernameAndPagesWithTheRequestedSort() throws Exception {
-        when(authService.search(any(UserSearchRequest.class), eq(me), any(Pageable.class)))
+        when(publicUserService.search(any(UserSearchRequest.class), eq(me), any(Pageable.class)))
                 .thenReturn(new PaginatedResponse<>(List.of(budi()), 1, 5, 6, 2, true));
 
         mockMvc.perform(get("/users").param("username", "bud").param("page", "1").param("size", "5"))
@@ -64,7 +65,7 @@ class UserSearchControllerTest {
 
         ArgumentCaptor<UserSearchRequest> request = ArgumentCaptor.forClass(UserSearchRequest.class);
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(authService).search(request.capture(), eq(me), pageable.capture());
+        verify(publicUserService).search(request.capture(), eq(me), pageable.capture());
         assertEquals("bud", request.getValue().username());
         assertEquals(1, pageable.getValue().getPageNumber());
         assertEquals(5, pageable.getValue().getPageSize());
@@ -72,7 +73,7 @@ class UserSearchControllerTest {
 
     @Test
     void searchingPeopleNeedsAQueryAndDefaultsToTheFirstTwentyResults() throws Exception {
-        when(authService.searchUsers("bud", me, 0, 20))
+        when(publicUserService.searchUsers("bud", me, 0, 20))
                 .thenReturn(new PaginatedResponse<>(List.of(budi()), 0, 20, 1, 1, true));
 
         mockMvc.perform(get("/users/search").param("q", "bud"))
@@ -83,8 +84,8 @@ class UserSearchControllerTest {
 
     @Test
     void aProfileCanBeLookedUpByUsernameOrById() throws Exception {
-        when(authService.getUserByUsername("budi", me)).thenReturn(budi());
-        when(authService.getUserById("id-1", me)).thenReturn(budi());
+        when(publicUserService.getUserByUsername("budi", me)).thenReturn(budi());
+        when(publicUserService.getUserById("id-1", me)).thenReturn(budi());
 
         mockMvc.perform(get("/users/by-username/budi"))
                 .andExpect(status().isOk())
@@ -96,7 +97,7 @@ class UserSearchControllerTest {
 
     @Test
     void theLookupsNeverExposeAnEmailOrPhoneNumber() throws Exception {
-        when(authService.getUserById("id-1", me)).thenReturn(budi());
+        when(publicUserService.getUserById("id-1", me)).thenReturn(budi());
 
         mockMvc.perform(get("/users/id-1"))
                 .andExpect(jsonPath("$.data.email").doesNotExist())
@@ -107,6 +108,6 @@ class UserSearchControllerTest {
     void aBlankUsernameInThePathNeverReachesTheService() throws Exception {
         mockMvc.perform(get("/users/by-username/ ")).andExpect(status().isBadRequest());
 
-        verifyNoInteractions(authService);
+        verifyNoInteractions(publicUserService);
     }
 }

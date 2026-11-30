@@ -1,19 +1,14 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
-import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
-import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
@@ -26,10 +21,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -43,13 +34,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import com.rizkysiregar.narrativ.user.PublicUserDTO;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Root;
 import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatchers;
 
 @ExtendWith(MockitoExtension.class)
 public class AuthServiceTest {
@@ -75,10 +60,6 @@ public class AuthServiceTest {
     @Mock
     private AuditLogService auditLogService;
     @Mock
-    private UserBlockRepository userBlockRepository;
-    @Mock
-    private ProfileImageUrlResolver profileImageUrlResolver;
-    @Mock
     private IRegistrationOtpService registrationOtpService;
     @Mock
     private LoginAttemptGuard loginAttemptGuard;
@@ -86,12 +67,39 @@ public class AuthServiceTest {
     @InjectMocks
     private AuthService authService;
 
-
     @BeforeEach
     void setup() {
         // additional setup if needed
     }
 
+    private RegisterUserRequest registerRequest(String token) {
+        RegisterUserRequest request = new RegisterUserRequest();
+        request.setUsername("testuser");
+        request.setPassword("password");
+        request.setEmail("test@mail.com");
+        request.setFirstName("John");
+        request.setLastName("Doe");
+        request.setRegistrationToken(token);
+        return request;
+    }
+
+    private static final String INVALID_RESET_TOKEN_MESSAGE =
+            "The password reset link is no longer valid or has already been used.";
+
+    private ResetPasswordRequest resetRequest(String email, String token) {
+        return ResetPasswordRequest.builder()
+                .email(email)
+                .resetToken(token)
+                .newPassword("newPass")
+                .build();
+    }
+
+    // ---- accounts an admin creates (POST /admin/users)
+
+    private static com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest createRequest() {
+        return new com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest(
+                "sari", "password123", " Sari@Mail.com ", " Sari ", "Wulandari ");
+    }
 
     @Test
     void testRegister_Success() {
@@ -119,17 +127,6 @@ public class AuthServiceTest {
         verify(userRepository, times(1))
                 .save(any(UserEntity.class));
         verifyNoInteractions(auditLogService);
-    }
-
-    private RegisterUserRequest registerRequest(String token) {
-        RegisterUserRequest request = new RegisterUserRequest();
-        request.setUsername("testuser");
-        request.setPassword("password");
-        request.setEmail("test@mail.com");
-        request.setFirstName("John");
-        request.setLastName("Doe");
-        request.setRegistrationToken(token);
-        return request;
     }
 
     @Test
@@ -238,18 +235,15 @@ public class AuthServiceTest {
         // Act
         LoginResponse result = authService.login(loginRequest);
 
-
         // Assert
         assertNotNull(result);
         assertEquals("mockedToken", result.getToken());
         assertEquals("testuser", result.getUsername());
         assertEquals(userId.toString(), result.getUserId());
 
-
         verify(authenticationManager).authenticate(any());
         verify(userRepository).findByUsername("testuser");
     }
-
 
     @Test
     void adminLogin_userAccountIsRefusedWithoutASession() {
@@ -303,17 +297,6 @@ public class AuthServiceTest {
         verify(userRepository).save(saved.capture());
         assertEquals("test@mail.com", saved.getValue().getEmail());
         assertNull(saved.getValue().getProfileImage());
-    }
-
-    private static final String INVALID_RESET_TOKEN_MESSAGE =
-            "The password reset link is no longer valid or has already been used.";
-
-    private ResetPasswordRequest resetRequest(String email, String token) {
-        return ResetPasswordRequest.builder()
-                .email(email)
-                .resetToken(token)
-                .newPassword("newPass")
-                .build();
     }
 
     @Test
@@ -442,156 +425,6 @@ public class AuthServiceTest {
         assertEquals(INVALID_RESET_TOKEN_MESSAGE, ex.getMessage());
         verify(userRepository, never()).save(any());
         verify(redisUtil).delete("reset_token:gone@example.com");
-    }
-
-    @Test
-    void testGetUserById_Success() {
-        // Arrange
-        UUID id = UUID.randomUUID();
-        UserEntity user = new UserEntity();
-        user.setId(id);
-        user.setUsername("john");
-        user.setEmail("john@example.com");
-        user.setFirstName("John");
-        user.setLastName("Doe");
-        user.setPhoneNumber("123");
-        user.setProfileImage("img.png");
-
-        when(userRepository.findActiveById(id)).thenReturn(Optional.of(user));
-        when(profileImageUrlResolver.resolve("img.png")).thenReturn("https://cdn/img.png");
-
-        // Act
-        PublicUserDTO dto = authService.getUserById(id.toString(), UUID.randomUUID());
-
-        // Assert
-        assertNotNull(dto);
-        assertEquals(id.toString(), dto.id());
-        assertEquals("john", dto.username());
-        assertEquals("John Doe", dto.fullName());
-        assertEquals("https://cdn/img.png", dto.profileImageUrl());
-    }
-
-    @Test
-    void testGetUserById_NotFound() {
-        // Arrange
-        UUID id = UUID.randomUUID();
-        when(userRepository.findActiveById(id)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        BusinessException ex = assertThrows(BusinessException.class, () -> authService.getUserById(id.toString(), UUID.randomUUID()));
-        assertEquals("Oops, the data you are looking for was not found.", ex.getMessage());
-    }
-
-    @Test
-    void getUserByUsername_FindsTheActiveUser() {
-        UUID id = UUID.randomUUID();
-        UserEntity user = new UserEntity();
-        user.setId(id);
-        user.setUsername("john");
-        user.setFirstName("John");
-        user.setLastName("Doe");
-        when(userRepository.findActiveByUsername("John")).thenReturn(Optional.of(user));
-
-        PublicUserDTO dto = authService.getUserByUsername("John", UUID.randomUUID());
-
-        assertEquals(id.toString(), dto.id());
-        assertEquals("john", dto.username());
-    }
-
-    @Test
-    void getUserByUsername_NotFound_WhenMissingOrBlocked() {
-        UUID viewer = UUID.randomUUID();
-        UserEntity blocked = new UserEntity();
-        blocked.setId(UUID.randomUUID());
-        blocked.setUsername("blocked");
-        when(userRepository.findActiveByUsername("ghost")).thenReturn(Optional.empty());
-        when(userRepository.findActiveByUsername("blocked")).thenReturn(Optional.of(blocked));
-        when(userBlockRepository.existsBetween(viewer, blocked.getId())).thenReturn(true);
-
-        BusinessException missing = assertThrows(BusinessException.class, () -> authService.getUserByUsername("ghost", viewer));
-        BusinessException hidden = assertThrows(BusinessException.class, () -> authService.getUserByUsername("blocked", viewer));
-        assertEquals(HttpStatus.NOT_FOUND, missing.getHttpStatus());
-        assertEquals(HttpStatus.NOT_FOUND, hidden.getHttpStatus());
-    }
-
-    @Test
-    void testGetUserById_InvalidUUID() {
-        // Act & Assert
-        BusinessException ex = assertThrows(BusinessException.class, () -> authService.getUserById("invalid-uuid", UUID.randomUUID()));
-        assertEquals("Sorry, we could not process your data. Please check your input.", ex.getMessage());
-    }
-
-    @Test
-    void testSearch_Success() {
-        // Arrange
-        UserSearchRequest request = new UserSearchRequest("john");
-        Pageable pageable = PageRequest.of(0, 10);
-
-        UserEntity user = new UserEntity();
-        user.setId(UUID.randomUUID());
-        user.setUsername("johnny");
-        user.setEmail("johnny@example.com");
-        user.setFirstName("John");
-        user.setLastName("Doe");
-
-        PageImpl<UserEntity> page = new PageImpl<>(java.util.List.of(user), pageable, 1);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable))).thenReturn(page);
-
-        // Act
-        PaginatedResponse<PublicUserDTO> result = authService.search(request, UUID.randomUUID(), pageable);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(1, result.getTotalElements());
-        assertEquals("johnny", result.getContent().get(0).username());
-    }
-
-    @Test
-    void testSearch_NotFound() {
-        // Arrange
-        UserSearchRequest request = new UserSearchRequest("someone");
-        Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable))).thenReturn(Page.empty(pageable));
-
-        // Act & Assert
-        BusinessException ex = assertThrows(BusinessException.class, () -> authService.search(request, UUID.randomUUID(), pageable));
-        assertEquals("Oops, the data you are looking for was not found.", ex.getMessage());
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void testSearch_matchesPercentAndUnderscoreLiterally() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable)))
-                .thenReturn(Page.empty(pageable));
-        assertThrows(BusinessException.class, () -> authService.search(new UserSearchRequest("50%_Off"), UUID.randomUUID(), pageable));
-
-        ArgumentCaptor<org.springframework.data.jpa.domain.Specification<UserEntity>> captor =
-                ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
-        verify(userRepository).findAll(captor.capture(), eq(pageable));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
-        Root<UserEntity> root = mock(Root.class, RETURNS_DEEP_STUBS);
-        captor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
-
-        verify(cb).like(ArgumentMatchers.<Expression<String>>any(), eq("%50\\%\\_off%"), eq('\\'));
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void testSearch_withoutAUsernameDoesNotFilterOnIt() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable)))
-                .thenReturn(Page.empty(pageable));
-        assertThrows(BusinessException.class, () -> authService.search(new UserSearchRequest("  "), UUID.randomUUID(), pageable));
-
-        ArgumentCaptor<org.springframework.data.jpa.domain.Specification<UserEntity>> captor =
-                ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
-        verify(userRepository).findAll(captor.capture(), eq(pageable));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
-        Root<UserEntity> root = mock(Root.class, RETURNS_DEEP_STUBS);
-        captor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
-
-        verify(cb, never()).like(ArgumentMatchers.<Expression<String>>any(), anyString(), anyChar());
     }
 
     @Test
@@ -834,7 +667,6 @@ public class AuthServiceTest {
         verify(redisUtil).delete("refresh_token:" + AuthService.hashToken("tok"));
     }
 
-
     @Test
     void testRefreshToken_DeletedUser_DropsTheTokenAndIsUnauthorized() {
         UUID userId = UUID.randomUUID();
@@ -924,13 +756,6 @@ public class AuthServiceTest {
         verifyNoInteractions(jwtService);
     }
 
-    // ---- accounts an admin creates (POST /admin/users)
-
-    private static com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest createRequest() {
-        return new com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest(
-                "sari", "password123", " Sari@Mail.com ", " Sari ", "Wulandari ");
-    }
-
     @Test
     void createSeededUser_SavesASeededUserWithoutOtpAndAudits() {
         when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> {
@@ -979,43 +804,5 @@ public class AuthServiceTest {
         authService.register(registerRequest("token-1"), false);
 
         assertFalse(captor.getValue().isSeeded());
-    }
-
-    @Test
-    void searchUsers_passesTheTermAndItsPatternsAndAnswersAPage() {
-        UUID viewerId = UUID.randomUUID();
-        UserEntity user = new UserEntity();
-        user.setId(UUID.randomUUID());
-        user.setUsername("rizkysiregar");
-        user.setFirstName("Rizky");
-        user.setLastName("Siregar");
-        when(userRepository.searchActive("rizky_s", "%rizky!_s%", "rizky!_s%", viewerId, PageRequest.of(1, 5)))
-                .thenReturn(new PageImpl<>(java.util.List.of(user), PageRequest.of(1, 5), 6));
-
-        PaginatedResponse<PublicUserDTO> result = authService.searchUsers(" Rizky_S ", viewerId, 1, 5);
-
-        assertEquals("rizkysiregar", result.getContent().get(0).username());
-        assertEquals(6, result.getTotalElements());
-        assertEquals(1, result.getPageNumber());
-    }
-
-    @Test
-    void searchUsers_noMatchIsAnEmptyPageNotA404() {
-        UUID viewerId = UUID.randomUUID();
-        when(userRepository.searchActive(eq("nobody"), anyString(), anyString(), eq(viewerId), any()))
-                .thenReturn(Page.empty(PageRequest.of(0, 20)));
-
-        PaginatedResponse<PublicUserDTO> result = authService.searchUsers("nobody", viewerId, 0, 20);
-
-        assertTrue(result.getContent().isEmpty());
-        assertTrue(result.isLast());
-    }
-
-    @Test
-    void searchUsers_aTermOfOneLetterIsABadRequest() {
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> authService.searchUsers("r", UUID.randomUUID(), 0, 20));
-        assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, ex.getHttpStatus());
-        verify(userRepository, never()).searchActive(any(), any(), any(), any(), any());
     }
 }
