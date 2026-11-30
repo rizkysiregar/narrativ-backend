@@ -22,7 +22,7 @@ Read this section before touching code. These rules exist so the work stays cons
 5. **Behaviour does not change unless a decision in §5 says so.** Transaction boundaries, HTTP contracts (paths,
    status codes, response envelope), Flyway history, Kafka/RabbitMQ topic and queue names stay as they are.
 6. **The build stays green after every commit:** `./mvnw test` passes, including the JaCoCo gate
-   (`jacoco.line.minimum` = 0.90, never lowered) and, from the end of Phase 1, the modularity ratchet (D9).
+   (`jacoco.line.minimum` = 0.90, never lowered) and `ModularityTests`, which calls `ApplicationModules.verify()` (Phase 4: boundaries, allowed dependencies, cycles).
 7. **Never edit an applied Flyway migration.** New schema (for example `event_publication`) gets a new `V<n>__*.sql`.
 8. **Record every decision** in §5 (and, if it is architectural, as an ADR under `docs/adr/`). Record every finished
    task in §7 with the date and commit.
@@ -333,7 +333,7 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D6 | RabbitMQ and Kafka stay as transports. Inside the monolith, modules communicate via Spring application events; a module's internal listener may forward to RabbitMQ as today. | accepted 2026-11-30 (technical default) |
 | D7 | Keep the hand-written Kafka outbox, relay and projector of ADR 0001; move them unchanged into `engagement`. No change to Kafka behaviour during the migration. A comparison with Modulith event externalization (`@Externalized`) becomes an ADR in Phase 5. | accepted 2026-11-30 |
 | D8 | Admin controllers and admin services live in the module that owns the data they manage (`AdminReportController` → `moderation`, `AdminUserController` → `user`, ...). There is no `admin` module. | accepted 2026-11-30 |
-| D9 | Modularity ratchet. **Phase 0**: `ModularityTests` only prints the module model (informational, never fails). **Phase 1** moves classes straight to the final layout (module root / `web` / `internal`); its gate is compile + `./mvnw test` green, and the violation count is allowed to rise. **End of Phase 1**: the count reported by `ApplicationModules.detectViolations()` is recorded as the baseline; from then until Phase 4 the test fails if the count exceeds the baseline, and the baseline is only ever lowered. | accepted 2026-11-30 (revised same day) |
+| D9 | Modularity ratchet. **Phase 0**: `ModularityTests` only prints the module model (informational, never fails). **Phase 1** moves classes straight to the final layout (module root / `web` / `internal`); its gate is compile + `./mvnw test` green, and the violation count is allowed to rise. **End of Phase 1**: the count reported by `ApplicationModules.detectViolations()` is recorded as the baseline; from then until Phase 4 the test fails if the count exceeds the baseline, and the baseline is only ever lowered. | accepted 2026-11-30 (revised same day); **replaced by the strict `verify()` in step 4c** |
 | D10 | Package moves happen module by module, leaves first; **one PR per module**, each a pure move, merged into `refactor/spring-modulith`. The branch is merged into `master` at the end of Phase 4. | accepted 2026-11-30 |
 | D11 | `identity` (login, JWT, OTP, Google, security) and `user` (account, profile, search, admin user management) are **two modules**; `identity → user`, never the reverse. | accepted 2026-11-30 |
 | D12 | Break the hidden `post ↔ feed` and `post ↔ engagement` cycles (`FeedPostController → PostService → RankedFeedService`, while feed queries need `PostEntity`; `PostServiceImpl.toFeedResponses` reads like/comment counts and "liked by viewer" from `LikeRepository`/`CommentRepository`, while `engagement → post` is fixed by D2). **`post` is the write side, `feed` is the read side.** All read endpoints move to `feed/web`: `GET /posts`, `/posts/explore`, `/posts/following`, `/posts/search`, `/posts/users/{username}/posts` **and the detail `GET /posts/{postId}`**; `feed` composes post + author + engagement numbers and owns `PostFeedResponse`. `post/web` keeps `POST /posts`, `DELETE /posts/{postId}`, `POST /posts/upload-url`. HTTP paths and responses do not change. Direction: `feed → post, engagement, social, user`; `post` knows neither `feed` nor `engagement`. | accepted 2026-11-30 (extended same day to the detail endpoint), implemented `ba4b10c` |
@@ -467,8 +467,9 @@ Exit: `ApplicationModules.detectViolations()` is empty. **Met 2026-11-30** (ratc
 ### Phase 4 – Lock it in
 
 Input, computed from the code on 2026-11-30 (dependency and the named interface it uses; "(root)" = the module's API
-in its root package). Phase 4 turns this into `@ApplicationModule(allowedDependencies = ...)`; whether `"module"` alone
-allows all of a module's interfaces or needs `"module::name"` is to be confirmed by experiment in 4b.
+in its root package). Phase 4 turned this into `@ApplicationModule(allowedDependencies = ...)` (step 4b). Confirmed by
+experiment: `"module"` allows only the module's root API, each named interface needs its own `"module::name"` entry
+(e.g. `"user::events"`), and the open `"common"` module must be listed too.
 
 | Module | Allowed dependencies |
 |---|---|
@@ -487,7 +488,7 @@ allows all of a module's interfaces or needs `"module::name"` is to be confirmed
 | `common` (open) | none |
 
 - [x] **4a** Run the application once against the compose infrastructure (residual risk 1), and settle risk 2. Done 2026-11-30, see the log.
-- [x] **4b** `@ApplicationModule(displayName, allowedDependencies)` in a `package-info.java` per module, from the table; confirm the syntax for named interfaces; each module gets a short Javadoc of its responsibility.
+- [x] **4b** `@ApplicationModule(displayName, allowedDependencies)` in a `package-info.java` per module, from the table; syntax for named interfaces confirmed; each module gets a short Javadoc of its responsibility.
 - [x] **4c** Replace the ratchet by `ApplicationModules.of(...).verify()` (keep the test that pins the 16 modules).
 - [ ] **4d** `@ApplicationModuleTest` for `post`, `engagement`, `moderation`, `user` (what each module needs from the others is mocked or stubbed; `Scenario` for the event flows that cross a boundary).
 - [ ] **4e** `Documenter` output in `docs/modules/` (C4 component diagram, one diagram and canvas per module); decide: generated in a test (committed) or by a Maven profile; link from README.
