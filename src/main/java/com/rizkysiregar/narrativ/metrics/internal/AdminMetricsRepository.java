@@ -56,6 +56,21 @@ public class AdminMetricsRepository {
         return result;
     }
 
+    /**
+     * Every comment ever written, deleted or taken down ones included (as the count of the comment repository was).
+     * A read of the comments table owned by the engagement module (D3, D31).
+     */
+    public long countComments() {
+        return ((Number) entityManager.createNativeQuery("SELECT COUNT(*) FROM comments").getSingleResult()).longValue();
+    }
+
+    /** Reports in the given status ({@code OPEN}, ...). A read of the reports table owned by moderation (D3, D31). */
+    public long countReportsByStatus(String status) {
+        Query query = entityManager.createNativeQuery("SELECT COUNT(*) FROM reports WHERE status = :status");
+        query.setParameter("status", status);
+        return ((Number) query.getSingleResult()).longValue();
+    }
+
     public long countCreatedBetween(GrowthSource source, LocalDateTime from, LocalDateTime toExclusive) {
         Query query = entityManager.createNativeQuery(
                 "SELECT COUNT(*) FROM %s WHERE created_at >= :from AND created_at < :to".formatted(source.tableName()));
