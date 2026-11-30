@@ -407,7 +407,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** move module `notification` (next in the Phase 1 order), on branch `refactor/modulith-notification`.
+**Next task:** move module `moderation` (last in the Phase 1 order), on branch `refactor/modulith-moderation`.
 
 ### Phase 1 module checklist
 
@@ -427,7 +427,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | post | ☑ | ☑ | `9140bcf` |
 | engagement | ☑ | ☑ | `a13e4e1` |
 | feed | ☑ | ☑ | `d849a03` |
-| notification | ☐ | ☐ | |
+| notification | ☑ | ☑ | `c7b5733` |
 | moderation | ☐ | ☐ | |
 
 ### Modularity ratchet
@@ -463,6 +463,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 1, `engagement`: `CommentEntity`, `PostStatsEntity` (read model) → `engagement.entity`; `PostLikedEvent`, `CommentRepliedEvent` → `engagement.events`; API: `EngagementType`; services, outbox + relay + projector + jobs, `EngagementEvent`, `EngagementEventConsumer`, `KafkaConfig` (D22), `LikeEntity`, repositories, DTO/requests/responses → `engagement.internal`; controllers → `engagement.web`. `kafka.yml`: `spring.json.value.default.type` rewritten by the mover, `spring.json.trusted.packages` updated by hand to `com.rizkysiregar.narrativ.engagement.internal` (D24); `EngagementEventConsumerKafkaTest` green. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped, 136 repository tests ran. Modulith violations 1818 → 1759. | `a13e4e1` |
 | 2026-11-30 | Phase 1, `feed`: Pure move: ranking (`FeedRanker`, `FeedRankingSettings`, `RankedFeedService`), `PostPaginationRepository`, cursors, `RankingCandidate`, `PostSearchHit`, `PostFeedResponse` + tests → `feed.internal`. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 1759 → 1791 (`post` still calls into `feed.internal` until the D12 split, next commit). | `d849a03` |
 | 2026-11-30 | Phase 1, `feed`, D12 split (logic change, own commit): `feed.internal.PostFeedService` (+`Impl`) takes the 5 read methods of `PostService(Impl)` with their 9 dependencies; `feed.web.PostFeedController` takes the 6 `GET` endpoints of `FeedPostController` (same `/posts` paths; `@Tag(name = "feed-post-controller")` keeps the OpenAPI tag the endpoints had). `post` keeps create/delete/upload-url with 6 dependencies and no longer depends on `feed` or reads likes/comments; its last `engagement` reference is `PostEventPublisher.publishPostLiked` (D22). Tests split by the method they exercise: `PostServiceTest` 65 = 23 (write) + 42 (`PostFeedServiceTest`), `FeedPostControllerTest` 10 = 4 + 6 (`PostFeedControllerTest`); mocks match each implementation's constructor. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 1791 → 1717. | `ba4b10c` |
+| 2026-11-30 | Phase 1, `notification`: API: `FirebaseNotificationService` (`moderation` sends pushes). Everything else → `notification.internal` (inbox, devices, broadcasts, templates, scheduler, retention, the six RabbitMQ consumers incl. `EmailConsumer` (D22), `ActivityEvent`/`BroadcastRequestedEvent` + publishers, entities, repositories, DTOs/requests/responses/enums, `WebPushProperties`, `InboxCursor`); 5 controllers → `notification.web`. Outside users left: `NotificationInboxService`, `ActivityEvent*`, `NotificationType` (engagement/social) and `UserDeviceService` (user) – Phase 3 events. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 1717 → 1337. | `c7b5733` |
 | 2026-11-30 | Test support: `PostgresRepositoryTest` names `NarrativApplication` (`@ContextConfiguration`) instead of discovering it; discovery picked `EngagementEventConsumerKafkaTest.TestApp` once both tests were in `engagement.internal` (38 repository test errors). | `d6229e9` |
 | 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
