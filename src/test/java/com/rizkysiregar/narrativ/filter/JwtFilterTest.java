@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.filter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;

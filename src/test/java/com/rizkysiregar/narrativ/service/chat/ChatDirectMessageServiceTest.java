@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.service.chat;
 
 import com.rizkysiregar.narrativ.config.MarpokatProperties;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.response.DirectMessageResponse;
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;

@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.messaging.consumer;
 
-import com.rizkysiregar.narrativ.config.RabbitMQConfig;
+import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;
-import com.rizkysiregar.narrativ.messaging.idempotency.EventDeduplicator;
+import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.service.email.IEmailService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

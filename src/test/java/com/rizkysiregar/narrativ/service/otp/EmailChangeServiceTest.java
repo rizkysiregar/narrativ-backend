@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service.otp;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
@@ -10,7 +10,7 @@ import com.rizkysiregar.narrativ.model.response.LoginResponse;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.AuthService;
 import com.rizkysiregar.narrativ.service.email.IEmailService;
-import com.rizkysiregar.narrativ.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

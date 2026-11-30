@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.util;
 
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

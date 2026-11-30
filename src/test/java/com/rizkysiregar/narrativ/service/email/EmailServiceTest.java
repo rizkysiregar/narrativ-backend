@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service.email;
 
 
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +69,7 @@ public class EmailServiceTest {
         Mockito.doThrow(new RuntimeException("SMTP down")).when(mailSender).send(any(SimpleMailMessage.class));
 
         // Act & Assert
-        assertThrows(com.rizkysiregar.narrativ.exception.BusinessException.class,
+        assertThrows(com.rizkysiregar.narrativ.common.exception.BusinessException.class,
                 () -> emailService.sendEmail("to@mail.com", "Subject", "Body"));
 
         Mockito.verify(mailSender, Mockito.times(1)).send(any(SimpleMailMessage.class));

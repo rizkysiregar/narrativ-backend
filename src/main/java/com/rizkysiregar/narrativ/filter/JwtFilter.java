@@ -1,11 +1,12 @@
 package com.rizkysiregar.narrativ.filter;
 
+import com.rizkysiregar.narrativ.common.web.RequestTraceFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.constant.Constants;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
-import com.rizkysiregar.narrativ.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.response.BaseResponse;
+import com.rizkysiregar.narrativ.common.constant.Constants;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.web.BaseResponse;
 import com.rizkysiregar.narrativ.service.JWTService;
 import com.rizkysiregar.narrativ.util.BanMessages;
 import com.rizkysiregar.narrativ.service.impl.UserDetailsServiceImpl;

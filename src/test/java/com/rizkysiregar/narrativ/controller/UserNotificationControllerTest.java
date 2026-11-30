@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.response.NotificationResponse;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.NotificationInboxService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

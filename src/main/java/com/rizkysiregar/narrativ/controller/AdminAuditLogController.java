@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.dto.AdminAuditLogDTO;
 import com.rizkysiregar.narrativ.model.request.AuditLogSearchRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AuditLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

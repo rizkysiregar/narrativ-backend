@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.messaging.publisher;
 
-import com.rizkysiregar.narrativ.config.RabbitMQConfig;
+import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;
 import com.rizkysiregar.narrativ.messaging.event.PostLikedEvent;
 import com.rizkysiregar.narrativ.messaging.event.VideoThumbnailRequestedEvent;

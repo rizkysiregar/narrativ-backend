@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.Constants;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.Constants;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminPostDTO;
 import com.rizkysiregar.narrativ.model.dto.AdminReportDTO;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
@@ -25,13 +25,13 @@ import com.rizkysiregar.narrativ.model.request.CreateReportRequest;
 import com.rizkysiregar.narrativ.model.request.DismissReportRequest;
 import com.rizkysiregar.narrativ.model.request.ModerationReasonRequest;
 import com.rizkysiregar.narrativ.model.request.ResolveReportRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
 import com.rizkysiregar.narrativ.repository.ReportRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

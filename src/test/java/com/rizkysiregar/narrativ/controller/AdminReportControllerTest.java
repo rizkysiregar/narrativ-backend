@@ -9,7 +9,7 @@ import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.request.AdminReportSearchRequest;
 import com.rizkysiregar.narrativ.model.request.DismissReportRequest;
 import com.rizkysiregar.narrativ.model.request.ResolveReportRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.ReportService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;

@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.request.CreateReportRequest;
 import com.rizkysiregar.narrativ.service.ReportService;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

@@ -1,10 +1,10 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.dto.AdminBroadcastDTO;
 import com.rizkysiregar.narrativ.model.enums.BroadcastStatus;
 import com.rizkysiregar.narrativ.model.request.BroadcastNotificationRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AdminBroadcastService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminCommentDTO;
 import com.rizkysiregar.narrativ.model.dto.AdminPostDTO;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
@@ -17,13 +17,13 @@ import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
 import com.rizkysiregar.narrativ.model.request.AdminCommentSearchRequest;
 import com.rizkysiregar.narrativ.model.request.AdminPostSearchRequest;
 import com.rizkysiregar.narrativ.model.request.ModerationReasonRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.LikeRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
-import com.rizkysiregar.narrativ.util.AdminDates;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.AdminDates;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;

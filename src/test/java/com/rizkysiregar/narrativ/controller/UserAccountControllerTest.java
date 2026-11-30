@@ -14,7 +14,7 @@ import com.rizkysiregar.narrativ.service.UserManagementService;
 import com.rizkysiregar.narrativ.service.auth.WebSessionCookie;
 import com.rizkysiregar.narrativ.service.otp.EmailChangeService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

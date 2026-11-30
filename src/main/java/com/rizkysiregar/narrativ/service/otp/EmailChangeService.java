@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.service.otp;
 
-import com.rizkysiregar.narrativ.constant.Constants;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.Constants;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.request.ConfirmEmailChangeRequest;
@@ -10,10 +10,10 @@ import com.rizkysiregar.narrativ.model.response.LoginResponse;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.AuthService;
 import com.rizkysiregar.narrativ.service.email.IEmailService;
-import com.rizkysiregar.narrativ.util.AfterCommit;
-import com.rizkysiregar.narrativ.util.EmailMasking;
-import com.rizkysiregar.narrativ.util.EmailNormalizer;
-import com.rizkysiregar.narrativ.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.util.AfterCommit;
+import com.rizkysiregar.narrativ.common.util.EmailMasking;
+import com.rizkysiregar.narrativ.common.util.EmailNormalizer;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

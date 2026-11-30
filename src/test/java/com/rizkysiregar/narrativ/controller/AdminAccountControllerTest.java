@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.model.dto.AdminUserDetailDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.request.AdminUserSearchRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.UserManagementService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

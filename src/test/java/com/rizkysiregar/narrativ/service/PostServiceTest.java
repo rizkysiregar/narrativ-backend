@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.service;
 
 
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;
 import com.rizkysiregar.narrativ.messaging.event.VideoThumbnailRequestedEvent;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
@@ -18,14 +18,14 @@ import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.request.AddPostRequest;
 import com.rizkysiregar.narrativ.model.request.CreatePostUploadUrlRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.*;
 import com.rizkysiregar.narrativ.service.impl.PostServiceImpl;
 import com.rizkysiregar.narrativ.service.feed.RankedFeedService;
 import com.rizkysiregar.narrativ.util.FeedCursor;
 import com.rizkysiregar.narrativ.util.HomeCursor;
 import com.rizkysiregar.narrativ.util.RankedCursor;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

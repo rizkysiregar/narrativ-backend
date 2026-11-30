@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
 import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.request.ChangeEmailOtpRequest;
@@ -80,7 +80,7 @@ public class UserAccountController {
     @Operation(summary = "Delete the logged-in user's account and personal data",
             description = "Needs the current password, or a fresh Google id token for an account that signs in with Google. Cannot be undone")
     @PostMapping("/deletion")
-    public com.rizkysiregar.narrativ.util.Operation deleteMyAccount(
+    public com.rizkysiregar.narrativ.common.util.Operation deleteMyAccount(
             @AuthenticationPrincipal UserPrincipal currentUser,
             @Valid @RequestBody DeleteAccountRequest request
     ) {

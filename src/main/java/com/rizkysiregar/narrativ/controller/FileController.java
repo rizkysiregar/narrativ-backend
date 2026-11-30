@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.controller;
 
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.response.FileUrlResponse;
 import com.rizkysiregar.narrativ.service.FileAccessPolicy;
 import com.rizkysiregar.narrativ.service.FileStorageService;

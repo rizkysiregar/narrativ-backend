@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.model.request;
 
-import com.rizkysiregar.narrativ.model.request.constraint.MaxUtf8Bytes;
+import com.rizkysiregar.narrativ.common.validation.MaxUtf8Bytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;

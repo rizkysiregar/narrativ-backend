@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.messaging.consumer;
 
-import com.rizkysiregar.narrativ.config.RabbitMQConfig;
+import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.messaging.event.VideoThumbnailGeneratedEvent;
 import com.rizkysiregar.narrativ.messaging.event.VideoThumbnailRequestedEvent;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;

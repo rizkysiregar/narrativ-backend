@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.repository.FollowRepository;
 import com.rizkysiregar.narrativ.repository.ParameterRepository;
 import com.rizkysiregar.narrativ.repository.PostPaginationRepository;
 import com.rizkysiregar.narrativ.util.RankedCursor;
-import com.rizkysiregar.narrativ.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

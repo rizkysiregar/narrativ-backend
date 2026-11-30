@@ -1,13 +1,13 @@
 package com.rizkysiregar.narrativ.service.otp;
 
-import com.rizkysiregar.narrativ.util.RedisUtil;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.ResetTokenDTO;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.email.IEmailService;
-import com.rizkysiregar.narrativ.util.EmailMasking;
+import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

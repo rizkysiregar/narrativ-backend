@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
 import com.rizkysiregar.narrativ.model.dto.PostLikeCountDTO;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 
 import java.util.UUID;
 

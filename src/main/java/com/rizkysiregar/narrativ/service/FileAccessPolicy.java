@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.constant.ObjectStorageTypeGroup;
-import com.rizkysiregar.narrativ.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
