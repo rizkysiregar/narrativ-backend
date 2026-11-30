@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.support;
 
+import com.rizkysiregar.narrativ.identity.internal.UserPrincipals;
 import com.rizkysiregar.narrativ.common.web.CustomResponseAdvise;
 import com.rizkysiregar.narrativ.common.web.RestErrorHandlerControllerAdviser;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
@@ -38,7 +39,7 @@ public final class ControllerTestSupport {
         user.setId(userId);
         user.setUsername("user-" + userId.toString().substring(0, 8));
         user.setRole(role);
-        UserPrincipal principal = new UserPrincipal(user);
+        UserPrincipal principal = UserPrincipals.from(user);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
         return principal;

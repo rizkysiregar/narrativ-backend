@@ -56,7 +56,7 @@ class JwtFilterTest {
         user.setStatus(status);
         user.setDeleted(deleted);
         user.setBanReason(status == UserStatus.BANNED ? "posting spam" : null);
-        return new UserPrincipal(user);
+        return UserPrincipals.from(user);
     }
 
     private MockHttpServletRequest authorizedRequest() {

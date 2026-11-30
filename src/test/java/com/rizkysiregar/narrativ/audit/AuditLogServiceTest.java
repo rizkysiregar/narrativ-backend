@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.audit;
 
+import com.rizkysiregar.narrativ.identity.internal.UserPrincipals;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
@@ -71,7 +72,7 @@ class AuditLogServiceTest {
         admin.setId(adminId);
         admin.setUsername("admin");
         admin.setRole(Role.ADMIN);
-        UserPrincipal principal = new UserPrincipal(admin);
+        UserPrincipal principal = UserPrincipals.from(admin);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
         return adminId;
