@@ -129,6 +129,36 @@ public class FirebaseNotificationServiceTest {
     }
 
     @Test
+    void sendToDevices_countsSentDeadTokensAndFailuresAndRetiresTheDeadOnes() {
+        UserDeviceEntity ok = device("ok", "en");
+        UserDeviceEntity dead = device("dead", "en");
+        UserDeviceEntity broken = device("broken", "en");
+        for (UserDeviceEntity d : List.of(ok, dead, broken)) {
+            d.setUserId(UUID.randomUUID());
+            d.setPlatform("ANDROID");
+        }
+        FirebaseNotificationService spy = Mockito.spy(notificationService);
+        Mockito.doReturn(Mono.just("OK")).when(spy).sendNotificationToToken(eq("ok"), anyString(), anyString(), any());
+        Mockito.doReturn(Mono.error(WebClientResponseException.create(404, "Not Found", null,
+                "{\"error\":{\"status\":\"NOT_FOUND\",\"details\":[{\"errorCode\":\"UNREGISTERED\"}]}}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8)))
+                .when(spy).sendNotificationToToken(eq("dead"), anyString(), anyString(), any());
+        Mockito.doReturn(Mono.error(new IllegalStateException("fcm 500"))).when(spy)
+                .sendNotificationToToken(eq("broken"), anyString(), anyString(), any());
+
+        FirebaseNotificationService.DeliveryResult result = spy.sendToDevices(List.of(ok, dead, broken), "Promo", "Diskon");
+
+        Assertions.assertEquals(new FirebaseNotificationService.DeliveryResult(1, 1, 1), result);
+        Mockito.verify(userDeviceService).deactivateDevice("dead");
+        Mockito.verify(userDeviceService, Mockito.never()).deactivateDevice("broken");
+    }
+
+    @Test
+    void sendToDevices_withNoDevicesIsAllZero() {
+        Assertions.assertEquals(new FirebaseNotificationService.DeliveryResult(0, 0, 0),
+                notificationService.sendToDevices(List.of(), "t", "b"));
+    }
+
+    @Test
     void webLink_profilePostOrHome() {
         Assertions.assertEquals("https://app.test/u/ani.w",
                 FirebaseNotificationService.webLink("https://app.test", Map.of("type", "FOLLOWED", "actorUsername", "ani.w")));

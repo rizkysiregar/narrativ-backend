@@ -7,6 +7,7 @@ import com.rizkysiregar.narrativ.model.entity.JobExecutionLog;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
 import com.rizkysiregar.narrativ.repository.JobExecutionLogRepository;
 import com.rizkysiregar.narrativ.repository.NotificationTemplateRepository;
+import com.rizkysiregar.narrativ.service.FeatureFlagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +44,8 @@ class FirebaseSchedulerServiceTest {
     private JobExecutionLogRepository jobExecutionLogRepository;
     @Mock
     private NotificationTemplateRepository notificationTemplateRepository;
+    @Mock
+    private FeatureFlagService featureFlagService;
 
     @InjectMocks
     private FirebaseSchedulerService scheduler;
@@ -60,9 +63,20 @@ class FirebaseSchedulerServiceTest {
 
     @BeforeEach
     void setUp() {
+        // the casual push is switched on for these tests; the first one below checks that it is off by default
+        org.mockito.Mockito.lenient().when(featureFlagService.isEnabled(FeatureFlagService.CASUAL_PUSH)).thenReturn(true);
         // every test starts from "the job row exists"; the one that needs it missing overrides this
         org.mockito.Mockito.lenient().when(jobExecutionLogRepository.findById(JOB))
                 .thenReturn(Optional.of(lastRun(LocalDateTime.now().minusHours(9))));
+    }
+
+    @Test
+    void whenTheCasualPushIsSwitchedOffNothingIsReadOrSent() {
+        when(featureFlagService.isEnabled(FeatureFlagService.CASUAL_PUSH)).thenReturn(false);
+
+        assertDoesNotThrow(scheduler::sendSchedulerNotification);
+
+        verifyNoInteractions(notificationService, notificationTemplateRepository, jobExecutionLogRepository);
     }
 
     @Test

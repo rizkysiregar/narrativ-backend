@@ -3,6 +3,7 @@ package com.rizkysiregar.narrativ.model.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.rizkysiregar.narrativ.model.enums.BroadcastAudience;
 import lombok.Data;
 
 /**
@@ -18,8 +19,11 @@ public class BroadcastNotificationRequest {
     @Size(max = 100, message = "{validation.title.max100}")
     String title;
 
-    // an FCM topic name; "global" reaches everybody
-    @NotBlank(message = "{validation.topic.required}")
+    // who gets it: the devices of active users on these platforms. Preferred over topic
+    BroadcastAudience audience;
+
+    // legacy: an FCM topic name. "global" means audience ALL; any other topic is sent to FCM as before. Needed
+    // only when no audience is given
     @Pattern(regexp = "^[a-zA-Z0-9\\-_.~%]{1,100}$", message = "{validation.topic.pattern}")
     String topic;
 

@@ -33,6 +33,7 @@ public class FeatureFlagService {
 
     public static final String PREFIX = "feature.";
     public static final String CHAT = PREFIX + "chat.enabled";
+    public static final String CASUAL_PUSH = PREFIX + "casual-push.enabled";
 
     static final String CACHE_KEY = "config:feature-flags";
     static final Duration CACHE_TTL = Duration.ofMinutes(10);

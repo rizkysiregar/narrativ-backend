@@ -8,6 +8,7 @@ import com.rizkysiregar.narrativ.model.entity.JobExecutionLog;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
 import com.rizkysiregar.narrativ.repository.JobExecutionLogRepository;
 import com.rizkysiregar.narrativ.repository.NotificationTemplateRepository;
+import com.rizkysiregar.narrativ.service.FeatureFlagService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.PageRequest;
@@ -26,6 +27,7 @@ public class FirebaseSchedulerService {
     private final FirebaseNotificationService notificationService;
     private final JobExecutionLogRepository jobExecutionLogRepository;
     private final NotificationTemplateRepository notificationTemplateRepository;
+    private final FeatureFlagService featureFlagService;
     private static final String FIREBASE_BROADCAST_JOB = "firebase_broadcast_job";
     private static final Duration INTERVAL_BROADCAST = Duration.ofHours(8);
 //    private static final Duration INTERVAL_BROADCAST = Duration.ofMillis(10);
@@ -33,8 +35,10 @@ public class FirebaseSchedulerService {
 
     public FirebaseSchedulerService(FirebaseNotificationService notificationService,
                                     JobExecutionLogRepository jobExecutionLogRepository,
-                                    NotificationTemplateRepository notificationTemplateRepository
+                                    NotificationTemplateRepository notificationTemplateRepository,
+                                    FeatureFlagService featureFlagService
     ) {
+        this.featureFlagService = featureFlagService;
         this.notificationService = notificationService;
         this.jobExecutionLogRepository = jobExecutionLogRepository;
         this.notificationTemplateRepository = notificationTemplateRepository;
@@ -44,6 +48,11 @@ public class FirebaseSchedulerService {
     @Scheduled(fixedRate = 8 * 60 * 60 * 1000) // Every 8 hours or (28,800,000 ms)
     //@Scheduled(fixedRate = 10 * 1000) // Runs every 10 seconds or (10,000 ms) for testing
     public void sendSchedulerNotification() {
+        // off by default (V23): promotions are sent by hand from the admin broadcast page
+        if (!featureFlagService.isEnabled(FeatureFlagService.CASUAL_PUSH)) {
+            log.debug("NOTIF.SCHEDULER.SKIPPED reason=disabled");
+            return;
+        }
         log.debug("NOTIF.SCHEDULER.TICK");
         Optional<JobExecutionLog> logOpt = jobExecutionLogRepository.findById(FIREBASE_BROADCAST_JOB);
         LocalDateTime now = LocalDateTime.now();

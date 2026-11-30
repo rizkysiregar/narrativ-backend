@@ -165,6 +165,25 @@ public class FirebaseNotificationService {
         return new DeliveryResult(sent, invalidated, failed);
     }
 
+    /**
+     * Pushes one text to many devices (an admin broadcast), a few at a time, and waits for FCM's answers. Never
+     * throws for a device: a dead token is retired and counted, any other failure is counted as failed.
+     */
+    public DeliveryResult sendToDevices(List<UserDeviceEntity> devices, String title, String body) {
+        List<Outcome> outcomes = Flux.fromIterable(devices)
+                .flatMap(device -> sendToDevice(device.getUserId(), device, title, body, Map.of()), BROADCAST_CONCURRENCY)
+                .collectList()
+                .block(SEND_TIMEOUT.multipliedBy(Math.max(1, devices.size())));
+        if (outcomes == null) {
+            outcomes = List.of();
+        }
+        int sent = (int) outcomes.stream().filter(o -> o == Outcome.SENT).count();
+        int invalidated = (int) outcomes.stream().filter(o -> o == Outcome.INVALID_TOKEN).count();
+        return new DeliveryResult(sent, invalidated, devices.size() - sent - invalidated);
+    }
+
+    private static final int BROADCAST_CONCURRENCY = 10;
+
     private enum Outcome {SENT, INVALID_TOKEN, FAILED}
 
     private static final Duration SEND_TIMEOUT = Duration.ofSeconds(10);

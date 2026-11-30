@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.model.entity;
 
+import com.rizkysiregar.narrativ.model.enums.BroadcastAudience;
 import com.rizkysiregar.narrativ.model.enums.BroadcastStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +20,7 @@ import org.hibernate.annotations.UuidGenerator;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One push notification an admin sent (or tried to send) to a topic. */
+/** One push notification an admin sent (or tried to send) to an audience or an FCM topic. */
 @Entity
 @Table(name = "notification_broadcast")
 @Getter
@@ -37,8 +38,13 @@ public class NotificationBroadcastEntity {
     @Column(name = "admin_id", nullable = false, updatable = false)
     private UUID adminId;
 
+    /** The FCM topic of a legacy topic broadcast; {@code audience:ALL} and the like for an audience broadcast. */
     @Column(nullable = false, updatable = false, length = 100)
     private String topic;
+
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false, length = 10)
+    private BroadcastAudience audience;
 
     @Column(nullable = false, updatable = false, length = 100)
     private String title;
@@ -47,14 +53,26 @@ public class NotificationBroadcastEntity {
     private String body;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, updatable = false, length = 10)
+    @Column(nullable = false, length = 10)
     private BroadcastStatus status;
 
-    @Column(name = "fcm_response", columnDefinition = "TEXT", updatable = false)
+    @Column(name = "fcm_response", columnDefinition = "TEXT")
     private String fcmResponse;
 
-    @Column(length = 500, updatable = false)
+    @Column(length = 500)
     private String error;
+
+    @Builder.Default
+    @Column(name = "sent_count", nullable = false)
+    private int sentCount = 0;
+
+    @Builder.Default
+    @Column(name = "invalidated_count", nullable = false)
+    private int invalidatedCount = 0;
+
+    @Builder.Default
+    @Column(name = "failed_count", nullable = false)
+    private int failedCount = 0;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

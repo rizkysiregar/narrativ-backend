@@ -29,8 +29,8 @@ public class AdminNotificationController {
 
     private final AdminBroadcastService broadcastService;
 
-    @Operation(summary = "Admin send a push notification to a topic",
-            description = "REAL push: it reaches every device subscribed to the topic ('global' is everybody) and cannot be recalled. Every attempt is kept in the history, also when Firebase refused it (then 502).")
+    @Operation(summary = "Admin send a push notification to an audience",
+            description = "REAL push, cannot be recalled. Give an audience (ALL, ANDROID or WEB): it is queued (status QUEUED) and pushed in the background to the active devices of active users; the history then shows SENT, PARTIAL or FAILED with the counts. The old topic 'global' means audience ALL; any other topic is sent to FCM at once (502 when Firebase refuses it).")
     @PostMapping("broadcast")
     public AdminBroadcastDTO broadcast(
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal admin,
@@ -40,7 +40,7 @@ public class AdminNotificationController {
     }
 
     @Operation(summary = "Admin history of the push notifications that were sent",
-            description = "status: SENT or FAILED. createdFrom/createdTo are inclusive dates (yyyy-MM-dd) in Asia/Jakarta time. Newest first.")
+            description = "status: QUEUED, SENDING, SENT, PARTIAL or FAILED. createdFrom/createdTo are inclusive dates (yyyy-MM-dd) in Asia/Jakarta time. Newest first.")
     @GetMapping("broadcasts")
     public PaginatedResponse<AdminBroadcastDTO> broadcasts(
             @RequestParam(required = false) BroadcastStatus status,

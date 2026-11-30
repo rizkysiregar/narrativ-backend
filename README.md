@@ -42,12 +42,12 @@ client) and [narrativ-media-worker](https://github.com/rizkysiregar/narrativ-med
 - **Account**: view and edit your profile, upload/replace/remove a profile image, delete your account (password
   confirmation).
 - **Posts and feed**: create a post with up to 5 media (presigned upload URL per media), delete your own post, global
-  feed, explore, following feed, a user's posts, open one post by id.
+  home feed, following feed, a user's posts, open one post by id (the old explore feed stays for installed Android builds).
 - **Social**: follow/unfollow, followers/following lists, follow status, like/unlike with like counts, comments and
   threaded replies. The author of a post can pin one comment on top, and a comment can quote part of the caption.
 - **Safety**: block/unblock users (blocked users disappear from feeds, comments and notifications), report posts,
   comments or users.
-- **Search**: search users and view public profiles.
+- **Search**: search users (by username or name) and posts (by the words of the caption), and view public profiles.
 - **Devices and notifications**: register/deactivate an FCM device token. You get a push when someone you follow
   posts, when someone likes or comments on your post, replies to your comment, follows you or pins your comment
   (email for replies if you have no active device).
@@ -62,7 +62,7 @@ client) and [narrativ-media-worker](https://github.com/rizkysiregar/narrativ-med
 - User management: search, detail, edit, ban/unban, force logout; list admins and register new admins.
 - Content moderation: take down/restore posts and comments, hard-delete posts. The author is notified.
 - Reports: list, detail, resolve (with an action) or dismiss.
-- Notifications: broadcast pushes, broadcast history, manage notification templates.
+- Notifications: broadcast pushes to everybody, Android only or web only (queued, sent in the background, with sent/failed counts in the history), manage notification templates.
 - App parameters (key/value configuration) CRUD.
 - Audit log of every admin action.
 
@@ -82,7 +82,8 @@ client) and [narrativ-media-worker](https://github.com/rizkysiregar/narrativ-med
 - **Firebase App Check** on mobile endpoints, in `off` / `log` / `enforce` mode.
 - **Request tracing**: every request gets a trace id and a single access log line with a redacted body and the
   caller's `X-Client-Platform`/`X-App-Version` (`client=web/1.0.0`).
-- **Scheduled jobs**: a casual-push broadcast every 8 hours (`FirebaseSchedulerService`), inbox retention
+- **Scheduled jobs**: a casual-push broadcast every 8 hours (`FirebaseSchedulerService`, **off by default**: the
+  `feature.casual-push.enabled` app parameter turns it on; promotions are sent by hand from the admin broadcast page), inbox retention
   (`NotificationRetentionJob`, 90 days by default) and an orphan media cleanup (`OrphanMediaCleanupService`, off by
   default, supports dry-run).
 
@@ -157,22 +158,27 @@ All paths are under the context path `/api/v1` (port `9091` by default). Swagger
 | Auth          | `POST /auth/register`, `/auth/register/otp`, `/auth/register/verify-otp`, `/auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/verify-otp`, `/auth/reset-password`, `/auth/admin/login`, `/auth/register-admin` |
 | Me            | `GET/PATCH /users/me`, `POST /users/me/profile-image/upload-url`, `PUT/DELETE /users/me/profile-image`, `POST /users/me/email/otp`, `POST /users/me/email`, `POST /users/me/deletion`, `GET /users/me/blocks` |
 | Inbox         | `GET /users/me/notifications`, `GET /users/me/notifications/unread-count`, `POST /users/me/notifications/read`, `POST /users/me/notifications/read-all` |
-| Users         | `GET /users`, `GET /users/by-username/{username}`, `GET /users/{userId}`, `POST/DELETE /users/{userId}/follow`, `GET /users/{userId}/followers`, `/following`, `/follow-status`, `POST/DELETE /users/{userId}/block` |
-| Posts         | `GET /posts`, `/posts/explore`, `/posts/following`, `/posts/{postId}`, `/posts/users/{username}/posts`, `POST /posts/upload-url`, `POST /posts`, `DELETE /posts/{postId}` |
+| Users         | `GET /users` (legacy), `GET /users/search`, `GET /users/by-username/{username}`, `GET /users/{userId}`, `POST/DELETE /users/{userId}/follow`, `GET /users/{userId}/followers`, `/following`, `/follow-status`, `POST/DELETE /users/{userId}/block` |
+| Posts         | `GET /posts`, `/posts/search`, `/posts/explore` (legacy), `/posts/following`, `/posts/{postId}`, `/posts/users/{username}/posts`, `POST /posts/upload-url`, `POST /posts`, `DELETE /posts/{postId}` |
 | Interactions  | `POST /posts/{postId}/like`, `DELETE /posts/{postId}/dislike`, `GET /posts/{postId}/likes/count`, `GET/POST /posts/{postId}/comments`, `PUT/DELETE /posts/{postId}/pinned-comment`, `DELETE /comments/{commentId}`, `GET /comments/{commentId}/replies` |
 | Others        | `POST /reports`, `POST /devices`, `POST /devices/deactivate`, `GET /devices/web-push-config`, `GET /files/presign-url`, `GET /legal/{privacy-policy,terms,delete-account}` |
 | Admin         | `/admin/users`, `/admin/admins`, `/admin/posts`, `/admin/comments`, `/admin/reports`, `/admin/metrics`, `/admin/notifications`, `/admin/notification-templates`, `/admin/parameters`, `/admin/audit-logs` |
 | Actuator      | `/actuator/health`, `/info`, `/metrics`, `/prometheus` (separate port when `MANAGEMENT_SERVER_PORT` is set) |
 
-The feeds (`GET /posts`, `/posts/explore`, `/posts/following`, `/posts/users/{username}/posts`) page with `page` or,
+The feeds (`GET /posts`, `/posts/following`, `/posts/explore`, `/posts/users/{username}/posts`) page with `page` or,
 preferably, with `cursor`: every page answers `nextCursor` (absent on the last page), and passing it back returns the
 posts after it without duplicates when new posts arrive while scrolling. Each post carries the author's
 `profileImageUrl`.
 
-- **Home** (`GET /posts`, `/posts/following`) shows your own posts and those of the people you follow, newest first.
-  When they run out, the feed goes on with suggestions (ranked posts of people you do not follow), marked
-  `"suggested": true`, so a new account does not start on an empty screen.
-- **Explore** (`/posts/explore`) shows every post you may see except taken down ones, so it is only empty when there
+- **Home** (`GET /posts`, `/posts/following`) shows your own posts and those of the people you follow, newest first,
+  with three suggestions (ranked posts of people you do not follow, marked `"suggested": true`) after every ten
+  posts, so a new account does not start on an empty screen. Home is the only content page of the web and Android
+  apps; search lives inside it.
+- **Search** (`GET /posts/search`, `GET /users/search`) is Postgres only, no extra service: full-text search
+  (`to_tsvector('simple', caption)` with a GIN index) for posts and `pg_trgm` for usernames and names. Blocks, takedowns
+  and bans are filtered in the same SQL query, so a result is never one the viewer may not see. If the database role
+  may not create the `pg_trgm` extension, the migration warns instead of failing.
+- **Explore** (`/posts/explore`, legacy: kept alive for installed Android builds, not shown by the current apps) shows every post you may see except taken down ones, so it is only empty when there
   is nothing to show. The posts of the last 7 days come first, ranked by
   `(likes + 2 x comments + 1) / (age in hours + 2)^1.5 / (1 + open reports)`, with posts of people you follow
   multiplied by 0.5 and your own by 0.2 (new faces first), and at most 2 posts of one author in every 10. Older posts
@@ -200,8 +206,20 @@ consumers deduplicate redeliveries through Redis (`EventDeduplicator`).
 | `post.liked`                | `post.liked.queue`               | `PostLikeConsumer`             | Inbox entry + "X liked your post" push, at most once per liker |
 | `comment.replied`           | `comment.reply.queue`            | `CommentReplyConsumer`         | Inbox entry + push/email to the replied-to user and post owner |
 | `activity.created`          | `activity.queue`                 | `ActivityConsumer`             | Inbox entry + push for a new follower or a pinned comment |
+| `broadcast.requested`       | `broadcast.queue`                | `BroadcastConsumer`            | Pushes an admin broadcast to the devices of its audience, records the counts |
 | `video.thumbnail.requested` | `video.thumbnail.request.queue`  | `narrativ-media-worker` (ext.) | Generates a thumbnail for an uploaded video       |
 | `video.thumbnail.generated` | `video.thumbnail.result.queue`   | `VideoThumbnailResultConsumer` | Stores the thumbnail key on the post media        |
+
+### Admin broadcasts
+
+Nobody ever subscribed to the FCM topic `global`, so a broadcast to it reached no one while Firebase still answered
+OK. A broadcast now goes to the push tokens in `user_device` instead: `POST /admin/notifications/broadcast` with an
+`audience` (`ALL`, `ANDROID` or `WEB`) saves a `QUEUED` row (with its audit entry) and publishes `broadcast.requested`;
+`BroadcastConsumer` claims the row (`QUEUED` to `SENDING` in one statement, so a redelivery never pushes twice), and
+`BroadcastDispatcher` walks the active devices of active users a page at a time (keyset on the device id) and pushes
+through FCM with bounded concurrency. Dead tokens are retired and counted, and the row ends as `SENT`, `PARTIAL` or
+`FAILED` with `sentCount`, `invalidatedCount` and `failedCount`. The old body with `topic: "global"` still works
+(it means `ALL`); any other topic is still sent straight to FCM.
 
 ### Engagement events (Kafka)
 
@@ -262,7 +280,7 @@ narrativ-backend/
 ├── src/main/resources/
 │   ├── application.yml              # shared config, every value read from env vars
 │   ├── application-{local-dev,dev,prod}.yml
-│   ├── db/migration/                # Flyway migrations V1..V18
+│   ├── db/migration/                # Flyway migrations V1..V23
 │   ├── i18n/messages*.properties    # EN (default) and ID messages
 │   ├── legal/                       # privacy policy, terms, delete-account pages (EN/ID)
 │   ├── templates/email/             # OTP, comment reply and post status emails
