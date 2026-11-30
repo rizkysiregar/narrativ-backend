@@ -2,7 +2,8 @@ package com.rizkysiregar.narrativ.social.web;
 
 import com.rizkysiregar.narrativ.user.PublicUserDTO;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
+import com.rizkysiregar.narrativ.social.internal.PublicUserService;
+import com.rizkysiregar.narrativ.social.internal.UserSearchRequest;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/users")
 public class UserSearchController {
 
-    final AuthService authService;
+    final PublicUserService publicUserService;
 
     @Operation(summary = "Get all active users or filter active users by username")
     @GetMapping()
@@ -28,7 +29,7 @@ public class UserSearchController {
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal currentUser,
             @ParameterObject Pageable pageable
     ) {
-        return authService.search(
+        return publicUserService.search(
                 new UserSearchRequest(username),
                 currentUser.getUserId(),
                 pageable
@@ -44,7 +45,7 @@ public class UserSearchController {
             @RequestParam(defaultValue = "20") int size,
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal currentUser
     ) {
-        return authService.searchUsers(q, currentUser.getUserId(), page, size);
+        return publicUserService.searchUsers(q, currentUser.getUserId(), page, size);
     }
 
     @Operation(summary = "Get active user details by username",
@@ -52,14 +53,14 @@ public class UserSearchController {
     @GetMapping("by-username/{username}")
     public PublicUserDTO getUserByUsername(@PathVariable @NotBlank String username,
                                            @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal currentUser) {
-        return authService.getUserByUsername(username, currentUser.getUserId());
+        return publicUserService.getUserByUsername(username, currentUser.getUserId());
     }
 
     @Operation(summary = "Get active user details by userId")
     @GetMapping("{userId}")
     public PublicUserDTO getUserById(@PathVariable @NotBlank String userId,
                                      @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal currentUser) {
-        return authService.getUserById(userId, currentUser.getUserId());
+        return publicUserService.getUserById(userId, currentUser.getUserId());
     }
 
 }
