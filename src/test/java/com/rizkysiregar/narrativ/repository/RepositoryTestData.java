@@ -1,0 +1,105 @@
+package com.rizkysiregar.narrativ.repository;
+
+import com.rizkysiregar.narrativ.model.entity.CommentEntity;
+import com.rizkysiregar.narrativ.model.entity.LikeEntity;
+import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
+import com.rizkysiregar.narrativ.model.entity.ReportEntity;
+import com.rizkysiregar.narrativ.model.entity.UserBlockEntity;
+import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.model.enums.MediaType;
+import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.model.enums.ReportReason;
+import com.rizkysiregar.narrativ.model.enums.ReportStatus;
+import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
+import com.rizkysiregar.narrativ.model.enums.UserStatus;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+/** Rows for the repository tests, written straight through the entity manager so the tests do not need a service. */
+final class RepositoryTestData {
+
+    private final TestEntityManager em;
+
+    RepositoryTestData(TestEntityManager em) {
+        this.em = em;
+    }
+
+    UserEntity user(String username) {
+        UserEntity user = new UserEntity();
+        user.setUsername(username);
+        user.setEmail(username + "@mail.com");
+        user.setPassword("hash-" + username);
+        user.setFirstName("First");
+        user.setLastName("Last");
+        return em.persistAndFlush(user);
+    }
+
+    UserEntity bannedUser(String username) {
+        UserEntity user = user(username);
+        user.setStatus(UserStatus.BANNED);
+        return em.persistAndFlush(user);
+    }
+
+    UserEntity deletedUser(String username) {
+        UserEntity user = user(username);
+        user.setDeleted(true);
+        return em.persistAndFlush(user);
+    }
+
+    PostEntity post(UserEntity author, String caption) {
+        return post(author, caption, LocalDateTime.now());
+    }
+
+    PostEntity post(UserEntity author, String caption, LocalDateTime createdAt) {
+        return em.persistAndFlush(PostEntity.builder().user(author).caption(caption).createdAt(createdAt).build());
+    }
+
+    PostEntity deletedPost(UserEntity author, String caption) {
+        PostEntity post = post(author, caption);
+        post.setDeleted(true);
+        return em.persistAndFlush(post);
+    }
+
+    PostEntity takenDownPost(UserEntity author, String caption) {
+        PostEntity post = post(author, caption);
+        post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+        return em.persistAndFlush(post);
+    }
+
+    void media(PostEntity post) {
+        em.persistAndFlush(PostMediaEntity.builder().postId(post.getId()).position(0).mediaKey("k/" + UUID.randomUUID() + ".jpg")
+                .mediaType(MediaType.IMAGE).createdAt(LocalDateTime.now()).build());
+    }
+
+    void like(UserEntity user, PostEntity post) {
+        em.persistAndFlush(LikeEntity.builder().user(user).post(post).createdAt(LocalDateTime.now()).build());
+    }
+
+    void comment(UserEntity user, PostEntity post, String content) {
+        em.persistAndFlush(CommentEntity.builder().user(user).post(post).content(content).build());
+    }
+
+    void report(UserEntity reporter, PostEntity post, ReportStatus status) {
+        em.persistAndFlush(ReportEntity.builder().reporterId(reporter.getId()).targetType(ReportTargetType.POST)
+                .targetId(post.getId()).reason(ReportReason.SPAM).status(status).build());
+    }
+
+    /** {@code blocker} no longer wants to see {@code blocked}. */
+    void block(UserEntity blocker, UserEntity blocked) {
+        block(blocker, blocked, Instant.now());
+    }
+
+    void block(UserEntity blocker, UserEntity blocked, Instant createdAt) {
+        em.persistAndFlush(UserBlockEntity.builder().id(UUID.randomUUID()).blockerId(blocker.getId())
+                .blockedId(blocked.getId()).createdAt(createdAt).build());
+    }
+
+    void clear() {
+        em.flush();
+        em.clear();
+    }
+}

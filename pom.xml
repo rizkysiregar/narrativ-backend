@@ -31,8 +31,10 @@
         <java.version>25</java.version>
         <lombok.version>1.18.42</lombok.version>
         <!-- Minimum line coverage enforced by `mvn test`. Raise it as tests are added; never lower it.
+             Measured 91.0% with Docker and 90.2% without (the repository tests are skipped where Docker is not reachable,
+             as in the Maven container of the Jenkins Test stage), so the gate stays at 0.90 to hold in both.
              Override for a one-off run: ./mvnw test -Djacoco.line.minimum=0.80 -->
-        <jacoco.line.minimum>0.88</jacoco.line.minimum>
+        <jacoco.line.minimum>0.90</jacoco.line.minimum>
     </properties>
     <dependencies>
         <dependency>
@@ -57,6 +59,28 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- repository tests run the real SQL against PostgreSQL in a throw-away container; they are skipped
+             when Docker is not reachable (the Maven container of the Jenkins Test stage has no Docker socket) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- in-JVM Kafka broker for the consumer and dead-letter tests, no Docker needed -->
