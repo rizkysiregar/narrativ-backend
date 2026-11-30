@@ -374,17 +374,18 @@ Remaining, in this order (one PR each; lower the ratchet after each):
       moderation (takedown/restore/hard delete). Depends on D30 for the admin post list.
 - [x] **2c `engagement` API** (D29, D20): `EngagementQueries`, `EngagementRecorder`, `CommentCommands`; switch feed,
       notification, moderation. Depends on D30 for the admin comment list.
-- [ ] **2d D19 check**: `notification` uses only APIs of `user`, `social`, `post`, `engagement` (expected done by 2b/2c).
-- [ ] **2e** Repositories and implementations of every module are internal; no class outside a module uses them,
+- [x] **2d D19 check**: `notification` uses only APIs of `user`, `social`, `post`, `engagement` (expected done by 2b/2c).
+- [x] **2e** Repositories and implementations of every module are internal; no class outside a module uses them,
       except the ones Phase 3 removes (listed below).
-- [ ] **2f** Record the remaining violations; they must all belong to Phase 3.
+- [x] **2f** Record the remaining violations; they must all belong to Phase 3.
 
 Not in Phase 2 (Phase 3 removes them): `UserManagementService` → post/engagement/social/moderation/notification
 repositories (D4), `UserManagementService` → `AuthService` and `AuthService` → `AdminCreateUserRequest` (D16),
 engagement/social → `NotificationInboxService`/`ActivityEventPublisher` (events). At the end of Phase 2 that is about
 100 non-exposed violations plus the cycles (40 today).
 
-Exit: every remaining violation is one of the Phase 3 items above.
+Exit: every remaining violation is one of the Phase 3 items above. **Met 2026-11-30**: 139 violations left, 99 non-exposed
+(table in §7) and 40 cycles, all Phase 3; `notification` imports only published packages of other modules.
 
 ### Phase 3 – Break cycles with events
 
@@ -434,17 +435,17 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 |---|---|---|---|
 | 0 – Setup | done | Modulith 2.0.10, informational test, ADR 0002, D24 guard | (direct commits) |
 | 1 – Package-by-feature | done | 16 modules, no layer package left; ratchet at 1061 | #97–#116 |
-| 2 – Module APIs | **in progress** | named interfaces, D17/D18/D21/D22/D23, `user` and `social` APIs; violations 1061 → **252** | #117–#124 |
-| 3 – Events | not started | | |
+| 2 – Module APIs | done | named interfaces, D17/D18/D21/D22/D23, APIs of `user`, `social`, `parameter`, `post`, `engagement`; violations 1061 → **139** | #117–#128 |
+| 3 – Events | **next** | | |
 | 4 – Lock it in | not started | | |
 
-Build on `refactor/spring-modulith` (`8d798f8`): 1178 tests, 0 failed; line coverage 91.4% with Docker, 90.6% without
+Build on `refactor/modulith-engagement-api` (`41538aa`, to be merged): 1206 tests, 0 failed; line coverage without Docker 90.6%
 (gate 0.90). `master` has not moved since the branch was cut. Violations: 2534 (layers) → 1061 (end of Phase 1) →
-252 now (212 non-exposed, 40 cycles).
+139 now (99 non-exposed, 40 cycles).
 
 
-**Active phase:** 2 – Module APIs
-**Next task:** Phase 2 steps 2d–2f: verify `notification` uses only APIs (D19), that every repository is internal except what Phase 3 removes, and record the remaining violations; then Phase 3 starts with the D4 table.
+**Active phase:** 3 – Break cycles with events
+**Next task:** Phase 3 step 3b first (before any code): fill the D4 table with the owner: for each side effect of account deletion and ban, synchronous in the transaction or after commit; then 3a (event registry, `V24`).
 
 ### Phase 1 module checklist
 
@@ -507,6 +508,23 @@ types):
 
 Every pair matches §3.5; no unexpected edge appeared.
 
+### Phase 2 result: what the 139 violations are (input for Phase 3)
+
+99 non-exposed types and 40 cycles, nothing else. By module pair:
+
+| From → to | # | Main types | Removed by |
+|---|---|---|---|
+| engagement → notification, social → notification | 18, 15 | `ActivityEvent(+Builder)`, `ActivityEventPublisher`, `NotificationInboxService`, `NotificationType` | 3e: events |
+| user → post | 15 | `PostMediaRepository`, `PostCrudRepository`, `MediaCleanupService` | 3b/3c: `UserDeleted` handled by post |
+| user → engagement | 14 | `CommentRepository`, `LikeRepository`, `EngagementOutbox` | 3c: handled by engagement |
+| user → social | 10 | `FollowRepository`, `UserBlockRepository` | 3c: handled by social |
+| user → identity, identity → user | 9, 8 | `AuthService` (re-auth, token revocation, password hash, seeded user), `AdminCreateUserRequest` | 3d: D16 |
+| user → moderation | 6 | `ReportClosingService`, `ReportAction`, `ReportTargetType` | 3c: handled by moderation |
+| user → notification | 4 | `UserDeviceService` | 3c: handled by notification |
+
+All of them sit in two classes: `UserManagementService` (deletion and ban orchestration) and the direct notification
+calls of engagement and social. The 40 cycles are the same edges seen as slices.
+
 ### Log
 
 | Date | Change | Commit |
@@ -554,6 +572,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Phase 2, step 2a (D31): `parameter.ParameterQueries.valuesByKeyPrefix` (key → value, no entity) replaces `RankedFeedService`'s use of `ParameterRepository`/`ParameterEntity`; `AdminMetricsRepository.countComments()` and `countReportsByStatus(String)` (read-only native SQL on `comments` and `reports`) replace `CommentRepository`/`ReportRepository` in `AdminMetricsService`. New tests: `ParameterQueriesImplTest` (2), two Postgres tests in `AdminMetricsRepositoryTest`. `./mvnw clean test`: 1182 run, 0 failed. Violations 252 → 238. | `10233af` |
 | 2026-11-30 | Phase 2, step 2b (D28, D30): `post.PostQueries` (`findById`, `findInteractableById`, `existsInteractableById`, `findAuthorIdById`, `getReferenceById`, `findMediaOfPost`/`findMediaOfPosts`, `searchForAdmin(PostAdminCriteria, Pageable)`) and `post.PostCommands` (`setPinnedComment`, `takeDown`, `restore`, `hardDelete` → `HardDeletedPost`), implemented by `post.internal.PostQueriesImpl`/`PostCommandsImpl`. Switched: engagement (likes, comments, pin/unpin), notification (activity consumer, inbox), feed (media), moderation (reports, closing, admin posts). The `Specification` of the admin list and the takedown/restore rules, the hard-delete order and the post-commit file cleanup moved into `post` with their tests (`PostQueriesImplTest`, `PostCommandsImplTest`); moderation's tests now check criteria mapping and orchestration. A merged mock turned `verifyNoInteractions(mediaRepo)` into a broader check once; made precise again. `./mvnw clean test`: 1195 run, 0 failed; without Docker line coverage 90.57%. Violations 238 → 181; the only ones against `post` left are `UserManagementService` (D4). | `c14c7e2` |
 | 2026-11-30 | Phase 2, step 2c (D29, D20, D30): `engagement.EngagementQueries` (`findCommentById`, raw like/comment counts of a post, `likeCountsByPost`/`commentCountsByPost` as maps, `likedPostIds` as a set, `hasLiked`, `searchCommentsForAdmin(CommentAdminCriteria, Pageable)`), `engagement.EngagementRecorder` (outbox facts in the caller's transaction, `MANDATORY`), `engagement.CommentCommands` (`takeDown`, `restore`, `deleteAllOfPost` → `RemovedEngagement`); implementations in `engagement.internal`. Switched: feed (counts, liked), notification (`PostLikeConsumer`), moderation (reports, closing, admin comments/likes/hard delete). Comment state rules and the comment `Specification` moved into engagement with their tests (`CommentCommandsImplTest`, `EngagementQueriesImplTest`, `EngagementRecorderImplTest`). `./mvnw clean test`: 1206 run, 0 failed; without Docker line coverage 90.62%. Violations 181 → 139; engagement's repositories and outbox are now used from outside only by `UserManagementService` (D4). | `568d19a` |
+| 2026-11-30 | **Phase 2 closed** (steps 2d–2f verified): the only cross-module `internal` imports left are the Phase 3 ones (`user` → post/engagement/social/moderation/notification/identity, `identity` → `user` (`AdminCreateUserRequest`), engagement/social → notification); `notification` imports only published packages of other modules (D19). Violations 1061 → 139 in this phase. | `41538aa` |
 
 ---
 
