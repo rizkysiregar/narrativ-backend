@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;

@@ -3,7 +3,6 @@ package com.rizkysiregar.narrativ.post.internal;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
-import com.rizkysiregar.narrativ.post.internal.VideoThumbnailRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;

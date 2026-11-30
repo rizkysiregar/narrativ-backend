@@ -1,8 +1,5 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-import com.rizkysiregar.narrativ.identity.internal.RegisterOtpDTO;
-import com.rizkysiregar.narrativ.identity.internal.RegistrationTokenDTO;
-
 public interface IRegistrationOtpService {
     boolean isVerificationRequired();
 

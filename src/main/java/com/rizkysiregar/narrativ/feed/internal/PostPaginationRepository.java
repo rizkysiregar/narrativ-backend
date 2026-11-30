@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.feed.internal.PostSearchHit;
-import com.rizkysiregar.narrativ.feed.internal.RankingCandidate;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

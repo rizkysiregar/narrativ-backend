@@ -1,8 +1,6 @@
 package com.rizkysiregar.narrativ.storage.web;
 
-
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.storage.web.FileUrlResponse;
 import com.rizkysiregar.narrativ.storage.internal.FileAccessPolicy;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import io.swagger.v3.oas.annotations.Operation;

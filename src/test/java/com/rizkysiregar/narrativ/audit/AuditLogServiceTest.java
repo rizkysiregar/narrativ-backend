@@ -2,13 +2,9 @@ package com.rizkysiregar.narrativ.audit;
 
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.audit.AdminAuditLogDTO;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.audit.AdminAuditAction;
-import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.user.Role;
-import com.rizkysiregar.narrativ.audit.AuditLogSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;

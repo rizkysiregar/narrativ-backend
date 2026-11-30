@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

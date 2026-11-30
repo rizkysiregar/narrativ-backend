@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.EngagementEvent;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.ByteArraySerializer;

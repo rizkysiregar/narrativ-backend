@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

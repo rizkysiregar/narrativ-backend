@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.WebPushConfigResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

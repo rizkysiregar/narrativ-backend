@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.http.HttpMethod;

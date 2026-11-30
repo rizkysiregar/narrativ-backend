@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.social.internal.UserBlockEntity;
-import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

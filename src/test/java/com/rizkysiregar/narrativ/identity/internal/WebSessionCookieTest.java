@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
 import com.rizkysiregar.narrativ.user.Role;
-import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.common.util.ClientPlatform;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;

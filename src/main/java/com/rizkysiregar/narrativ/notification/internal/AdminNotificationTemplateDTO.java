@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.NotificationTemplateEntity;
-
 import java.time.Instant;
 
 public record AdminNotificationTemplateDTO(

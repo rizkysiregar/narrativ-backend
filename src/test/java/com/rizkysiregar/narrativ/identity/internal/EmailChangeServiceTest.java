@@ -2,13 +2,9 @@ package com.rizkysiregar.narrativ.identity.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
-import com.rizkysiregar.narrativ.identity.internal.ConfirmEmailChangeRequest;
-import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;

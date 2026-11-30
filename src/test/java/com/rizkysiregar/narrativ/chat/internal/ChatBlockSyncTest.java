@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxEntity;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

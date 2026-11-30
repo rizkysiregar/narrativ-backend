@@ -1,8 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceEntity;
-import com.rizkysiregar.narrativ.notification.internal.RegisterDeviceRequest;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

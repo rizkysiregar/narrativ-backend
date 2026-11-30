@@ -12,7 +12,6 @@ import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;

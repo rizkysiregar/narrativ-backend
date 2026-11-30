@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.EngagementEvent;
-import com.rizkysiregar.narrativ.engagement.internal.PostStatsProjector;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;

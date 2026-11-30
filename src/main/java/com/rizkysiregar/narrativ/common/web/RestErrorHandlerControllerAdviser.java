@@ -3,7 +3,6 @@ package com.rizkysiregar.narrativ.common.web;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.i18n.LocalizedMessages;
-import com.rizkysiregar.narrativ.common.web.BaseResponse;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.AllArgsConstructor;

@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

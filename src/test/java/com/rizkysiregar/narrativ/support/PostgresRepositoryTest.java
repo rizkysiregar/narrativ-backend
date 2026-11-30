@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.support;
 
-import com.rizkysiregar.narrativ.support.DockerTestsCondition;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;

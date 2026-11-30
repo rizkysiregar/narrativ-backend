@@ -1,10 +1,8 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.chat.internal.DirectMessageResponse;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import org.junit.jupiter.api.Test;

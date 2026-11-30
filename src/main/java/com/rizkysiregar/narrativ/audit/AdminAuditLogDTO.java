@@ -1,8 +1,6 @@
 package com.rizkysiregar.narrativ.audit;
 
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
-import com.rizkysiregar.narrativ.audit.AdminAuditAction;
-import com.rizkysiregar.narrativ.audit.AuditTargetType;
 
 import java.time.Instant;
 import java.util.Map;

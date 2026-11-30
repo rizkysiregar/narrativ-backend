@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
 import com.rizkysiregar.narrativ.common.security.AppCheckFilter;
-import com.rizkysiregar.narrativ.identity.internal.JwtFilter;
 import com.rizkysiregar.narrativ.common.security.RateLimitFilter;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;

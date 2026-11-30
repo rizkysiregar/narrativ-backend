@@ -1,11 +1,9 @@
 package com.rizkysiregar.narrativ.common.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.common.security.AppCheckProperties;
 import com.rizkysiregar.narrativ.common.security.AppCheckProperties.Mode;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.web.BaseResponse;
-import com.rizkysiregar.narrativ.common.security.AppCheckTokenVerifier;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

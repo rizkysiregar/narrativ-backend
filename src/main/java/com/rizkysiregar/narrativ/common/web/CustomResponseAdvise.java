@@ -1,9 +1,6 @@
 package com.rizkysiregar.narrativ.common.web;
 
 import com.rizkysiregar.narrativ.NarrativApplication;
-import com.rizkysiregar.narrativ.common.web.IgnoreResponseBinding;
-import com.rizkysiregar.narrativ.common.web.BaseController;
-import com.rizkysiregar.narrativ.common.web.BaseResponse;
 import com.rizkysiregar.narrativ.common.util.BeanMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.MethodParameter;

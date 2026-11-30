@@ -1,14 +1,11 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.identity.internal.ResetTokenDTO;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.email.IEmailService;
-import com.rizkysiregar.narrativ.identity.internal.OtpService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assertions;
@@ -21,12 +18,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import org.springframework.http.HttpStatus;
 
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.*;
-
 
 @ExtendWith(MockitoExtension.class)
 public class OtpServiceTest {

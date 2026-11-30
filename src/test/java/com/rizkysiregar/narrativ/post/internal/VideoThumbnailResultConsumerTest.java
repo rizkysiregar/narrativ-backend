@@ -1,11 +1,8 @@
 package com.rizkysiregar.narrativ.post.internal;
 
-import com.rizkysiregar.narrativ.post.internal.VideoThumbnailGeneratedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.post.MediaType;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

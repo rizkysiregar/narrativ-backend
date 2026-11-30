@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.PostLikeCountDTO;
 import com.rizkysiregar.narrativ.common.util.Operation;
 
 import java.util.UUID;

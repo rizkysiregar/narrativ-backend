@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.parameter.internal;
 
-import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
-
 import java.time.LocalDateTime;
 
 public record AdminParameterDTO(

@@ -1,9 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceEntity;
-import com.rizkysiregar.narrativ.notification.internal.BroadcastAudience;
-import com.rizkysiregar.narrativ.notification.internal.BroadcastStatus;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceRepository;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService.DeliveryResult;
 import lombok.RequiredArgsConstructor;

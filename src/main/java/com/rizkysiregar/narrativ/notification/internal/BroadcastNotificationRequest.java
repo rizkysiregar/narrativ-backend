@@ -3,7 +3,6 @@ package com.rizkysiregar.narrativ.notification.internal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import com.rizkysiregar.narrativ.notification.internal.BroadcastAudience;
 import lombok.Data;
 
 /**

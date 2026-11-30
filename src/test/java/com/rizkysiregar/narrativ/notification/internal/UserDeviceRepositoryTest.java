@@ -2,8 +2,6 @@ package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceEntity;
-import com.rizkysiregar.narrativ.notification.internal.BroadcastAudience;
 import org.springframework.data.domain.PageRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,8 +1,5 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.EngagementEvent;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxEntity;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;

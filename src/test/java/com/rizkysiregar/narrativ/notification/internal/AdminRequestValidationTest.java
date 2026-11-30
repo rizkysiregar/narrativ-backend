@@ -2,8 +2,6 @@ package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.parameter.internal.UpdateParameterRequest;
 import com.rizkysiregar.narrativ.parameter.internal.CreateParameterRequest;
-import com.rizkysiregar.narrativ.notification.internal.TemplateCategory;
-import com.rizkysiregar.narrativ.notification.internal.TemplateMode;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;

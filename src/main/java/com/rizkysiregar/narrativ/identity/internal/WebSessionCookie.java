@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.common.util.ClientPlatform;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;

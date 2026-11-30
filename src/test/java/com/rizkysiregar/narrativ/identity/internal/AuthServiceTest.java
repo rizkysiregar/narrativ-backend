@@ -1,15 +1,12 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
-import com.rizkysiregar.narrativ.identity.internal.GoogleUserInfo;
 import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
-import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
@@ -18,8 +15,6 @@ import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
-import com.rizkysiregar.narrativ.identity.internal.GoogleTokenVerifierService;
-import com.rizkysiregar.narrativ.identity.internal.LoginAttemptGuard;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.user.UsernameGenerator;
@@ -53,7 +48,6 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Root;
-import com.rizkysiregar.narrativ.identity.internal.IRegistrationOtpService;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 

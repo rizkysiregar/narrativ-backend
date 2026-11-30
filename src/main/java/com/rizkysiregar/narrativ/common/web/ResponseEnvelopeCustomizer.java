@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.common.web;
 
-import com.rizkysiregar.narrativ.common.web.CustomResponseAdvise;
-import com.rizkysiregar.narrativ.common.web.IgnoreResponseBinding;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;

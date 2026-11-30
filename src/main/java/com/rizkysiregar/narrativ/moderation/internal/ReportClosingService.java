@@ -2,10 +2,7 @@ package com.rizkysiregar.narrativ.moderation.internal;
 
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
-import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.moderation.internal.ReportRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;

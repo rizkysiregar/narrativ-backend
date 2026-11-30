@@ -54,3 +54,6 @@ ac600e31488107e73b1e65a0e3c2d5eb65f7fe2f
 
 # Phase 1 close: OpenApiResponseEnvelopeTest moved to common.web
 bb5f88429cf7773dd08d228aabb1dd70cc5ece62
+
+# Phase 1 cleanup: imports of the own package removed
+

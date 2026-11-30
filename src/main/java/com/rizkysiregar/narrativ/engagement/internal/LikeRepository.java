@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.post.PostAuthorRef;
 import com.rizkysiregar.narrativ.post.PostCountDTO;
-import com.rizkysiregar.narrativ.engagement.internal.LikeEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
