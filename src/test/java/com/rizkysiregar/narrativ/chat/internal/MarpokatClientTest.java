@@ -1,8 +1,8 @@
-package com.rizkysiregar.narrativ.service.chat;
+package com.rizkysiregar.narrativ.chat.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.config.MarpokatProperties;
+import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import com.sun.net.httpserver.HttpServer;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

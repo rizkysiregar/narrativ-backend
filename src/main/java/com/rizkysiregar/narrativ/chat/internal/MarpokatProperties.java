@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.config;
+package com.rizkysiregar.narrativ.chat.internal;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;

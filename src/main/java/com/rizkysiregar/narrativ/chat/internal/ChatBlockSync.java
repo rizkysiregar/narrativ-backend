@@ -1,6 +1,6 @@
-package com.rizkysiregar.narrativ.service.chat;
+package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.config.MarpokatProperties;
+import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

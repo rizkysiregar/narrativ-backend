@@ -1,10 +1,10 @@
-package com.rizkysiregar.narrativ.service.chat;
+package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.config.MarpokatProperties;
+import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.response.ChatTokenResponse;
+import com.rizkysiregar.narrativ.chat.internal.ChatTokenResponse;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.ProfileImageUrlResolver;
 import lombok.RequiredArgsConstructor;

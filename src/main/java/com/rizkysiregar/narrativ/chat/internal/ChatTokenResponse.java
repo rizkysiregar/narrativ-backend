@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.response;
+package com.rizkysiregar.narrativ.chat.internal;
 
 import java.time.Instant;
 

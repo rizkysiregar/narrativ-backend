@@ -1,11 +1,11 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.chat.web;
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.response.ChatTokenResponse;
-import com.rizkysiregar.narrativ.model.response.DirectMessageResponse;
+import com.rizkysiregar.narrativ.chat.internal.ChatTokenResponse;
+import com.rizkysiregar.narrativ.chat.internal.DirectMessageResponse;
 import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
-import com.rizkysiregar.narrativ.service.chat.ChatDirectMessageService;
-import com.rizkysiregar.narrativ.service.chat.ChatTokenService;
+import com.rizkysiregar.narrativ.chat.internal.ChatDirectMessageService;
+import com.rizkysiregar.narrativ.chat.internal.ChatTokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
