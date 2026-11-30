@@ -4,24 +4,39 @@ import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
+import java.io.File;
+
 /**
- * The switch of the tests that start a database container: they run, unless {@code -Dnarrativ.docker-tests=false} is
- * passed to Maven. (Without Docker they are skipped anyway, by Testcontainers' own check.)
- * <p>
- * The switch is there for a build where such a container cannot be reached, so that the tests can be turned off with
- * one option in the Maven command instead of a code change. Inside the Maven container of the Jenkins Test stage the
- * database container runs next to it on the host, and {@code localhost} there is not the host; the Jenkinsfile passes
- * {@code TESTCONTAINERS_HOST_OVERRIDE} and {@code --add-host} so that it can be reached.
+ * Decides whether the tests that start a database container run.
+ * <ul>
+ *   <li>On a developer machine they run (without Docker Testcontainers' own check skips them).</li>
+ *   <li>Inside a container, such as the Maven container of the Jenkins Test stage, they are skipped. There a Docker
+ *       socket is reachable ({@code --volumes-from} hands over every mount of the Jenkins container), so
+ *       Testcontainers' own check passes, but the build failed with 132 errors there, and the database container is
+ *       started next to the Maven container, where {@code localhost} is not the host.</li>
+ *   <li>{@code -Dnarrativ.docker-tests=true} runs them anyway, {@code =false} skips them anywhere.</li>
+ * </ul>
+ * The first use of the container prints a {@code DB-TEST-DIAG} line (see PostgresRepositoryTest) to help with finding
+ * out why it fails when the tests are switched on in a build.
  */
 public class DockerTestsCondition implements ExecutionCondition {
 
     static final String PROPERTY = "narrativ.docker-tests";
+    // present in every Docker container, absent on a developer machine
+    private static final String CONTAINER_MARKER = "/.dockerenv";
 
     @Override
     public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext context) {
-        if ("false".equalsIgnoreCase(System.getProperty(PROPERTY))) {
+        String switchValue = System.getProperty(PROPERTY);
+        if ("true".equalsIgnoreCase(switchValue)) {
+            return ConditionEvaluationResult.enabled("forced by -D" + PROPERTY + "=true");
+        }
+        if ("false".equalsIgnoreCase(switchValue)) {
             return ConditionEvaluationResult.disabled("switched off by -D" + PROPERTY + "=false");
         }
-        return ConditionEvaluationResult.enabled("run unless -D" + PROPERTY + "=false");
+        if (new File(CONTAINER_MARKER).exists()) {
+            return ConditionEvaluationResult.disabled("running inside a container; pass -D" + PROPERTY + "=true to run it anyway");
+        }
+        return ConditionEvaluationResult.enabled("not running inside a container");
     }
 }
