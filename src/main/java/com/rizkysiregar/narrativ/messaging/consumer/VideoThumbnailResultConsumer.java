@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
-import com.rizkysiregar.narrativ.service.FileStorageService;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;

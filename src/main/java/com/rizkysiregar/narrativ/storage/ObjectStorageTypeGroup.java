@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.constant;
+package com.rizkysiregar.narrativ.storage;
 
 /**
  * Author: Habib Rizky Almajid Siregar

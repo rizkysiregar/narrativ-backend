@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.response;
+package com.rizkysiregar.narrativ.storage.web;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

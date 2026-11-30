@@ -1,15 +1,15 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.storage.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.dto.ImageObject;
-import com.rizkysiregar.narrativ.model.dto.ObjectStat;
-import com.rizkysiregar.narrativ.service.impl.FileStorageServiceImpl;
+import com.rizkysiregar.narrativ.storage.ImageObject;
+import com.rizkysiregar.narrativ.storage.ObjectStat;
+import com.rizkysiregar.narrativ.storage.internal.FileStorageServiceImpl;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import io.minio.credentials.Credentials;
 import io.minio.messages.ErrorResponse;
-import com.rizkysiregar.narrativ.model.dto.PresignedUploadForm;
+import com.rizkysiregar.narrativ.storage.PresignedUploadForm;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -243,7 +243,7 @@ public class FileStorageServiceTest {
                 result("u1/b.png", false, null));
         when(minioClient.listObjects(any(ListObjectsArgs.class))).thenReturn(results);
 
-        java.util.List<com.rizkysiregar.narrativ.model.dto.StoredObject> listed =
+        java.util.List<com.rizkysiregar.narrativ.storage.StoredObject> listed =
                 fileStorageService.listObjects("u1/").toList();
 
         assertEquals(1, listed.size());

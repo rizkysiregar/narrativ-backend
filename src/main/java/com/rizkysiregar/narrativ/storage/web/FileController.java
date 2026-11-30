@@ -1,10 +1,10 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.storage.web;
 
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.response.FileUrlResponse;
-import com.rizkysiregar.narrativ.service.FileAccessPolicy;
-import com.rizkysiregar.narrativ.service.FileStorageService;
+import com.rizkysiregar.narrativ.storage.web.FileUrlResponse;
+import com.rizkysiregar.narrativ.storage.internal.FileAccessPolicy;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;

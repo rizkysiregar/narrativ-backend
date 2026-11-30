@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.dto;
+package com.rizkysiregar.narrativ.storage;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

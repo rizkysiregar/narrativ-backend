@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.UserNotificationEntity;
 import com.rizkysiregar.narrativ.model.enums.MediaType;

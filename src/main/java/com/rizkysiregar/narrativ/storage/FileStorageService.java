@@ -1,9 +1,9 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.storage;
 
-import com.rizkysiregar.narrativ.model.dto.ImageObject;
-import com.rizkysiregar.narrativ.model.dto.ObjectStat;
-import com.rizkysiregar.narrativ.model.dto.PresignedUploadForm;
-import com.rizkysiregar.narrativ.model.dto.StoredObject;
+import com.rizkysiregar.narrativ.storage.ImageObject;
+import com.rizkysiregar.narrativ.storage.ObjectStat;
+import com.rizkysiregar.narrativ.storage.PresignedUploadForm;
+import com.rizkysiregar.narrativ.storage.StoredObject;
 
 import java.io.InputStream;
 import java.util.stream.Stream;

@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.storage.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.constant.ObjectStorageTypeGroup;
+import com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import org.springframework.http.HttpStatus;

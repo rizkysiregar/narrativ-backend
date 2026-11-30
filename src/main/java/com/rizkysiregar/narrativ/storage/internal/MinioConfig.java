@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.config;
+package com.rizkysiregar.narrativ.storage.internal;
 
 import io.minio.MinioClient;
 import org.springframework.beans.factory.annotation.Value;

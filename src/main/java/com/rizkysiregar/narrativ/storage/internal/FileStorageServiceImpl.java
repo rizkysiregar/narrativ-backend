@@ -1,12 +1,12 @@
-package com.rizkysiregar.narrativ.service.impl;
+package com.rizkysiregar.narrativ.storage.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.dto.ImageObject;
-import com.rizkysiregar.narrativ.model.dto.ObjectStat;
-import com.rizkysiregar.narrativ.model.dto.PresignedUploadForm;
-import com.rizkysiregar.narrativ.model.dto.StoredObject;
-import com.rizkysiregar.narrativ.service.FileStorageService;
+import com.rizkysiregar.narrativ.storage.ImageObject;
+import com.rizkysiregar.narrativ.storage.ObjectStat;
+import com.rizkysiregar.narrativ.storage.PresignedUploadForm;
+import com.rizkysiregar.narrativ.storage.StoredObject;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import io.minio.http.Method;

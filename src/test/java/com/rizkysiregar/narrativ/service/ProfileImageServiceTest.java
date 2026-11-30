@@ -1,9 +1,10 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.dto.ObjectStat;
-import com.rizkysiregar.narrativ.model.dto.PresignedUploadForm;
+import com.rizkysiregar.narrativ.storage.ObjectStat;
+import com.rizkysiregar.narrativ.storage.PresignedUploadForm;
 import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.request.CreateProfileImageUploadUrlRequest;
