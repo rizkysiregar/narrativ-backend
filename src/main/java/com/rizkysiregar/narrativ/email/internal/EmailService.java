@@ -1,6 +1,7 @@
-package com.rizkysiregar.narrativ.service.email;
+package com.rizkysiregar.narrativ.email.internal;
 
 
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import jakarta.mail.internet.MimeMessage;

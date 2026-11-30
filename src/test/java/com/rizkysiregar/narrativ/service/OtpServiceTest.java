@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.model.dto.ResetTokenDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.service.email.IEmailService;
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.service.otp.OtpService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

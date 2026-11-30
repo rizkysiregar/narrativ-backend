@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.RegisterOtpDTO;
 import com.rizkysiregar.narrativ.model.dto.RegistrationTokenDTO;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.service.email.IEmailService;
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.extern.slf4j.Slf4j;

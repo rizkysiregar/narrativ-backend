@@ -10,7 +10,7 @@ import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.UserDeviceService;
-import com.rizkysiregar.narrativ.service.email.IEmailService;
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.service.firebase.FirebaseNotificationService;
 import com.rizkysiregar.narrativ.service.firebase.PushTextResolver;
 import org.junit.jupiter.api.BeforeEach;

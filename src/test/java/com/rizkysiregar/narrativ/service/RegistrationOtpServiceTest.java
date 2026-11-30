@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.model.dto.RegisterOtpDTO;
 import com.rizkysiregar.narrativ.model.dto.RegistrationTokenDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.service.email.IEmailService;
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.service.otp.RegistrationOtpService;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;

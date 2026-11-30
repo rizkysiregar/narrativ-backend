@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.service.email;
+package com.rizkysiregar.narrativ.email.internal;
 
 import org.junit.jupiter.api.Test;
 import org.thymeleaf.spring6.SpringTemplateEngine;
