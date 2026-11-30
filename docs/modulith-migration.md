@@ -447,7 +447,7 @@ Exit: every remaining violation is one of the Phase 3 items above. **Met 2026-11
 
 ### Phase 3 – Break cycles with events
 
-- [ ] **3a** Add `spring-modulith-starter-jpa`; Flyway `V24__event_publication.sql` (schema from the Modulith
+- [x] **3a** Add `spring-modulith-starter-jpa`; Flyway `V24__event_publication.sql` (schema from the Modulith
       reference docs for 2.0.10); disable Modulith schema initialization (D5).
 - [x] **3b** Fill the D4 table (§4.1, decided 2026-11-30): for each side effect of account deletion and ban (posts, comments, likes + `UNLIKED`
       outbox rows, follows, blocks, report closing, devices, media files, chat, token revocation) decide
@@ -503,7 +503,7 @@ Build on `refactor/modulith-engagement-api` (`41538aa`, to be merged): 1206 test
 
 
 **Active phase:** 3 – Break cycles with events
-**Next task:** Phase 3 step 3a: `spring-modulith-starter-jpa`, `V24__event_publication.sql` from the 2.0.10 schema, Modulith schema initialization off, registry config; then 3c (`UserDeleted`/`UserBanned`/`UserUnbanned`), 3d (`CredentialsPort`), 3e (fan-out events).
+**Next task:** Phase 3 step 3c: `user.events` (`UserDeleted`, `UserBanned`, `UserUnbanned`) and the sync listeners per the §4.1 table; step 3d `CredentialsPort` right after (they touch the same method).
 
 ### Phase 1 module checklist
 
@@ -632,6 +632,7 @@ calls of engagement and social. The 40 cycles are the same edges seen as slices.
 | 2026-11-30 | Phase 2, step 2c (D29, D20, D30): `engagement.EngagementQueries` (`findCommentById`, raw like/comment counts of a post, `likeCountsByPost`/`commentCountsByPost` as maps, `likedPostIds` as a set, `hasLiked`, `searchCommentsForAdmin(CommentAdminCriteria, Pageable)`), `engagement.EngagementRecorder` (outbox facts in the caller's transaction, `MANDATORY`), `engagement.CommentCommands` (`takeDown`, `restore`, `deleteAllOfPost` → `RemovedEngagement`); implementations in `engagement.internal`. Switched: feed (counts, liked), notification (`PostLikeConsumer`), moderation (reports, closing, admin comments/likes/hard delete). Comment state rules and the comment `Specification` moved into engagement with their tests (`CommentCommandsImplTest`, `EngagementQueriesImplTest`, `EngagementRecorderImplTest`). `./mvnw clean test`: 1206 run, 0 failed; without Docker line coverage 90.62%. Violations 181 → 139; engagement's repositories and outbox are now used from outside only by `UserManagementService` (D4). | `568d19a` |
 | 2026-11-30 | **Phase 2 closed** (steps 2d–2f verified): the only cross-module `internal` imports left are the Phase 3 ones (`user` → post/engagement/social/moderation/notification/identity, `identity` → `user` (`AdminCreateUserRequest`), engagement/social → notification); `notification` imports only published packages of other modules (D19). Violations 1061 → 139 in this phase. | `41538aa` |
 | 2026-11-30 | Phase 3 decisions with the owner: §4.1 table approved as proposed (D4), registry for the notification fan-out (question A → D5 confirmed, D33), `CredentialsPort` shape (D32). | #128 |
+| 2026-11-30 | Phase 3, step 3a (D5, D33): `spring-modulith-starter-jpa` (events API/core/JPA/Jackson), `V24__event_publication.sql` (9 columns of the 2.0.x JPA mapping + two indexes), `spring.modulith.events.completion-mode: delete` and `republish-outstanding-events-on-restart: true`. `EventPublicationSchemaTest` (Postgres, Hibernate `validate` over the app's entities plus the registry's) passes and fails when a column is removed. The six slim `@SpringBootTest` contexts exclude the registry's three auto-configurations through `support.ModulithEventRegistry.EXCLUDES` (new ones need the same). `./mvnw clean test`: 1207 run, 0 failed. Violations unchanged at 139. | `3882130` |
 
 ---
 
