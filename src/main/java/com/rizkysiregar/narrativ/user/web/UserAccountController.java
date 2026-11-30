@@ -1,24 +1,16 @@
 package com.rizkysiregar.narrativ.user.web;
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
-import com.rizkysiregar.narrativ.identity.internal.ChangeEmailOtpRequest;
-import com.rizkysiregar.narrativ.identity.internal.ConfirmEmailChangeRequest;
 import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
 import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
 import com.rizkysiregar.narrativ.user.internal.CreateProfileImageUploadUrlRequest;
 import com.rizkysiregar.narrativ.user.internal.SetProfileImageRequest;
-import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageUploadUrlResponse;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.user.UserManagementService;
-import com.rizkysiregar.narrativ.identity.internal.WebSessionCookie;
-import com.rizkysiregar.narrativ.identity.internal.EmailChangeService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -31,8 +23,6 @@ public class UserAccountController {
 
     private final UserManagementService userManagementService;
     private final ProfileImageService profileImageService;
-    private final EmailChangeService emailChangeService;
-    private final WebSessionCookie webSessionCookie;
 
     @Operation(summary = "Get current logged-in user profile")
     @GetMapping
@@ -85,27 +75,5 @@ public class UserAccountController {
             @Valid @RequestBody DeleteAccountRequest request
     ) {
         return userManagementService.deleteMyAccount(currentUser.getUserId(), request);
-    }
-
-    @Operation(summary = "Send an OTP to the new email of the account",
-            description = "Step 1 of an email change. 400 when it is the current email or another account has it, 429 within a minute of the previous OTP")
-    @PostMapping("/email/otp")
-    public SentOtpDTO sendEmailChangeOtp(
-            @AuthenticationPrincipal UserPrincipal currentUser,
-            @Valid @RequestBody ChangeEmailOtpRequest request
-    ) {
-        return emailChangeService.sendOtp(currentUser.getUserId(), request.email());
-    }
-
-    @Operation(summary = "Change the email of the account",
-            description = "Step 2: the OTP sent to the new email plus the current password, or a fresh Google id token for an account that signs in with Google. Every other session is ended; the answer is a new token pair for this device (a web client gets the refresh token as an HttpOnly cookie)")
-    @PostMapping("/email")
-    public LoginResponse confirmEmailChange(
-            @AuthenticationPrincipal UserPrincipal currentUser,
-            @Valid @RequestBody ConfirmEmailChangeRequest request,
-            HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse
-    ) {
-        return webSessionCookie.deliver(emailChangeService.confirm(currentUser.getUserId(), request), httpRequest, httpResponse);
     }
 }

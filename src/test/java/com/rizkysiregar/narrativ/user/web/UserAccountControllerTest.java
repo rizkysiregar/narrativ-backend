@@ -1,18 +1,13 @@
 package com.rizkysiregar.narrativ.user.web;
 
-import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
-import com.rizkysiregar.narrativ.identity.internal.ConfirmEmailChangeRequest;
 import com.rizkysiregar.narrativ.user.internal.CreateProfileImageUploadUrlRequest;
 import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
 import com.rizkysiregar.narrativ.user.internal.SetProfileImageRequest;
 import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
-import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageUploadUrlResponse;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.user.UserManagementService;
-import com.rizkysiregar.narrativ.identity.internal.WebSessionCookie;
-import com.rizkysiregar.narrativ.identity.internal.EmailChangeService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.AfterEach;
@@ -48,10 +43,6 @@ class UserAccountControllerTest {
     private UserManagementService userManagementService;
     @Mock
     private ProfileImageService profileImageService;
-    @Mock
-    private EmailChangeService emailChangeService;
-    @Mock
-    private WebSessionCookie webSessionCookie;
 
     private MockMvc mockMvc;
     private UUID me;
@@ -59,7 +50,7 @@ class UserAccountControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = ControllerTestSupport.standalone(new UserAccountController(
-                userManagementService, profileImageService, emailChangeService, webSessionCookie));
+                userManagementService, profileImageService));
         me = ControllerTestSupport.authenticateAsUser();
     }
 
@@ -170,44 +161,5 @@ class UserAccountControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(userManagementService);
-    }
-
-    @Test
-    void changingTheEmailStartsWithAnOtpToTheNewAddress() throws Exception {
-        when(emailChangeService.sendOtp(me, "new@mail.com"))
-                .thenReturn(SentOtpDTO.builder().otpSendToEmailAddress("n**@mail.com").expirationTimeInMinute("5").build());
-
-        mockMvc.perform(post("/users/me/email/otp").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"new@mail.com\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.otpSendToEmailAddress").value("n**@mail.com"));
-        mockMvc.perform(post("/users/me/email/otp").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"nope\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void confirmingTheEmailChangeAnswersThroughTheWebSessionCookieLogic() throws Exception {
-        LoginResponse session = LoginResponse.builder().token("jwt").refreshToken("refresh").username("me").build();
-        when(emailChangeService.confirm(eq(me), any(ConfirmEmailChangeRequest.class))).thenReturn(session);
-        when(webSessionCookie.deliver(eq(session), any(), any())).thenReturn(session);
-
-        mockMvc.perform(post("/users/me/email").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"new@mail.com\",\"otp\":\"123456\",\"password\":\"secret\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.token").value("jwt"));
-
-        ArgumentCaptor<ConfirmEmailChangeRequest> request = ArgumentCaptor.forClass(ConfirmEmailChangeRequest.class);
-        verify(emailChangeService).confirm(eq(me), request.capture());
-        assertEquals("new@mail.com", request.getValue().email());
-        assertEquals("123456", request.getValue().otp());
-    }
-
-    @Test
-    void anEmailChangeNeedsASixDigitCode() throws Exception {
-        mockMvc.perform(post("/users/me/email").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"new@mail.com\",\"otp\":\"123\"}"))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(emailChangeService);
     }
 }
