@@ -1,4 +1,0 @@
-# Phase 1, module legal. Nothing outside the module uses it, so it has no API types.
-com.rizkysiregar.narrativ.controller.LegalController -> com.rizkysiregar.narrativ.legal.web.LegalController
-com.rizkysiregar.narrativ.service.LegalPageService -> com.rizkysiregar.narrativ.legal.internal.LegalPageService
-com.rizkysiregar.narrativ.service.LegalPageServiceTest -> com.rizkysiregar.narrativ.legal.internal.LegalPageServiceTest

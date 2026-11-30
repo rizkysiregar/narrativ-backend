@@ -1,5 +1,0 @@
-# Phase 1, module email (leaf). API: IEmailService. EmailConsumer moves with notification (D22).
-com.rizkysiregar.narrativ.service.email.IEmailService -> com.rizkysiregar.narrativ.email.IEmailService
-com.rizkysiregar.narrativ.service.email.EmailService -> com.rizkysiregar.narrativ.email.internal.EmailService
-com.rizkysiregar.narrativ.service.email.EmailServiceTest -> com.rizkysiregar.narrativ.email.internal.EmailServiceTest
-com.rizkysiregar.narrativ.service.email.EmailChangedTemplateTest -> com.rizkysiregar.narrativ.email.internal.EmailChangedTemplateTest
