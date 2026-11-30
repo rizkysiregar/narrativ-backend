@@ -138,6 +138,16 @@ pipeline {
 
     post {
         always {
+            // The test results are published whether the build passed or not, so a failed test shows up on the build
+            // page (and the number of tests is graphed over the builds). This only reads files the Test stage wrote and
+            // is wrapped: a missing plugin or report must never change the result of the build, nor skip the cleanup below.
+            script {
+                try {
+                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                } catch (err) {
+                    echo "Test results not published: ${err.message}"
+                }
+            }
             // Keep only this build's image on the agent. The agent builds with the legacy builder, where an image's
             // layers are the cache that keeps the next build fast, so the latest one stays and every older tag of the
             // same image goes. Skipped when this build made no image, so a failed build never deletes the cache.
@@ -149,6 +159,19 @@ pipeline {
                 fi
                 docker builder prune --force --filter until=72h || true
             '''
+        }
+        unsuccessful {
+            // The JaCoCo report of a failed build, so the reason can be read from the build page: which lines the tests
+            // do not reach when the coverage gate fails (target/site/jacoco/index.html). Only failed builds keep it, the
+            // report is a few MB. The Test stage writes the report before the gate runs, so it exists in that case too.
+            // Wrapped like the test results above.
+            script {
+                try {
+                    archiveArtifacts artifacts: 'target/site/jacoco/**', allowEmptyArchive: true
+                } catch (err) {
+                    echo "JaCoCo report not archived: ${err.message}"
+                }
+            }
         }
     }
 }
