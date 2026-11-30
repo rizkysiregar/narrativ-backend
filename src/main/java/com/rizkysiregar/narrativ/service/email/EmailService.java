@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.service.email;
 
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -14,7 +14,7 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.util.Map;
-import com.rizkysiregar.narrativ.util.EmailMasking;
+import com.rizkysiregar.narrativ.common.util.EmailMasking;
 
 @Service
 @Slf4j

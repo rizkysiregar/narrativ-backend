@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.service.auth;
 
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.response.LoginResponse;
-import com.rizkysiregar.narrativ.util.ClientPlatform;
+import com.rizkysiregar.narrativ.common.util.ClientPlatform;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

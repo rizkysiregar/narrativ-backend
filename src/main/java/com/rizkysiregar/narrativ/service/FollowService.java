@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.service;
 
 import com.rizkysiregar.narrativ.model.response.FollowStatusResponse;
 import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import java.util.UUID;
 
 public interface FollowService {

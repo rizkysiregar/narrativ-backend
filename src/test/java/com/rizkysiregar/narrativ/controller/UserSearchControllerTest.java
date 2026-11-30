@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.dto.PublicUserDTO;
 import com.rizkysiregar.narrativ.model.request.UserSearchRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AuthService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.messaging.consumer;
 
-import com.rizkysiregar.narrativ.config.RabbitMQConfig;
-import com.rizkysiregar.narrativ.constant.Constants;
+import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
+import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;
-import com.rizkysiregar.narrativ.messaging.idempotency.EventDeduplicator;
+import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.repository.FollowRepository;
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;
 import com.rizkysiregar.narrativ.service.firebase.FirebaseNotificationService;

@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.support;
 
-import com.rizkysiregar.narrativ.adviser.CustomResponseAdvise;
-import com.rizkysiregar.narrativ.adviser.RestErrorHandlerControllerAdviser;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.web.CustomResponseAdvise;
+import com.rizkysiregar.narrativ.common.web.RestErrorHandlerControllerAdviser;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;

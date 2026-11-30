@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.service.FileAccessPolicy;
 import com.rizkysiregar.narrativ.service.FileStorageService;
 import com.rizkysiregar.narrativ.model.enums.Role;

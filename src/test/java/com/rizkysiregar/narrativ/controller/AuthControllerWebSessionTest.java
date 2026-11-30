@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.request.RefreshTokenRequest;
 import com.rizkysiregar.narrativ.model.response.LoginResponse;
@@ -8,8 +8,8 @@ import com.rizkysiregar.narrativ.service.AuthService;
 import com.rizkysiregar.narrativ.service.auth.WebSessionCookie;
 import com.rizkysiregar.narrativ.service.otp.IOtpService;
 import com.rizkysiregar.narrativ.service.otp.IRegistrationOtpService;
-import com.rizkysiregar.narrativ.util.ClientPlatform;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.ClientPlatform;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

@@ -6,8 +6,8 @@ import com.rizkysiregar.narrativ.model.response.CreatePostUploadUrlResponse;
 import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
 import com.rizkysiregar.narrativ.model.request.AddPostRequest;
 import com.rizkysiregar.narrativ.model.request.CreatePostUploadUrlRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.util.Operation;
 
 import java.util.UUID;
 

@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.model.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.rizkysiregar.narrativ.model.request.constraint.MaxUtf8Bytes;
+import com.rizkysiregar.narrativ.common.validation.MaxUtf8Bytes;
 import com.rizkysiregar.narrativ.model.request.constraint.UsernameRules;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.dto.PublicUserDTO;
 import com.rizkysiregar.narrativ.model.request.UserSearchRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AuthService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import org.springdoc.core.annotations.ParameterObject;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;

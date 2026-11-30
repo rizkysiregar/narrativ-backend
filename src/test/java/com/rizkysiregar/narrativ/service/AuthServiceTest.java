@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.service;
 
 
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import com.rizkysiregar.narrativ.model.dto.GoogleUserInfo;
 import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
@@ -12,14 +12,14 @@ import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.model.request.*;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.auth.GoogleTokenVerifierService;
 import com.rizkysiregar.narrativ.service.auth.LoginAttemptGuard;
-import com.rizkysiregar.narrativ.util.Operation;
-import com.rizkysiregar.narrativ.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.util.Operation;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.util.UsernameGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminUserDetailDTO;
 import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
@@ -16,8 +16,8 @@ import com.rizkysiregar.narrativ.model.request.AdminUserSearchRequest;
 import com.rizkysiregar.narrativ.model.request.BanUserRequest;
 import com.rizkysiregar.narrativ.model.request.UnbanUserRequest;
 import com.rizkysiregar.narrativ.model.request.UpdateMyUserRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
-import com.rizkysiregar.narrativ.util.AdminDates;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.util.AdminDates;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.FollowRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;

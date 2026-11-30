@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.repository;
 
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
-import com.rizkysiregar.narrativ.util.SearchTerm;
+import com.rizkysiregar.narrativ.common.util.SearchTerm;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

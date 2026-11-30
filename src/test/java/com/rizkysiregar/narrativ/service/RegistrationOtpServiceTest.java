@@ -1,14 +1,14 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.RegisterOtpDTO;
 import com.rizkysiregar.narrativ.model.dto.RegistrationTokenDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.email.IEmailService;
 import com.rizkysiregar.narrativ.service.otp.RegistrationOtpService;
-import com.rizkysiregar.narrativ.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

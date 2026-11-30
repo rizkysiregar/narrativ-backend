@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminNotificationTemplateDTO;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
@@ -10,10 +10,10 @@ import com.rizkysiregar.narrativ.model.enums.TemplateCategory;
 import com.rizkysiregar.narrativ.model.enums.TemplateMode;
 import com.rizkysiregar.narrativ.model.request.CreateNotificationTemplateRequest;
 import com.rizkysiregar.narrativ.model.request.UpdateNotificationTemplateRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.NotificationTemplateRepository;
 import com.rizkysiregar.narrativ.support.SpecificationProbe;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;

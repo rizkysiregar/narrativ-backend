@@ -2,11 +2,11 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.config.WebPushProperties;
 import com.rizkysiregar.narrativ.model.response.WebPushConfigResponse;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.request.DeactivateDeviceRequest;
 import com.rizkysiregar.narrativ.model.request.RegisterDeviceRequest;
 import com.rizkysiregar.narrativ.service.UserDeviceService;
-import com.rizkysiregar.narrativ.util.Operation;
+import com.rizkysiregar.narrativ.common.util.Operation;
 import io.swagger.annotations.ApiOperation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

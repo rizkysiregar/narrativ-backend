@@ -1,11 +1,11 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.dto.AdminReportDTO;
 import com.rizkysiregar.narrativ.model.request.AdminReportSearchRequest;
 import com.rizkysiregar.narrativ.model.request.DismissReportRequest;
 import com.rizkysiregar.narrativ.model.request.ResolveReportRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.ReportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

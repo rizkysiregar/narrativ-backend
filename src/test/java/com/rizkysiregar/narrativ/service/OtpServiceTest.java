@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.service;
 
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.util.RedisUtil;
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.util.RedisUtil;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.model.dto.ResetTokenDTO;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.repository.UserRepository;
@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
 import org.springframework.http.HttpStatus;
 

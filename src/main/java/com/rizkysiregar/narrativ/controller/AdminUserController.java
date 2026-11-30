@@ -1,13 +1,13 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.dto.AdminUserDetailDTO;
 import com.rizkysiregar.narrativ.model.request.AdminCreateUserRequest;
 import com.rizkysiregar.narrativ.model.request.AdminUpdateUserRequest;
 import com.rizkysiregar.narrativ.model.request.AdminUserSearchRequest;
 import com.rizkysiregar.narrativ.model.request.BanUserRequest;
 import com.rizkysiregar.narrativ.model.request.UnbanUserRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.UserManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -103,7 +103,7 @@ public class AdminUserController {
     @Operation(summary = "Admin force logout user",
             description = "Revokes the refresh tokens of the user. An access token that was already issued stays valid until it expires (15 minutes).")
     @PostMapping("{userId}/force-logout")
-    public com.rizkysiregar.narrativ.util.Operation forceLogout(
+    public com.rizkysiregar.narrativ.common.util.Operation forceLogout(
             @PathVariable @NotBlank String userId
     ) {
         return userManagementService.forceLogoutForAdmin(userId);

@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.service.auth;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.GoogleUserInfo;
-import com.rizkysiregar.narrativ.util.EmailNormalizer;
+import com.rizkysiregar.narrativ.common.util.EmailNormalizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;

@@ -1,10 +1,10 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.dto.AdminPostDTO;
 import com.rizkysiregar.narrativ.model.request.AdminPostSearchRequest;
 import com.rizkysiregar.narrativ.model.request.ModerationReasonRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AdminContentModerationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -74,7 +74,7 @@ public class AdminPostController {
     @Operation(summary = "Admin permanently delete a post",
             description = "IRREVERSIBLE. Removes the post, its likes and comments and the media in object storage. Works on a post in any state. A reason is required and what was removed is kept in the audit log.")
     @PostMapping("{postId}/hard-delete")
-    public com.rizkysiregar.narrativ.util.Operation hardDeletePost(
+    public com.rizkysiregar.narrativ.common.util.Operation hardDeletePost(
             @AuthenticationPrincipal UserPrincipal admin,
             @PathVariable @NotBlank String postId,
             @Valid @RequestBody ModerationReasonRequest request

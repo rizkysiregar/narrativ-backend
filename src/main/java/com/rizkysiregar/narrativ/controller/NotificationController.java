@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.request.BroadcastNotificationRequest;
 import com.rizkysiregar.narrativ.service.AdminBroadcastService;
 import io.swagger.v3.oas.annotations.Operation;

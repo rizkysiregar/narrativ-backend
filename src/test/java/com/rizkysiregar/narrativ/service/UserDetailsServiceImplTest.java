@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.repository.UserRepository;
@@ -58,7 +58,7 @@ class UserDetailsServiceImplTest {
         UsernameNotFoundException error = assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername("ghost"));
 
         // one message for both cases, so a caller cannot tell a missing account from a wrong password
-        assertEquals(com.rizkysiregar.narrativ.constant.Constants.INVALID_USERNAME_PASSWORD, error.getMessage());
+        assertEquals(com.rizkysiregar.narrativ.common.constant.Constants.INVALID_USERNAME_PASSWORD, error.getMessage());
     }
 
     @Test
@@ -76,6 +76,6 @@ class UserDetailsServiceImplTest {
 
         UsernameNotFoundException error = assertThrows(UsernameNotFoundException.class, () -> service.loadUserById(id));
 
-        assertEquals(com.rizkysiregar.narrativ.constant.Constants.INVALID_USERNAME_PASSWORD, error.getMessage());
+        assertEquals(com.rizkysiregar.narrativ.common.constant.Constants.INVALID_USERNAME_PASSWORD, error.getMessage());
     }
 }

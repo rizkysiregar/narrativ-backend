@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.Constants;
+import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.service.firebase.FirebaseNotificationService;
-import com.rizkysiregar.narrativ.util.AfterCommit;
+import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

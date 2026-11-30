@@ -1,12 +1,12 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.response.CreatePostResponse;
 import com.rizkysiregar.narrativ.model.response.CreatePostUploadUrlResponse;
 import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
 import com.rizkysiregar.narrativ.model.request.AddPostRequest;
 import com.rizkysiregar.narrativ.model.request.CreatePostUploadUrlRequest;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.PostService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.MediaType;
@@ -116,7 +116,7 @@ public class FeedPostController {
     @Operation(summary = "Soft delete own feed post")
     @DeleteMapping("/{postId}")
     @PreAuthorize("hasRole('USER')")
-    public com.rizkysiregar.narrativ.util.Operation deletePost(
+    public com.rizkysiregar.narrativ.common.util.Operation deletePost(
             @PathVariable UUID postId,
             @AuthenticationPrincipal UserPrincipal userPrincipal
     ) {

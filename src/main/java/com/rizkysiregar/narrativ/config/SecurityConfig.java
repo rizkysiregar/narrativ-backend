@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.config;
 
-import com.rizkysiregar.narrativ.filter.AppCheckFilter;
+import com.rizkysiregar.narrativ.common.security.AppCheckFilter;
 import com.rizkysiregar.narrativ.filter.JwtFilter;
-import com.rizkysiregar.narrativ.constant.Constants;
-import com.rizkysiregar.narrativ.filter.RateLimitFilter;
+import com.rizkysiregar.narrativ.common.constant.Constants;
+import com.rizkysiregar.narrativ.common.security.RateLimitFilter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;

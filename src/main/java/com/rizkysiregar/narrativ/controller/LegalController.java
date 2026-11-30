@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.annotation.IgnoreResponseBinding;
+import com.rizkysiregar.narrativ.common.web.IgnoreResponseBinding;
 import com.rizkysiregar.narrativ.service.LegalPageService;
 import com.rizkysiregar.narrativ.service.LegalPageService.Document;
 import lombok.RequiredArgsConstructor;

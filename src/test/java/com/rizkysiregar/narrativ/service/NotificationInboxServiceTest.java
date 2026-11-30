@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.model.entity.UserNotificationEntity;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
 import com.rizkysiregar.narrativ.model.enums.NotificationType;
 import com.rizkysiregar.narrativ.model.response.NotificationResponse;
-import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
 import com.rizkysiregar.narrativ.repository.UserNotificationRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;

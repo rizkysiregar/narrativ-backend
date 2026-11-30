@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.exception.BusinessException;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.response.ChatTokenResponse;
 import com.rizkysiregar.narrativ.model.response.DirectMessageResponse;
 import com.rizkysiregar.narrativ.service.FeatureFlagService;

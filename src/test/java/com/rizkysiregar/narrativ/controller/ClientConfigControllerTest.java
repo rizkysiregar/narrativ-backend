@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.constant.Constants;
+import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.model.response.ClientConfigResponse;
 import com.rizkysiregar.narrativ.service.FeatureFlagService;
 import org.junit.jupiter.api.Test;

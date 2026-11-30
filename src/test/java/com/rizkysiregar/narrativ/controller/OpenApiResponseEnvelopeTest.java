@@ -2,10 +2,10 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rizkysiregar.narrativ.adviser.RestErrorHandlerControllerAdviser;
-import com.rizkysiregar.narrativ.annotation.IgnoreResponseBinding;
-import com.rizkysiregar.narrativ.config.ResponseEnvelopeCustomizer;
-import com.rizkysiregar.narrativ.config.SwaggerConfig;
+import com.rizkysiregar.narrativ.common.web.RestErrorHandlerControllerAdviser;
+import com.rizkysiregar.narrativ.common.web.IgnoreResponseBinding;
+import com.rizkysiregar.narrativ.common.web.ResponseEnvelopeCustomizer;
+import com.rizkysiregar.narrativ.common.config.SwaggerConfig;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;

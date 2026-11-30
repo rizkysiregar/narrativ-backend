@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.messaging.consumer;
 
-import com.rizkysiregar.narrativ.config.RabbitMQConfig;
+import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.messaging.event.BroadcastRequestedEvent;
 import com.rizkysiregar.narrativ.model.entity.NotificationBroadcastEntity;
 import com.rizkysiregar.narrativ.model.enums.BroadcastStatus;

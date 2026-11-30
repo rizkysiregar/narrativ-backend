@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.UserPrincipal;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.response.ChatTokenResponse;
 import com.rizkysiregar.narrativ.model.response.DirectMessageResponse;
 import com.rizkysiregar.narrativ.service.FeatureFlagService;

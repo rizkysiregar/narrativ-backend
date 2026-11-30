@@ -3,3 +3,6 @@
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # Add the full hash of every pure-move commit of the Spring Modulith migration (docs/modulith-migration.md, Phase 1),
 # one per line, with a comment saying what moved.
+
+# Phase 1, module common: shared kernel classes moved into common
+6ce6db84024e7ec0cc1c8d89bc7acf9ee709daef

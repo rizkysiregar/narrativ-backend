@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.service.firebase;
 
 import java.nio.charset.StandardCharsets;
 import org.springframework.web.util.UriUtils;
-import com.rizkysiregar.narrativ.constant.Constants;
+import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.config.WebPushProperties;
 
 import com.rizkysiregar.narrativ.model.entity.UserDeviceEntity;

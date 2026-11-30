@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.messaging.consumer;
 
-import com.rizkysiregar.narrativ.config.RabbitMQConfig;
-import com.rizkysiregar.narrativ.constant.Constants;
+import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
+import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
-import com.rizkysiregar.narrativ.messaging.idempotency.EventDeduplicator;
+import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
