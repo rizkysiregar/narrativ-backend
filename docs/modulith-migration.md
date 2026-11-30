@@ -314,8 +314,8 @@ Each phase has an exit criterion. Do not start the next phase until it is met (e
       prints `ApplicationModules.of(NarrativApplication.class)` and the violation count (informational, D9); it never
       fails on violations. Full list on request: `./mvnw test -Dtest=ModularityTests -Dmodulith.violations=print`.
 - [x] Run it and note the output in §7 Log (no baseline yet).
-- [ ] Write `docs/adr/0002-modular-monolith-spring-modulith.md` (context, module map, dependency graph, D1–D24).
-- [ ] Add `.git-blame-ignore-revs` (empty for now) and mention it in the README.
+- [x] Write `docs/adr/0002-modular-monolith-spring-modulith.md` (context, module map, dependency graph, D1–D24).
+- [x] Add `.git-blame-ignore-revs` (empty for now) and mention it in the README.
 
 Exit: `./mvnw test` green with `ModularityTests` printing the model.
 
@@ -394,8 +394,8 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 
 ## 7. Progress
 
-**Active phase:** 0 – Setup and baseline
-**Next task:** write ADR 0002, then `.git-blame-ignore-revs` + README note; then Phase 0 exit.
+**Active phase:** 1 – Package-by-feature (pure moves)
+**Next task:** move module `common` (first in the Phase 1 order).
 
 ### Phase 1 module checklist
 
@@ -428,12 +428,13 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 
 | Date | Change | Commit |
 |---|---|---|
-| 2026-11-30 | Branch `refactor/spring-modulith` created from `master` (`3e4a590`); this plan written. | |
-| 2026-11-30 | Decisions D1–D15 discussed and accepted with the owner; open questions in §11 resolved. | |
+| 2026-11-30 | Branch `refactor/spring-modulith` created from `master` (`3e4a590`); this plan written. | `65feb75` |
+| 2026-11-30 | Decisions D1–D15 discussed and accepted with the owner; open questions in §11 resolved. | `65feb75` |
+| 2026-11-30 | Plan review found hidden cycles (`user ↔ identity`, `UserPrincipal`, `audit ↔ user`, `user ↔ social` via profile/search, `post ↔ engagement` via feed item counts) and a Phase 1 / ratchet conflict; D9 revised, D12 extended, D16–D24 accepted, dependency graph corrected; full import scan maps every remaining edge to a decision (§3.5), target graph has no cycle. | `65feb75` |
 | 2026-11-30 | Phase 0: dead code removed (D13); test baseline with Docker: 1162 run, 0 failed, 1 skipped, ~51 s. | `e25dcef` |
 | 2026-11-30 | Phase 0: D24 verified (Kafka already name-independent), `RabbitMessageTypeTest` added; D1 fixed to Modulith 2.0.10. | `7867478` |
-| 2026-11-30 | Phase 0: Modulith dependencies + informational `ModularityTests`. ArchUnit reads the Java 25 classes. Modulith sees the 13 layer packages as modules (`adviser`, `annotation`, `config`, `constant`, `controller`, `exception`, `filter`, `i18n`, `messaging`, `model`, `repository`, `service`, `util`) and reports **2534 violations** (informational; not the ratchet baseline). Full suite: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. | (this commit) |
-| 2026-11-30 | Plan review found hidden cycles (`user ↔ identity`, `UserPrincipal`, `audit ↔ user`, `user ↔ social` via profile/search, `post ↔ engagement` via feed item counts) and a Phase 1 / ratchet conflict; D9 revised, D12 extended, D16–D24 accepted, dependency graph corrected; full import scan maps every remaining edge to a decision (§3.5), target graph has no cycle. | |
+| 2026-11-30 | Phase 0: Modulith dependencies + informational `ModularityTests`. ArchUnit reads the Java 25 classes. Modulith sees the 13 layer packages as modules (`adviser`, `annotation`, `config`, `constant`, `controller`, `exception`, `filter`, `i18n`, `messaging`, `model`, `repository`, `service`, `util`) and reports **2534 violations** (informational; not the ratchet baseline). Full suite: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. | `28805f4` |
+| 2026-11-30 | Phase 0 done: ADR 0002, `.git-blame-ignore-revs`, README notes. Exit criterion met (`./mvnw test` green with `ModularityTests` printing the model). | (Phase 0 closing commit) |
 
 ---
 

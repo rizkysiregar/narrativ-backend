@@ -295,6 +295,11 @@ narrativ-backend/
 Request flow: `controller` → `service` → `repository`; side effects are published after commit by
 `messaging/publisher` and handled by `messaging/consumer`.
 
+> **Migration in progress:** this layout is being replaced by a modular monolith with one package per business
+> capability, whose boundaries are verified by Spring Modulith. See
+> [ADR 0002](docs/adr/0002-modular-monolith-spring-modulith.md) and the plan and progress in
+> [docs/modulith-migration.md](docs/modulith-migration.md).
+
 ## Getting started
 
 ### Prerequisites
@@ -382,6 +387,13 @@ For a full check before merging into `master`, `verify` also writes the JaCoCo c
 
 Work on a `feature/*` branch and merge through a pull request. Commits follow Conventional Commits
 (`feat(post): ...`, `fix(auth): ...`).
+
+Commits that only move code are listed in `.git-blame-ignore-revs`. GitHub skips them in blame views; to do the same
+locally, run once:
+
+```shell
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
 
 ## Deployment
 
