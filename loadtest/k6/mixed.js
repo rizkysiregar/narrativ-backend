@@ -45,12 +45,19 @@ function scenarioFor(profile) {
 }
 
 export const options = {
+  // setup() logs in every test user, one after the other: a password hash costs about 300 ms of CPU on the dev pod,
+  // so 200 users take a minute or more, and k6 stops a setup after 60 seconds by default
+  setupTimeout: '10m',
   scenarios: { mixed: scenarioFor(PROFILE) },
   thresholds: {
     // an answer that is an error is never "fast enough"; a run that fails this much is stopped
     http_req_failed: [{ threshold: 'rate<0.02', abortOnFail: true, delayAbortEval: '60s' }],
     'http_req_duration{name:feed}': ['p(95)<500', 'p(99)<1000'],
     'http_req_duration{name:like}': ['p(95)<400'],
+    'http_req_duration{name:unlike}': ['p(95)<400'],
+    // not a pass line, only there so the summary shows the login apart: a password hash costs about 300 ms of CPU, and
+    // the global http_req_duration is mostly these logins of setup(), not the feed
+    'http_req_duration{name:login}': ['p(95)<5000'],
     'http_req_duration{name:comment}': ['p(95)<500'],
     'http_req_duration{name:search posts}': ['p(95)<600'],
     'http_req_duration{name:search users}': ['p(95)<600'],
