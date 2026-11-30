@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.user.internal;
+package com.rizkysiregar.narrativ.user;
 
 import com.rizkysiregar.narrativ.common.validation.MaxUtf8Bytes;
 import com.rizkysiregar.narrativ.user.UsernameRules;

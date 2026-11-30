@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-import com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest;
+import com.rizkysiregar.narrativ.user.AdminCreateUserRequest;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;

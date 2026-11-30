@@ -1,26 +1,15 @@
 package com.rizkysiregar.narrativ.user;
 
-import com.rizkysiregar.narrativ.post.internal.MediaCleanupService;
-import com.rizkysiregar.narrativ.moderation.internal.ReportClosingService;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceService;
-import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
-import com.rizkysiregar.narrativ.post.PostAuthorRef;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
-import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.util.Operation;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.events.UserDeleted;
+import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
+import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
+import com.rizkysiregar.narrativ.user.internal.UserActivityCountsRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -28,9 +17,9 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,39 +34,28 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/**
+ * What the user module itself does when an account is deleted: check the proof, anonymize the row, announce it.
+ * What the other modules remove in reaction is tested next to their listeners (post, engagement, social,
+ * notification, identity).
+ */
 @ExtendWith(MockitoExtension.class)
 class UserAccountDeletionTest {
 
     @Mock
     private UserRepository userRepository;
     @Mock
-    private AuthService authService;
+    private CredentialsPort credentialsPort;
     @Mock
-    private PostCrudRepository postCrudRepository;
-    @Mock
-    private CommentRepository commentRepository;
-    @Mock
-    private FollowRepository followRepository;
-    @Mock
-    private LikeRepository likeRepository;
-    @Mock
-    private UserBlockRepository userBlockRepository;
-    @Mock
-    private PostMediaRepository postMediaRepository;
-    @Mock
-    private MediaCleanupService mediaCleanupService;
-    @Mock
-    private UserDeviceService userDeviceService;
+    private ApplicationEventPublisher events;
     @Mock
     private ProfileImageService profileImageService;
     @Mock
     private AuditLogService auditLogService;
     @Mock
-    private ReportClosingService reportClosingService;
+    private UserActivityCountsRepository activityCounts;
     @Mock
     private ProfileImageUrlResolver profileImageUrlResolver;
-    @Mock
-    private EngagementOutbox engagementOutbox;
 
     @InjectMocks
     private UserManagementService service;
@@ -102,7 +80,7 @@ class UserAccountDeletionTest {
     void deleteWithWrongProofChangesNothing() {
         UserEntity user = user(Role.USER);
         when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
-        when(authService.confirmsIdentity(user, "wrong", null)).thenReturn(false);
+        when(credentialsPort.confirmsIdentity(user, "wrong", null)).thenReturn(false);
 
         BusinessException e = assertThrows(BusinessException.class,
                 () -> service.deleteMyAccount(userId, new DeleteAccountRequest("wrong", null)));
@@ -111,8 +89,8 @@ class UserAccountDeletionTest {
         assertEquals(HttpStatus.FORBIDDEN, e.getHttpStatus());
         assertFalse(user.isDeleted());
         verify(userRepository, never()).save(user);
-        verifyNoInteractions(userDeviceService, profileImageService, mediaCleanupService);
-        verify(authService, never()).revokeRefreshTokens(userId);
+        verifyNoInteractions(profileImageService, events);
+        verify(credentialsPort, never()).revokeSessions(userId);
     }
 
     @Test
@@ -123,42 +101,29 @@ class UserAccountDeletionTest {
                 () -> service.deleteMyAccount(userId, new DeleteAccountRequest("pw", null)));
 
         assertEquals(GlobalMessage.CANNOT_DELETE_ADMIN.getMessage(), e.getMessage());
-        verifyNoInteractions(userDeviceService);
+        verifyNoInteractions(events, profileImageService);
     }
 
     @Test
-    void deleteCutsSessionsFirstThenRemovesContentAndAnonymizesTheAccount() {
+    void deleteRemovesTheProfileImageAnonymizesTheAccountThenAnnouncesIt() {
         UserEntity user = user(Role.USER);
         String oldPassword = user.getPassword();
         when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
-        when(authService.confirmsIdentity(user, "pw", null)).thenReturn(true);
-        when(authService.unusablePasswordHash()).thenReturn("random-hash");
-
-        when(postMediaRepository.findMediaKeysOfLivePosts(userId)).thenReturn(List.of("u/POST_FEED/p.mp4"));
-        when(postMediaRepository.findThumbnailKeysOfLivePosts(userId)).thenReturn(List.of("u/POST_FEED/t.jpg"));
+        when(credentialsPort.confirmsIdentity(user, "pw", null)).thenReturn(true);
+        when(credentialsPort.unusablePasswordHash()).thenReturn("random-hash");
 
         assertEquals(Operation.DELETED, service.deleteMyAccount(userId, new DeleteAccountRequest("pw", null)));
 
-        InOrder order = inOrder(authService, userDeviceService, profileImageService, userRepository);
-        order.verify(authService).revokeRefreshTokens(userId);
-        order.verify(userDeviceService).removeAllDevices(userId);
+        // every other module removes its part in a listener of this event, inside the same transaction
+        InOrder order = inOrder(profileImageService, userRepository, events);
         order.verify(profileImageService).deleteProfileImage(userId);
         order.verify(userRepository).save(user);
-
-        // rows first, then the files in the background: a file left behind is an orphan, not a linked leftover
-        InOrder posts = inOrder(postMediaRepository, postCrudRepository, mediaCleanupService);
-        posts.verify(postMediaRepository).deleteAllOfLivePosts(userId);
-        posts.verify(postCrudRepository).softDeleteAllByUserId(userId);
-        posts.verify(mediaCleanupService).deleteObjects(List.of("u/POST_FEED/p.mp4", "u/POST_FEED/t.jpg"));
-        verify(commentRepository).overwriteContentByUserId(userId, "[deleted]");
-        verify(likeRepository).deleteAllByUserId(userId);
-        verify(followRepository).deleteAllByUserId(userId);
-        verify(userBlockRepository).deleteAllByUserId(userId);
-
+        order.verify(events).publishEvent(new UserDeleted(userId));
         assertTrue(user.isDeleted());
         assertEquals("del_111111112222", user.getUsername());
         assertEquals("deleted-11111111222233334444555555555555@deleted.invalid", user.getEmail());
         assertEquals("Deleted", user.getFirstName());
+        assertEquals("User", user.getLastName());
         assertNull(user.getPhoneNumber());
         assertNull(user.getGoogleId());
         assertNull(user.getProfileImage());
@@ -167,44 +132,11 @@ class UserAccountDeletionTest {
     }
 
     @Test
-    void deleteRecordsAnUnlikeForKafkaForEveryLikeOnSomeoneElsesPostBeforeTheLikesGo() {
-        UserEntity user = user(Role.USER);
-        UUID postA = UUID.randomUUID();
-        UUID authorA = UUID.randomUUID();
-        UUID postB = UUID.randomUUID();
-        UUID authorB = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
-        when(authService.confirmsIdentity(user, "pw", null)).thenReturn(true);
-        when(authService.unusablePasswordHash()).thenReturn("random-hash");
-        when(likeRepository.findPostsLikedOfOthers(userId))
-                .thenReturn(List.of(new PostAuthorRef(postA, authorA), new PostAuthorRef(postB, authorB)));
-
-        service.deleteMyAccount(userId, new DeleteAccountRequest("pw", null));
-
-        InOrder order = inOrder(engagementOutbox, likeRepository);
-        order.verify(engagementOutbox).record(EngagementType.UNLIKED, postA, authorA, userId);
-        order.verify(engagementOutbox).record(EngagementType.UNLIKED, postB, authorB, userId);
-        order.verify(likeRepository).deleteAllByUserId(userId);
-    }
-
-    @Test
-    void anAccountWithoutPostsStartsNoCleanup() {
-        UserEntity user = user(Role.USER);
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
-        when(authService.confirmsIdentity(user, "pw", null)).thenReturn(true);
-
-        service.deleteMyAccount(userId, new DeleteAccountRequest("pw", null));
-
-        verifyNoInteractions(mediaCleanupService);
-        verify(postCrudRepository).softDeleteAllByUserId(userId);
-    }
-
-    @Test
     void usernameFitsTheColumn() {
         ArgumentCaptor<UserEntity> saved = ArgumentCaptor.forClass(UserEntity.class);
         UserEntity user = user(Role.USER);
         when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
-        when(authService.confirmsIdentity(user, null, "id-token")).thenReturn(true);
+        when(credentialsPort.confirmsIdentity(user, null, "id-token")).thenReturn(true);
 
         service.deleteMyAccount(userId, new DeleteAccountRequest(null, "id-token"));
 
