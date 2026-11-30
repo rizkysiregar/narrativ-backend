@@ -15,8 +15,10 @@ import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
+import com.rizkysiregar.narrativ.post.HardDeletedPost;
+import com.rizkysiregar.narrativ.post.PostAdminCriteria;
+import com.rizkysiregar.narrativ.post.PostCommands;
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -67,9 +69,9 @@ import static org.mockito.Mockito.when;
 class AdminContentModerationServiceTest {
 
     @Mock
-    private PostCrudRepository postRepository;
+    private PostQueries postQueries;
     @Mock
-    private PostMediaRepository postMediaRepository;
+    private PostCommands postCommands;
     @Mock
     private CommentRepository commentRepository;
     @Mock
@@ -119,20 +121,18 @@ class AdminContentModerationServiceTest {
     // --------------------------------------------------------- post takedown
 
     @Test
-    void takedownPost_hidesItKeepsTheMediaAuditsAndNotifiesTheOwner() {
+    void takedownPost_asksThePostModuleThenClosesReportsAuditsAndNotifiesTheOwner() {
         PostEntity post = post(author());
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postRepository.save(any(PostEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(postCommands.takeDown(post.getId(), adminId, "melanggar aturan")).thenAnswer(invocation -> {
+            post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+            post.setModerationReason("melanggar aturan");
+            return post;
+        });
 
         AdminPostDTO result = service.takedownPost(post.getId().toString(), reason, adminId);
 
-        assertEquals(ModerationStatus.TAKEN_DOWN, post.getModerationStatus());
-        assertEquals("melanggar aturan", post.getModerationReason());
-        assertEquals(adminId, post.getModeratedBy());
-        assertNotNull(post.getModeratedAt());
         assertEquals(ModerationStatus.TAKEN_DOWN, result.moderationStatus());
         assertEquals("melanggar aturan", result.moderationReason());
-        verify(fileStorageService, never()).deleteObject(any());
         verify(auditLogService).record(eq(AdminAuditAction.POST_TAKEDOWN), eq(AuditTargetType.POST),
                 eq(post.getId().toString()), eq("melanggar aturan"), any());
         verify(notifier).postTakenDown(post.getUser().getId(), "melanggar aturan");
@@ -140,66 +140,43 @@ class AdminContentModerationServiceTest {
     }
 
     @Test
-    void takedownPost_rejectsDeletedAlreadyTakenDownUnknownAndInvalidId() {
-        PostEntity deleted = post(author());
-        deleted.setDeleted(true);
-        when(postRepository.findById(deleted.getId())).thenReturn(Optional.of(deleted));
-        assertFails(GlobalMessage.POST_ALREADY_DELETED, HttpStatus.CONFLICT,
-                () -> service.takedownPost(deleted.getId().toString(), reason, adminId));
+    void takedownPost_aRefusalOfThePostModuleOrAnInvalidIdChangesNothingElse() {
+        UUID id = UUID.randomUUID();
+        when(postCommands.takeDown(id, adminId, "melanggar aturan"))
+                .thenThrow(new BusinessException(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT));
 
-        PostEntity taken = post(author());
-        taken.setModerationStatus(ModerationStatus.TAKEN_DOWN);
-        when(postRepository.findById(taken.getId())).thenReturn(Optional.of(taken));
         assertFails(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT,
-                () -> service.takedownPost(taken.getId().toString(), reason, adminId));
-
-        UUID unknown = UUID.randomUUID();
-        when(postRepository.findById(unknown)).thenReturn(Optional.empty());
-        assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND,
-                () -> service.takedownPost(unknown.toString(), reason, adminId));
+                () -> service.takedownPost(id.toString(), reason, adminId));
         assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST,
                 () -> service.takedownPost("not-a-uuid", reason, adminId));
 
-        verify(postRepository, never()).save(any());
-        verifyNoInteractions(auditLogService, notifier);
+        verifyNoInteractions(auditLogService, notifier, reportClosingService);
     }
 
     @Test
-    void restorePost_clearsTheModerationAndAudits() {
+    void restorePost_asksThePostModuleAndAudits() {
         PostEntity post = post(author());
         post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
-        post.setModerationReason("melanggar");
-        post.setModeratedBy(adminId);
-        post.setModeratedAt(Instant.now());
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postRepository.save(any(PostEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(postCommands.restore(post.getId())).thenAnswer(invocation -> {
+            post.setModerationStatus(ModerationStatus.ACTIVE);
+            return post;
+        });
 
         AdminPostDTO result = service.restorePost(post.getId().toString());
 
-        assertEquals(ModerationStatus.ACTIVE, post.getModerationStatus());
-        assertNull(post.getModerationReason());
-        assertNull(post.getModeratedBy());
-        assertNull(post.getModeratedAt());
         assertEquals(ModerationStatus.ACTIVE, result.moderationStatus());
         verify(auditLogService).record(eq(AdminAuditAction.POST_RESTORE), eq(AuditTargetType.POST),
                 eq(post.getId().toString()), isNull(), any());
     }
 
     @Test
-    void restorePost_rejectsNotTakenDownAndTheOnesTheOwnerDeletedMeanwhile() {
-        PostEntity active = post(author());
-        when(postRepository.findById(active.getId())).thenReturn(Optional.of(active));
-        assertFails(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT,
-                () -> service.restorePost(active.getId().toString()));
+    void restorePost_aRefusalOfThePostModuleOrAnInvalidIdIsNotAudited() {
+        UUID id = UUID.randomUUID();
+        when(postCommands.restore(id)).thenThrow(new BusinessException(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT));
 
-        PostEntity deletedAfterTakedown = post(author());
-        deletedAfterTakedown.setModerationStatus(ModerationStatus.TAKEN_DOWN);
-        deletedAfterTakedown.setDeleted(true);
-        when(postRepository.findById(deletedAfterTakedown.getId())).thenReturn(Optional.of(deletedAfterTakedown));
-        assertFails(GlobalMessage.POST_ALREADY_DELETED, HttpStatus.CONFLICT,
-                () -> service.restorePost(deletedAfterTakedown.getId().toString()));
+        assertFails(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT, () -> service.restorePost(id.toString()));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.restorePost("not-a-uuid"));
 
-        verify(postRepository, never()).save(any());
         verifyNoInteractions(auditLogService);
     }
 
@@ -207,14 +184,14 @@ class AdminContentModerationServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void hardDeletePost_removesLikesCommentsAndRowThenAuditsASnapshotThenDeletesTheMedia() {
+    void hardDeletePost_closesReportsRemovesLikesCommentsAndThePostThenAuditsASnapshot() {
         PostEntity post = post(author());
         post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
         post.setModerationReason("melanggar");
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdOrderByPositionAsc(post.getId())).thenReturn(List.of(
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postCommands.hardDelete(post.getId())).thenReturn(new HardDeletedPost(post, List.of(
                 media(post, 0, "media.jpg", MediaType.IMAGE, null),
-                media(post, 1, "clip.mp4", MediaType.VIDEO, "thumb.jpg")));
+                media(post, 1, "clip.mp4", MediaType.VIDEO, "thumb.jpg"))));
         when(likeRepository.deleteAllByPostId(post.getId())).thenReturn(3);
         when(commentRepository.deleteAllByPostId(post.getId())).thenReturn(2);
         when(reportClosingService.closeOpenReports(ReportTargetType.POST, post.getId(), adminId, ReportAction.HARD_DELETE)).thenReturn(2);
@@ -224,19 +201,15 @@ class AdminContentModerationServiceTest {
 
         assertEquals(Operation.DELETED, result);
         ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
-        InOrder order = inOrder(reportClosingService, likeRepository, commentRepository, postMediaRepository, postRepository, auditLogService, fileStorageService);
+        InOrder order = inOrder(reportClosingService, likeRepository, commentRepository, postCommands, auditLogService);
         // the reports are closed before the comments they may point at are deleted
         order.verify(reportClosingService).closeOpenReportsOfCommentsOnPost(post.getId(), adminId, ReportAction.HARD_DELETE);
         order.verify(likeRepository).deleteAllByPostId(post.getId());
         order.verify(commentRepository).deleteAllByPostId(post.getId());
-        // the media rows reference the post, so they go before it
-        order.verify(postMediaRepository).deleteAllByPostId(post.getId());
-        order.verify(postRepository).delete(post);
+        // the post module removes the media rows and the post (and the files after the commit), then it is audited
+        order.verify(postCommands).hardDelete(post.getId());
         order.verify(auditLogService).record(eq(AdminAuditAction.POST_HARD_DELETE), eq(AuditTargetType.POST),
                 eq(post.getId().toString()), eq("melanggar aturan"), metadata.capture());
-        order.verify(fileStorageService).deleteObject("media.jpg");
-        order.verify(fileStorageService).deleteObject("clip.mp4");
-        order.verify(fileStorageService).deleteObject("thumb.jpg");
 
         Map<String, Object> snapshot = metadata.getValue();
         assertEquals("author", snapshot.get("authorUsername"));
@@ -249,16 +222,17 @@ class AdminContentModerationServiceTest {
         assertEquals(3, snapshot.get("reportsClosed"));
         assertEquals("TAKEN_DOWN", snapshot.get("moderationStatus"));
         assertEquals(false, snapshot.get("deletedByOwner"));
+        verify(fileStorageService, never()).deleteObject(any());
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void hardDeletePost_worksOnAPostTheOwnerAlreadyDeletedAndSkipsAMissingThumbnail() {
+    void hardDeletePost_worksOnAPostTheOwnerAlreadyDeletedAndRecordsNoThumbnailWhenThereIsNone() {
         PostEntity post = post(author());
         post.setDeleted(true);
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdOrderByPositionAsc(post.getId()))
-                .thenReturn(List.of(media(post, 0, "media.jpg", MediaType.IMAGE, null)));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postCommands.hardDelete(post.getId()))
+                .thenReturn(new HardDeletedPost(post, List.of(media(post, 0, "media.jpg", MediaType.IMAGE, null))));
 
         service.hardDeletePost(post.getId().toString(), reason, adminId);
 
@@ -266,18 +240,19 @@ class AdminContentModerationServiceTest {
         verify(auditLogService).record(eq(AdminAuditAction.POST_HARD_DELETE), eq(AuditTargetType.POST),
                 any(), any(), metadata.capture());
         assertEquals(true, metadata.getValue().get("deletedByOwner"));
-        verify(fileStorageService).deleteObject("media.jpg");
-        verify(fileStorageService, never()).deleteObject("thumb.jpg");
+        assertEquals(List.of("media.jpg"), metadata.getValue().get("mediaKeys"));
+        assertEquals(List.of(), metadata.getValue().get("thumbnailKeys"));
     }
 
     @Test
     void hardDeletePost_unknownPostChangesNothing() {
         UUID unknown = UUID.randomUUID();
-        when(postRepository.findById(unknown)).thenReturn(Optional.empty());
+        when(postQueries.findById(unknown)).thenReturn(Optional.empty());
 
         assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.hardDeletePost(unknown.toString(), reason, adminId));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.hardDeletePost("not-a-uuid", reason, adminId));
 
-        verifyNoInteractions(likeRepository, auditLogService, fileStorageService);
+        verifyNoInteractions(likeRepository, auditLogService, fileStorageService, postCommands, reportClosingService);
         verify(commentRepository, never()).deleteAllByPostId(any());
     }
 
@@ -287,7 +262,7 @@ class AdminContentModerationServiceTest {
     void getPost_includesRawCountsAndNoMediaUrlsForAPostTheOwnerDeleted() throws Exception {
         PostEntity post = post(author());
         post.setDeleted(true);
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
         when(likeRepository.countByPostId(post.getId())).thenReturn(4L);
         when(commentRepository.countByPostId(post.getId())).thenReturn(6L);
 
@@ -301,8 +276,8 @@ class AdminContentModerationServiceTest {
     @Test
     void getPost_aFailedPresignDoesNotBreakTheDetail() throws Exception {
         PostEntity post = post(author());
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post, 0, "media.jpg", MediaType.IMAGE, null)));
         when(fileStorageService.getPresignUrl(any())).thenThrow(new RuntimeException("storage down"));
 
@@ -315,8 +290,8 @@ class AdminContentModerationServiceTest {
     @Test
     void getPost_returnsEveryMediaInOrderWithPresignedUrls() throws Exception {
         PostEntity post = post(author());
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any())).thenReturn(List.of(
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findMediaOfPosts(any())).thenReturn(List.of(
                 media(post, 0, "a.jpg", MediaType.IMAGE, null),
                 media(post, 1, "b.mp4", MediaType.VIDEO, "b_thumb.jpg")));
         when(fileStorageService.getPresignUrl(anyString())).thenAnswer(inv -> "signed-" + inv.getArgument(0));
@@ -333,7 +308,7 @@ class AdminContentModerationServiceTest {
     @Test
     void getPost_captionOnlyPostHasNoMedia() {
         PostEntity post = post(author());
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
 
         assertTrue(service.getPost(post.getId().toString()).media().isEmpty());
     }
@@ -415,7 +390,7 @@ class AdminContentModerationServiceTest {
         assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchComments(
                 new AdminCommentSearchRequest(null, null, "HIDDEN", null), page));
 
-        verifyNoInteractions(postRepository, commentRepository);
+        verifyNoInteractions(postQueries, commentRepository);
     }
 
     // ------------------------------------------------------------ searching posts
@@ -429,14 +404,13 @@ class AdminContentModerationServiceTest {
         return predicates.getValue();
     }
 
-    @SuppressWarnings("unchecked")
-    private Specification<PostEntity> searchedPostSpecification(AdminPostSearchRequest request) {
-        when(postRepository.findAll(any(Specification.class), any(Pageable.class)))
+    private PostAdminCriteria searchedCriteria(AdminPostSearchRequest request) {
+        when(postQueries.searchForAdmin(any(PostAdminCriteria.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.<PostEntity>of(), PageRequest.of(0, 10), 0));
         service.searchPosts(request, PageRequest.of(0, 10));
-        ArgumentCaptor<Specification<PostEntity>> spec = ArgumentCaptor.forClass(Specification.class);
-        verify(postRepository).findAll(spec.capture(), any(Pageable.class));
-        return spec.getValue();
+        ArgumentCaptor<PostAdminCriteria> criteria = ArgumentCaptor.forClass(PostAdminCriteria.class);
+        verify(postQueries).searchForAdmin(criteria.capture(), any(Pageable.class));
+        return criteria.getValue();
     }
 
     @Test
@@ -444,9 +418,9 @@ class AdminContentModerationServiceTest {
         PostEntity withMedia = post(author());
         PostEntity captionOnly = post(author());
         PostMediaEntity photo = media(withMedia, 0, "photo.jpg", MediaType.IMAGE, null);
-        when(postRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(postQueries.searchForAdmin(any(PostAdminCriteria.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(withMedia, captionOnly), PageRequest.of(1, 2), 5));
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(List.of(withMedia.getId(), captionOnly.getId())))
+        when(postQueries.findMediaOfPosts(List.of(withMedia.getId(), captionOnly.getId())))
                 .thenReturn(List.of(photo));
         when(fileStorageService.getPresignUrl("photo.jpg")).thenReturn("https://s/photo");
 
@@ -466,57 +440,42 @@ class AdminContentModerationServiceTest {
 
     @Test
     void searchPosts_anEmptyPageDoesNotAskForMedia() {
-        when(postRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(postQueries.searchForAdmin(any(PostAdminCriteria.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.<PostEntity>of(), PageRequest.of(0, 10), 0));
 
         PaginatedResponse<AdminPostDTO> result = service.searchPosts(
                 new AdminPostSearchRequest(null, null, null, null, null, null, null, null), PageRequest.of(0, 10));
 
         assertTrue(result.getContent().isEmpty());
-        verifyNoInteractions(postMediaRepository);
+        verify(postQueries, never()).findMediaOfPosts(any());
     }
 
     @Test
-    void searchPosts_withoutFiltersAddsNoConditionAndABlankKeywordIsIgnored() {
-        Specification<PostEntity> specification = searchedPostSpecification(
-                new AdminPostSearchRequest(" ", null, null, " ", null, "  ", null, null));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+    void searchPosts_withoutFiltersAsksForNoConditionAndABlankKeywordIsIgnored() {
+        PostAdminCriteria criteria = searchedCriteria(new AdminPostSearchRequest(" ", null, null, " ", null, "  ", null, null));
 
-        assertEquals(0, predicatesBuiltBy(specification, cb).length);
+        assertEquals(new PostAdminCriteria(null, null, null, null, null, null, null, null), criteria);
     }
 
     @Test
-    void searchPosts_everyFilterBecomesOneCondition() {
+    void searchPosts_everyFilterReachesThePostModuleParsed() {
         UUID authorId = UUID.randomUUID();
-        Specification<PostEntity> specification = searchedPostSpecification(new AdminPostSearchRequest(
+        PostAdminCriteria criteria = searchedCriteria(new AdminPostSearchRequest(
                 authorId.toString(), "video", true, "taken_down", false, "50%_off",
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7)));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
 
-        // author, media type, has media, moderation status, deleted, keyword, from, to
-        assertEquals(8, predicatesBuiltBy(specification, cb).length);
-        verify(cb).equal(any(), eq(authorId));
-        verify(cb).equal(any(), eq(MediaType.VIDEO));
-        verify(cb).equal(any(), eq(ModerationStatus.TAKEN_DOWN));
-        verify(cb).isFalse(any());
-        verify(cb, never()).not(any());
         // the range is whole admin days: from the start of the first, up to (excluding) the start of the day after the last
-        verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(AdminDates.startInclusive(LocalDate.of(2026, 11, 1))));
-        verify(cb).lessThan(any(Expression.class), eq(AdminDates.endExclusive(LocalDate.of(2026, 11, 7))));
-        // the keyword reaches the LIKE with its wildcards escaped, never as a pattern of its own
-        verify(cb).like(any(Expression.class), eq("%50\\%\\_off%"), eq('\\'));
+        assertEquals(new PostAdminCriteria(authorId, MediaType.VIDEO, true, ModerationStatus.TAKEN_DOWN, false, "50%_off",
+                AdminDates.startInclusive(LocalDate.of(2026, 11, 1)), AdminDates.endExclusive(LocalDate.of(2026, 11, 7))),
+                criteria);
     }
 
     @Test
-    void searchPosts_postsWithoutMediaAndDeletedOnesUseTheOppositeConditions() {
-        Specification<PostEntity> specification = searchedPostSpecification(new AdminPostSearchRequest(
-                null, null, false, null, true, null, null, null));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_MOCKS);
+    void searchPosts_postsWithoutMediaAndDeletedOnesKeepTheirMeaning() {
+        PostAdminCriteria criteria = searchedCriteria(new AdminPostSearchRequest(null, null, false, null, true, null, null, null));
 
-        assertEquals(2, predicatesBuiltBy(specification, cb).length);
-        verify(cb).not(any());
-        verify(cb).isTrue(any());
-        verify(cb, never()).isFalse(any());
+        assertEquals(Boolean.FALSE, criteria.hasMedia());
+        assertEquals(Boolean.TRUE, criteria.deleted());
     }
 
     // --------------------------------------------------------- searching comments

@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import java.util.Optional;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class ReportClosingServiceTest {
     @Mock
     private ReportRepository reportRepository;
     @Mock
-    private PostCrudRepository postRepository;
+    private PostQueries postQueries;
     @Mock
     private EngagementOutbox engagementOutbox;
 
@@ -50,7 +50,7 @@ class ReportClosingServiceTest {
         UUID adminId = UUID.randomUUID();
         when(reportRepository.closeOpenForTarget(eq(ReportTargetType.POST), eq(postId), eq(adminId), any(),
                 eq(ReportAction.TAKEDOWN), any())).thenReturn(3);
-        when(postRepository.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
+        when(postQueries.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
 
         service.closeOpenReports(ReportTargetType.POST, postId, adminId, ReportAction.TAKEDOWN);
 

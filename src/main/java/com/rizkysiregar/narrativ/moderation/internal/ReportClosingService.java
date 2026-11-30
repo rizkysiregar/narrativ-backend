@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,7 +23,7 @@ import java.util.UUID;
 public class ReportClosingService {
 
     private final ReportRepository reportRepository;
-    private final PostCrudRepository postRepository;
+    private final PostQueries postQueries;
     private final EngagementOutbox engagementOutbox;
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -31,7 +31,7 @@ public class ReportClosingService {
         int closed = reportRepository.closeOpenForTarget(targetType, targetId, adminId, Instant.now(), action, autoNote(action));
         // each report closed on a post is one open report less in post_stats
         if (targetType == ReportTargetType.POST && closed > 0) {
-            postRepository.findAuthorIdById(targetId).ifPresent(authorId -> {
+            postQueries.findAuthorIdById(targetId).ifPresent(authorId -> {
                 for (int i = 0; i < closed; i++) {
                     engagementOutbox.record(EngagementType.REPORT_CLOSED, targetId, authorId, adminId);
                 }

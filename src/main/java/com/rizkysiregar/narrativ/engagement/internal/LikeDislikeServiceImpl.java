@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -8,7 +9,6 @@ import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.BlockQueries;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.common.util.Operation;
@@ -30,7 +30,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
 
     private final LikeRepository likeRepository;
     private final UserQueries userQueries;
-    private final PostCrudRepository postCrudRepository;
+    private final PostQueries postQueries;
     private final BlockQueries blockQueries;
     private final PostLikedEventPublisher postLikedEventPublisher;
     private final NotificationInboxService inboxService;
@@ -45,7 +45,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
                 .orElseThrow(() -> new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST));
 
         // a post of someone on either side of a block answers like a post that is gone
-        PostEntity post = postCrudRepository.findInteractableById(postId)
+        PostEntity post = postQueries.findInteractableById(postId)
                 .filter(found -> !blockQueries.existsBetween(userId, found.getUser().getId()))
                 .orElseThrow(() -> new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST));
 
@@ -53,7 +53,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
             if (!likeRepository.existsByUserIdAndPostId(userId, postId)) {
                 LikeEntity likeEntity = new LikeEntity();
                 likeEntity.setUser(userQueries.getReferenceById(userId));
-                likeEntity.setPost(postCrudRepository.getReferenceById(postId));
+                likeEntity.setPost(postQueries.getReferenceById(postId));
                 likeEntity.setCreatedAt(LocalDateTime.now());
                 // the like and its engagement event are one transaction: both exist or neither does. A duplicate
                 // (two taps at once) fails the insert here, rolls both back and is answered below like a repeat.
@@ -92,7 +92,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
         }
         // an unliked post no longer says so in the owner's inbox
         inboxService.removeLike(postId, userId);
-        postCrudRepository.findAuthorIdById(postId)
+        postQueries.findAuthorIdById(postId)
                 .ifPresent(authorId -> engagementOutbox.record(EngagementType.UNLIKED, postId, authorId, userId));
         return Operation.DISLIKED;
     }
@@ -100,7 +100,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     @Override
     public PostLikeCountDTO getLikePostCount(UUID postId) {
         log.debug("POST.LIKE.COUNT postId={}", postId);
-        if (!postCrudRepository.existsInteractableById(postId)) {
+        if (!postQueries.existsInteractableById(postId)) {
             throw new BusinessException(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND);
         }
         return PostLikeCountDTO.builder()

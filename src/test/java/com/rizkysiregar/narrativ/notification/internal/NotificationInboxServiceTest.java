@@ -1,12 +1,12 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +41,7 @@ class NotificationInboxServiceTest {
     @Mock
     private UserQueries userQueries;
     @Mock
-    private PostMediaRepository postMediaRepository;
+    private PostQueries postQueries;
     @Mock
     private FileStorageService fileStorageService;
     @Mock
@@ -56,7 +56,7 @@ class NotificationInboxServiceTest {
 
     @BeforeEach
     void setUp() {
-        inboxService = new NotificationInboxService(notificationRepository, userQueries, postMediaRepository,
+        inboxService = new NotificationInboxService(notificationRepository, userQueries, postQueries,
                 fileStorageService, profileImageUrlResolver, Clock.fixed(now, ZoneId.of("Asia/Jakarta")));
     }
 
@@ -163,7 +163,7 @@ class NotificationInboxServiceTest {
         media.setPostId(postId);
         media.setMediaType(MediaType.VIDEO);
         media.setThumbnailKey("thumb.jpg");
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(anyCollection())).thenReturn(List.of(media));
+        when(postQueries.findMediaOfPosts(anyCollection())).thenReturn(List.of(media));
         when(fileStorageService.getPresignUrl("thumb.jpg")).thenReturn("https://cdn/thumb.jpg");
 
         PaginatedResponse<NotificationResponse> page = inboxService.list(recipientId, null, 1);

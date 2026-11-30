@@ -1,11 +1,11 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Paging;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class NotificationInboxService {
 
     private final UserNotificationRepository notificationRepository;
     private final UserQueries userQueries;
-    private final PostMediaRepository postMediaRepository;
+    private final PostQueries postQueries;
     private final FileStorageService fileStorageService;
     private final ProfileImageUrlResolver profileImageUrlResolver;
     private final Clock clock;
@@ -202,7 +202,7 @@ public class NotificationInboxService {
             return Map.of();
         }
         Map<UUID, PostMediaEntity> first = new LinkedHashMap<>();
-        for (PostMediaEntity media : postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(postIds)) {
+        for (PostMediaEntity media : postQueries.findMediaOfPosts(postIds)) {
             first.putIfAbsent(media.getPostId(), media);
         }
         Map<UUID, String> urls = new HashMap<>();

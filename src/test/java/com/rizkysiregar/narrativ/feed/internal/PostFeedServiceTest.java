@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.social.BlockQueries;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.user.UserQueries;
@@ -44,7 +44,7 @@ public class PostFeedServiceTest {
     @Mock
     private BlockQueries blockQueries;
     @Mock
-    private PostMediaRepository postMediaRepository;
+    private PostQueries postQueries;
     @Mock
     private CommentRepository commentRepository;
     @Mock
@@ -158,7 +158,7 @@ public class PostFeedServiceTest {
         when(rankedFeedService.start(RankedFeedService.Feed.EXPLORE, userId, false, 0, size))
                 .thenReturn(Optional.of(new RankedFeedService.Slice(posts, next, WINDOW_START)));
 
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any())).thenReturn(List.of(
+        when(postQueries.findMediaOfPosts(any())).thenReturn(List.of(
                 media(p1.getId(), 0, "img1.jpg", MediaType.IMAGE, null),
                 media(p2.getId(), 0, "img2.jpg", MediaType.IMAGE, null)));
 
@@ -454,7 +454,7 @@ public class PostFeedServiceTest {
         author.setId(UUID.randomUUID());
         author.setUsername("author");
         PostEntity post = takenDownPost(author);
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "media.jpg", MediaType.VIDEO, "thumb.jpg")));
         // explore leaves taken down posts out; the home feed lists them
         when(postPaginationRepository.findFollowingPostsAfter(eq(viewerId), any(), any(), any()))
@@ -476,7 +476,7 @@ public class PostFeedServiceTest {
         author.setId(UUID.randomUUID());
         author.setUsername("author");
         PostEntity post = takenDownPost(author);
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "media.jpg", MediaType.VIDEO, "thumb.jpg")));
         when(postPaginationRepository.findAllActivePostsByUserId(any(Pageable.class), eq(author.getId()), eq(false), any()))
                 .thenReturn(new PageImpl<>(List.of(post), PageRequest.of(0, 10), 1));
@@ -501,7 +501,7 @@ public class PostFeedServiceTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(author).caption("hello")
                 .createdAt(LocalDateTime.now()).build();
         rankedPage(post);
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "img.jpg", MediaType.IMAGE, null)));
         when(fileStorageService.getPresignUrl("img.jpg")).thenReturn("signed-img");
 
@@ -533,7 +533,7 @@ public class PostFeedServiceTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(authorEntity()).caption("hello")
                 .createdAt(LocalDateTime.now()).build();
         when(postPaginationRepository.findVisibleById(post.getId(), viewerId)).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "img.jpg", MediaType.IMAGE, null)));
         when(fileStorageService.getPresignUrl("img.jpg")).thenReturn("signed-img");
 
@@ -576,7 +576,7 @@ public class PostFeedServiceTest {
         PostEntity post = takenDownPost(authorEntity());
         UUID viewerId = UUID.randomUUID();
         when(postPaginationRepository.findVisibleById(post.getId(), viewerId)).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "media.jpg", MediaType.IMAGE, null)));
 
         PostFeedResponse item = postFeedService.getPostById(post.getId(), viewerId);
@@ -592,7 +592,7 @@ public class PostFeedServiceTest {
         UserEntity author = authorEntity();
         PostEntity post = takenDownPost(author);
         when(postPaginationRepository.findVisibleById(post.getId(), author.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "media.jpg", MediaType.IMAGE, null)));
         when(fileStorageService.getPresignUrl("media.jpg")).thenReturn("signed-media");
 
@@ -849,7 +849,7 @@ public class PostFeedServiceTest {
         PostEntity post = post(author, LocalDateTime.now());
         when(postPaginationRepository.findFollowingPostsAfter(eq(viewerId), any(), any(), any())).thenReturn(List.of(post));
         when(rankedFeedService.start(any(), any(), anyBoolean(), anyInt(), anyInt())).thenReturn(Optional.empty());
-        when(postMediaRepository.findByPostIdInOrderByPostIdAscPositionAsc(any()))
+        when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "image.jpg", MediaType.IMAGE, null)));
         when(likeRepository.findLikedPostIds(viewerId, List.of(post.getId()))).thenReturn(List.of(post.getId()));
         when(fileStorageService.getPresignUrl("image.jpg")).thenReturn("signed-image.jpg");
