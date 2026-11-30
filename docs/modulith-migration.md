@@ -459,9 +459,9 @@ Exit: every remaining violation is one of the Phase 3 items above. **Met 2026-11
 - [x] **3e** engagement/social → notification: application events instead of direct `NotificationInboxService` and
       `ActivityEventPublisher` calls (D6, D19).
 - [x] ~~Move `UserBlockService` → `ChatBlockSync` event into `social.events`~~ (done in Phase 2 with D22).
-- [ ] **3f** Integration tests with `Scenario` (`@ApplicationModuleTest`) for each new event flow.
+- [x] **3f** Integration tests with `Scenario` (`@ApplicationModuleTest`) for each new event flow.
 
-Exit: `ApplicationModules.detectViolations()` is empty.
+Exit: `ApplicationModules.detectViolations()` is empty. **Met 2026-11-30** (ratchet at 0).
 
 ### Phase 4 – Lock it in
 
@@ -495,7 +495,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 0 – Setup | done | Modulith 2.0.10, informational test, ADR 0002, D24 guard | (direct commits) |
 | 1 – Package-by-feature | done | 16 modules, no layer package left; ratchet at 1061 | #97–#116 |
 | 2 – Module APIs | done | named interfaces, D17/D18/D21/D22/D23, APIs of `user`, `social`, `parameter`, `post`, `engagement`; violations 1061 → **139** | #117–#128 |
-| 3 – Events | **next** | | |
+| 3 – Events | done | `UserDeleted`/`UserBanned`/`UserUnbanned` + `CredentialsPort`, notification fan-out events on the registry; violations 139 → **0** | #130–#131 |
 | 4 – Lock it in | not started | | |
 
 Build on `refactor/modulith-engagement-api` (`41538aa`, to be merged): 1206 tests, 0 failed; line coverage without Docker 90.6%
@@ -503,8 +503,8 @@ Build on `refactor/modulith-engagement-api` (`41538aa`, to be merged): 1206 test
 139 now (99 non-exposed, 40 cycles).
 
 
-**Active phase:** 3 – Break cycles with events
-**Next task:** Phase 3 step 3f: an integration test that the registry works end to end (publish in a transaction, listener runs after commit on the module executor, a failing listener leaves the publication incomplete); then Phase 4 (strict `verify()`, `allowedDependencies`, docs, README).
+**Active phase:** 4 – Lock it in
+**Next task:** Phase 3 exit is met (0 violations). Phase 4: replace the ratchet by `ApplicationModules.verify()`, `@ApplicationModule(allowedDependencies = ...)` per module from §3.3, `@ApplicationModuleTest` for post/engagement/moderation/user, `Documenter` output in `docs/modules/`, README architecture section, check the Jenkins pipeline.
 
 ### Phase 1 module checklist
 
@@ -638,6 +638,7 @@ calls of engagement and social. The 40 cycles are the same edges seen as slices.
 | 2026-11-30 | Phase 3, step 3a (D5, D33): `spring-modulith-starter-jpa` (events API/core/JPA/Jackson), `V24__event_publication.sql` (9 columns of the 2.0.x JPA mapping + two indexes), `spring.modulith.events.completion-mode: delete` and `republish-outstanding-events-on-restart: true`. `EventPublicationSchemaTest` (Postgres, Hibernate `validate` over the app's entities plus the registry's) passes and fails when a column is removed. The six slim `@SpringBootTest` contexts exclude the registry's three auto-configurations through `support.ModulithEventRegistry.EXCLUDES` (new ones need the same). `./mvnw clean test`: 1207 run, 0 failed. Violations unchanged at 139. | `3882130` |
 | 2026-11-30 | Phase 3, steps 3c and 3d (D4, D16, D32, D34): `user.events` (`UserDeleted`, `UserBanned`, `UserUnbanned`, named interface); `user.CredentialsPort` implemented by `identity.internal.CredentialsPortImpl`; synchronous `@EventListener`s: `identity.UserSessionListener` (revoke on delete, `HIGHEST_PRECEDENCE`, and on unban), `post.UserDeletedPostCleanup` (rows, then files `AfterCommit`), `engagement.UserDeletedEngagementCleanup` (comment texts, UNLIKED outbox rows, likes), `social.UserDeletedSocialCleanup`, `notification.UserDeletedDeviceCleanup`, `moderation.UserBannedReportCloser`. `UserManagementService` imports only user, audit, common; force logout goes through the port; the admin detail counts through `UserActivityCountsRepository` (D34). `AdminCreateUserRequest` moved to the user root. Behaviour change worth knowing: the user row is anonymized before the other modules clean up (one transaction, so atomic; before, the cleanup came first). Tests: the cleanup assertions moved from `UserAccountDeletionTest` into one test per listener; new `CredentialsPortImplTest`, `UserSessionListenerTest`, `UserActivityCountsRepositoryTest`. `./mvnw clean test`: 1217 run, 0 failed; without Docker line coverage 90.56%. Violations 139 → 36; what is left is step 3e (engagement and social → notification). | `5fa70f6` |
 | 2026-11-30 | Phase 3, step 3e (D19, D33): `social.events.UserFollowed`/`UserUnfollowed`, `engagement.events.CommentPinned`/`PostUnliked`; `notification.ActivityNotificationListener` (`@ApplicationModuleListener` for follow and pin → `ActivityEventPublisher` → RabbitMQ; plain `@EventListener` removing the inbox row on unfollow and unlike). `ActivityEventPublisher.publish` is synchronous and throws (no `@Async`, no swallowed exception), so the registry retries a failed send; the consumer's dedupe keys are content-based (`follow:actor:recipient`, `pin:commentId`), so a retry cannot notify twice. `AsyncConfig` gets a `taskExecutor` bean (default of `@ApplicationModuleListener`, which is `@Async` without a name). `engagement` and `social` no longer reference `notification`. Tests: `ActivityNotificationListenerTest` (also pins which handler is registry-backed and which synchronous), `ActivityEventPublisherTest` (new; the publisher had none), executor tests, producer tests now check the published events. `./mvnw clean test`: 1227 run, 0 failed. **Violations 36 → 0.** | `1dae48e` |
+| 2026-11-30 | Phase 3, step 3f: `EventPublicationRegistryTest` (Postgres, real V24): commit → listener runs on a `module-listener-*` thread and the publication is deleted (`completion-mode: delete`); rollback → nothing stored or handled; a failing listener → publication kept with `completion_date` null, then `IncompleteEventPublications.resubmitIncompletePublications` completes it (stable over three runs). **Correction to the 3a entry:** `EventPublicationSchemaTest` only counted columns; `PostgresRepositoryTest` pins its configuration, so a nested `@TestConfiguration` is not detected and the registry entity was never scanned. Fixed (imported by class, scanning only `events.jpa.updating`: the archive entity belongs to `completion-mode: archive`); with `status` removed the test now fails with Hibernate's `missing column [status]`. Still not exercised by a test: that the real application registers the entity through the registry's own `@AutoConfigurationPackage` (confirm on a local start against Postgres: the app must boot with `ddl-auto: validate`). `./mvnw clean test`: 1230 run, 0 failed; without Docker line coverage 90.72%. Violations 0. | `d7b79ed` |
 
 ---
 
