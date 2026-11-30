@@ -1,10 +1,10 @@
 package com.rizkysiregar.narrativ.service.feed;
 
 import com.rizkysiregar.narrativ.model.dto.RankingCandidate;
-import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.repository.FollowRepository;
-import com.rizkysiregar.narrativ.repository.ParameterRepository;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
 import com.rizkysiregar.narrativ.repository.PostPaginationRepository;
 import com.rizkysiregar.narrativ.util.RankedCursor;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;

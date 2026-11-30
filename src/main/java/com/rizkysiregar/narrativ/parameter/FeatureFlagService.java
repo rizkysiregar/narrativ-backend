@@ -1,9 +1,9 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.parameter;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
-import com.rizkysiregar.narrativ.repository.ParameterRepository;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

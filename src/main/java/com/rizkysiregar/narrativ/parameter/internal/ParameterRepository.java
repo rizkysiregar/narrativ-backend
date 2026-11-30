@@ -1,6 +1,6 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.parameter.internal;
 
-import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;

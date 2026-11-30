@@ -1,6 +1,6 @@
-package com.rizkysiregar.narrativ.model.dto;
+package com.rizkysiregar.narrativ.parameter.internal;
 
-import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 
 import java.time.LocalDateTime;
 

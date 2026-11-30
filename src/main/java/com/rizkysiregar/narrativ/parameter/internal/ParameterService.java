@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.parameter.internal;
 
 import org.springframework.stereotype.Service;
 

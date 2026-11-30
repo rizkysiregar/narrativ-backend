@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.entity;
+package com.rizkysiregar.narrativ.parameter.internal;
 
 import jakarta.persistence.*;
 import lombok.Getter;

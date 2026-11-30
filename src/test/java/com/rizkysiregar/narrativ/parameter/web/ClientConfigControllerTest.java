@@ -1,8 +1,8 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.parameter.web;
 
 import com.rizkysiregar.narrativ.common.constant.Constants;
-import com.rizkysiregar.narrativ.model.response.ClientConfigResponse;
-import com.rizkysiregar.narrativ.service.FeatureFlagService;
+import com.rizkysiregar.narrativ.parameter.web.ClientConfigResponse;
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

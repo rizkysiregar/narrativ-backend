@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.request;
+package com.rizkysiregar.narrativ.parameter.internal;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.controller;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.model.response.ChatTokenResponse;
 import com.rizkysiregar.narrativ.model.response.DirectMessageResponse;
-import com.rizkysiregar.narrativ.service.FeatureFlagService;
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import com.rizkysiregar.narrativ.service.chat.ChatDirectMessageService;
 import com.rizkysiregar.narrativ.service.chat.ChatTokenService;
 import io.swagger.v3.oas.annotations.Operation;

@@ -1,12 +1,12 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.parameter.web;
 
-import com.rizkysiregar.narrativ.model.dto.AdminParameterDTO;
-import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
+import com.rizkysiregar.narrativ.parameter.internal.AdminParameterDTO;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
-import com.rizkysiregar.narrativ.model.request.CreateParameterRequest;
-import com.rizkysiregar.narrativ.model.request.UpdateParameterRequest;
+import com.rizkysiregar.narrativ.parameter.internal.CreateParameterRequest;
+import com.rizkysiregar.narrativ.parameter.internal.UpdateParameterRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.service.AdminParameterService;
+import com.rizkysiregar.narrativ.parameter.internal.AdminParameterService;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

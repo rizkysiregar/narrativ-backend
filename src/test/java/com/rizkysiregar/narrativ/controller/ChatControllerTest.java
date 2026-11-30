@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.response.ChatTokenResponse;
 import com.rizkysiregar.narrativ.model.response.DirectMessageResponse;
-import com.rizkysiregar.narrativ.service.FeatureFlagService;
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import com.rizkysiregar.narrativ.service.chat.ChatDirectMessageService;
 import com.rizkysiregar.narrativ.service.chat.ChatTokenService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;

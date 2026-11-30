@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.response;
+package com.rizkysiregar.narrativ.parameter.web;
 
 /**
  * What the web and Android apps read at start to decide which features to show. Public, nothing secret in it.

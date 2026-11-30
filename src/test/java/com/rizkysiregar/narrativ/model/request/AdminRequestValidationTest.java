@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.model.request;
 
+import com.rizkysiregar.narrativ.parameter.internal.UpdateParameterRequest;
+import com.rizkysiregar.narrativ.parameter.internal.CreateParameterRequest;
 import com.rizkysiregar.narrativ.model.enums.TemplateCategory;
 import com.rizkysiregar.narrativ.model.enums.TemplateMode;
 import jakarta.validation.Validation;

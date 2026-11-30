@@ -1,16 +1,17 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.parameter.internal;
 
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.dto.AdminParameterDTO;
-import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
+import com.rizkysiregar.narrativ.parameter.internal.AdminParameterDTO;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.model.request.CreateParameterRequest;
-import com.rizkysiregar.narrativ.model.request.UpdateParameterRequest;
+import com.rizkysiregar.narrativ.parameter.internal.CreateParameterRequest;
+import com.rizkysiregar.narrativ.parameter.internal.UpdateParameterRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.repository.ParameterRepository;
+import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
 import com.rizkysiregar.narrativ.common.util.LikePatterns;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.Predicate;

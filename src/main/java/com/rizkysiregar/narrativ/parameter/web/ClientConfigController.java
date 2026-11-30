@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.parameter.web;
 
-import com.rizkysiregar.narrativ.model.response.ClientConfigResponse;
-import com.rizkysiregar.narrativ.service.FeatureFlagService;
+import com.rizkysiregar.narrativ.parameter.web.ClientConfigResponse;
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
