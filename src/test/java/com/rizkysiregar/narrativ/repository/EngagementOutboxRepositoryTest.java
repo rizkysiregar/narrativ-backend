@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.model.entity.EngagementOutboxEntity;
 import org.junit.jupiter.api.Test;
