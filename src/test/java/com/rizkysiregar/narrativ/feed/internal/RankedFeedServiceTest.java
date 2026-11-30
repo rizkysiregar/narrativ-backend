@@ -1,10 +1,9 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.FollowQueries;
-import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
+import com.rizkysiregar.narrativ.parameter.ParameterQueries;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,7 +36,7 @@ class RankedFeedServiceTest {
     @Mock
     private PostPaginationRepository postPaginationRepository;
     @Mock
-    private ParameterRepository parameterRepository;
+    private ParameterQueries parameterQueries;
     @Mock
     private RedisUtil redisUtil;
     @Mock
@@ -92,8 +91,8 @@ class RankedFeedServiceTest {
 
     @Test
     void theWindowComesFromTheParameters() {
-        when(parameterRepository.findByParamKeyStartingWith("feed.ranking."))
-                .thenReturn(List.of(new ParameterEntity("feed.ranking.window_days", "3")));
+        when(parameterQueries.valuesByKeyPrefix("feed.ranking."))
+                .thenReturn(java.util.Map.of("feed.ranking.window_days", "3"));
         LocalDateTime before = LocalDateTime.now().minusDays(3);
 
         RankedFeedService.Slice slice = rankedFeedService.start(RankedFeedService.Feed.SUGGESTIONS, viewerId, true, 0, 10).orElseThrow();

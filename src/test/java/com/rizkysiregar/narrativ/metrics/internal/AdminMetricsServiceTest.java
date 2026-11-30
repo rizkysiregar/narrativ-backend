@@ -5,9 +5,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.rizkysiregar.narrativ.common.config.JacksonConfig;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.moderation.ReportStatus;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.moderation.internal.ReportRepository;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,10 +43,6 @@ class AdminMetricsServiceTest {
     @Mock
     private AdminMetricsRepository metricsRepository;
     @Mock
-    private CommentRepository commentRepository;
-    @Mock
-    private ReportRepository reportRepository;
-    @Mock
     private RedisUtil redisUtil;
 
     private final ObjectMapper objectMapper = new JacksonConfig().objectMapper(new JavaTimeModule());
@@ -57,7 +50,7 @@ class AdminMetricsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminMetricsService(metricsRepository, commentRepository, reportRepository, redisUtil, objectMapper);
+        service = new AdminMetricsService(metricsRepository, redisUtil, objectMapper);
     }
 
     private AdminGrowthDTO growth(GrowthSource source, String granularity, String range, LocalDate from, LocalDate to) {
@@ -264,8 +257,8 @@ class AdminMetricsServiceTest {
                 .thenReturn(new AdminMetricsRepository.UserCounts(10, 7, 2, 1, 1, 3, 5));
         when(metricsRepository.postCounts(todayStart, weekStart, monthStart))
                 .thenReturn(new AdminMetricsRepository.PostCounts(20, 12, 8, 3, 15, 3, 2, 2, 6, 9));
-        when(commentRepository.count()).thenReturn(42L);
-        when(reportRepository.countByStatus(ReportStatus.OPEN)).thenReturn(4L);
+        when(metricsRepository.countComments()).thenReturn(42L);
+        when(metricsRepository.countReportsByStatus("OPEN")).thenReturn(4L);
         Instant now = Instant.parse("2026-11-08T03:00:00Z");
 
         AdminOverviewDTO result = service.overview(TODAY, now);
@@ -286,6 +279,6 @@ class AdminMetricsServiceTest {
 
         assertEquals(cached, service.overview(TODAY, Instant.now()));
 
-        verifyNoInteractions(metricsRepository, commentRepository, reportRepository);
+        verifyNoInteractions(metricsRepository);
     }
 }

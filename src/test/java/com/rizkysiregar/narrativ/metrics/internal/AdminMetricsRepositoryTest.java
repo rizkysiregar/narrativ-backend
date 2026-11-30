@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.metrics.internal;
 
+import com.rizkysiregar.narrativ.moderation.ReportStatus;
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
@@ -162,6 +163,29 @@ class AdminMetricsRepositoryTest extends PostgresRepositoryTest {
         // no bucket for the weeks and months in between, where nothing happened
         assertEquals(Map.of(LocalDate.of(2026, 10, 12), 1L, LocalDate.of(2026, 11, 23), 1L, LocalDate.of(2026, 11, 30), 2L), perWeek);
         assertEquals(Map.of(LocalDate.of(2026, 10, 1), 1L, LocalDate.of(2026, 11, 1), 2L, LocalDate.of(2026, 12, 1), 1L), perMonth);
+    }
+
+    @Test
+    void commentsAreCountedWhateverTheirState() {
+        UserEntity author = data.user("commenter");
+        PostEntity post = data.post(author, "a post");
+        data.comment(author, post, "one");
+        data.comment(author, post, "two");
+
+        assertEquals(2, metrics.countComments());
+    }
+
+    @Test
+    void reportsAreCountedPerStatus() {
+        PostEntity post = data.post(data.user("author"), "reported");
+        // a reporter can report a given post once
+        data.report(data.user("reporter1"), post, ReportStatus.OPEN);
+        data.report(data.user("reporter2"), post, ReportStatus.OPEN);
+        data.report(data.user("reporter3"), post, ReportStatus.DISMISSED);
+
+        assertEquals(2, metrics.countReportsByStatus("OPEN"));
+        assertEquals(1, metrics.countReportsByStatus("DISMISSED"));
+        assertEquals(0, metrics.countReportsByStatus("RESOLVED"));
     }
 
     @Test

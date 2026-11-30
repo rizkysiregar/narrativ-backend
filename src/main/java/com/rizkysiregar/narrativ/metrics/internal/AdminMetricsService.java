@@ -5,8 +5,6 @@ import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.moderation.ReportStatus;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.moderation.internal.ReportRepository;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
@@ -42,8 +40,6 @@ public class AdminMetricsService {
     static final int MAX_YEARS_PER_MONTH_RANGE = 5;
 
     private final AdminMetricsRepository metricsRepository;
-    private final CommentRepository commentRepository;
-    private final ReportRepository reportRepository;
     private final RedisUtil redisUtil;
     private final ObjectMapper objectMapper;
 
@@ -69,8 +65,8 @@ public class AdminMetricsService {
                             users.newToday(), users.newThisWeek(), users.newThisMonth()),
                     new AdminOverviewDTO.Posts(posts.total(), posts.image(), posts.video(), posts.textOnly(), posts.active(),
                             posts.takenDown(), posts.deleted(), posts.newToday(), posts.newThisWeek(), posts.newThisMonth()),
-                    commentRepository.count(),
-                    reportRepository.countByStatus(ReportStatus.OPEN));
+                    metricsRepository.countComments(),
+                    metricsRepository.countReportsByStatus(ReportStatus.OPEN.name()));
         });
     }
 

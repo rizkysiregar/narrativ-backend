@@ -1,9 +1,8 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.social.FollowQueries;
-import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
+import com.rizkysiregar.narrativ.parameter.ParameterQueries;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +44,7 @@ public class RankedFeedService {
     static final long SNAPSHOT_TTL_SECONDS = 30L * 60;
 
     private final PostPaginationRepository postPaginationRepository;
-    private final ParameterRepository parameterRepository;
+    private final ParameterQueries parameterQueries;
     private final FollowQueries followQueries;
     private final RedisUtil redisUtil;
 
@@ -128,9 +127,7 @@ public class RankedFeedService {
     }
 
     private FeedRankingSettings settings() {
-        return FeedRankingSettings.from(parameterRepository.findByParamKeyStartingWith(FeedRankingSettings.PREFIX)
-                .stream()
-                .collect(Collectors.toMap(ParameterEntity::getParamKey, ParameterEntity::getParamValue)));
+        return FeedRankingSettings.from(parameterQueries.valuesByKeyPrefix(FeedRankingSettings.PREFIX));
     }
 
     // the viewer is part of the key: the ranking leaves out whom they follow, so it is theirs alone
