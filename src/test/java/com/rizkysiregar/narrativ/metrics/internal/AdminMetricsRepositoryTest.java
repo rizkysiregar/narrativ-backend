@@ -2,11 +2,11 @@ package com.rizkysiregar.narrativ.metrics.internal;
 
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
-import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
-import com.rizkysiregar.narrativ.model.enums.MediaType;
+import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,7 +113,7 @@ class AdminMetricsRepositoryTest extends PostgresRepositoryTest {
         media(withVideo, MediaType.VIDEO);
         data.post(author, "text", now.minusDays(20));
         PostEntity taken = data.post(author, "taken down", now.minusDays(100));
-        taken.setModerationStatus(com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN);
+        taken.setModerationStatus(com.rizkysiregar.narrativ.post.ModerationStatus.TAKEN_DOWN);
         em.persistAndFlush(taken);
         PostEntity deleted = data.post(author, "deleted", now.minusDays(100));
         deleted.setDeleted(true);

@@ -2,13 +2,13 @@ package com.rizkysiregar.narrativ.support;
 
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.model.entity.LikeEntity;
-import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.social.internal.UserBlockEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.MediaType;
-import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.post.MediaType;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.model.enums.ReportReason;
 import com.rizkysiregar.narrativ.model.enums.ReportStatus;
 import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
