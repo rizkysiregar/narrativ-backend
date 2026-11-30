@@ -491,6 +491,16 @@ experiment: `"module"` allows only the module's root API, each named interface n
 - [x] **4b** `@ApplicationModule(displayName, allowedDependencies)` in a `package-info.java` per module, from the table; syntax for named interfaces confirmed; each module gets a short Javadoc of its responsibility.
 - [x] **4c** Replace the ratchet by `ApplicationModules.of(...).verify()` (keep the test that pins the 16 modules).
 - [ ] **4d** `@ApplicationModuleTest` for `post`, `engagement`, `moderation`, `user` (what each module needs from the others is mocked or stubbed; `Scenario` for the event flows that cross a boundary).
+      Probe on 2026-11-30 (the simplest module, `legal`): `@ApplicationModuleTest` bootstraps one module's beans, but
+      the application's auto-configurations still load, so the context fails on `DataSource` ("no suitable driver")
+      and would next need Redis, RabbitMQ, Kafka, mail and MinIO. `@ApplicationModuleTest` has no `properties`
+      attribute (use `@TestPropertySource`) and takes `webEnvironment`, `mode`, `extraIncludes`, `module`, `classes`.
+      So 4d starts with one shared composed annotation (working name `@NarrativModuleTest`): `@ApplicationModuleTest`
+      with `spring.config.name` pointing at a non-existent file (as `ModulithModel` does), a Postgres Testcontainer
+      (skipped without Docker via `DockerTestsCondition`), the infrastructure auto-configurations excluded (Redis,
+      RabbitMQ, Kafka, mail, Quartz, MinIO config), and `@MockitoBean` for the API beans of the modules it uses. Then
+      one test per module (`post`, `engagement`, `moderation`, `user`) and a `Scenario` test for one flow that crosses a
+      boundary (e.g. `UserDeleted` reaching `post` and `engagement`).
 - [x] **4e** `Documenter` output in `docs/modules/` (C4 component diagram, one diagram and canvas per module); decide: generated in a test (committed) or by a Maven profile; link from README.
 - [x] **4f** README: replace the "Project structure" section (still the layer layout) with the module layout, the module diagram, and links to this doc and ADR 0002; update ADR 0002 if the final graph differs (D35).
 - [x] **4g** Jenkins: the Test stage without Docker must still pass (it does locally with `-Dnarrativ.docker-tests=false`); check the real pipeline.
