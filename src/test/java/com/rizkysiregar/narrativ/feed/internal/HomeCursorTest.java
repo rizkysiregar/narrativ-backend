@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.util;
+package com.rizkysiregar.narrativ.feed.internal;
 
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;

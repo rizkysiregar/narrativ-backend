@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.post.internal;
 
 
-import com.rizkysiregar.narrativ.repository.PostPaginationRepository;
+import com.rizkysiregar.narrativ.feed.internal.PostPaginationRepository;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
@@ -13,10 +13,10 @@ import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import com.rizkysiregar.narrativ.post.internal.VideoThumbnailRequestedEvent;
 import com.rizkysiregar.narrativ.post.internal.PostEventPublisher;
 import com.rizkysiregar.narrativ.post.PostCountDTO;
-import com.rizkysiregar.narrativ.model.dto.PostSearchHit;
+import com.rizkysiregar.narrativ.feed.internal.PostSearchHit;
 import com.rizkysiregar.narrativ.post.internal.CreatePostResponse;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlResponse;
-import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
+import com.rizkysiregar.narrativ.feed.internal.PostFeedResponse;
 import com.rizkysiregar.narrativ.post.PostMediaResponse;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
@@ -33,10 +33,10 @@ import com.rizkysiregar.narrativ.post.internal.MediaCleanupService;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.storage.UploadedObjectStats;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
-import com.rizkysiregar.narrativ.service.feed.RankedFeedService;
-import com.rizkysiregar.narrativ.util.FeedCursor;
-import com.rizkysiregar.narrativ.util.HomeCursor;
-import com.rizkysiregar.narrativ.util.RankedCursor;
+import com.rizkysiregar.narrativ.feed.internal.RankedFeedService;
+import com.rizkysiregar.narrativ.feed.internal.FeedCursor;
+import com.rizkysiregar.narrativ.feed.internal.HomeCursor;
+import com.rizkysiregar.narrativ.feed.internal.RankedCursor;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.Paging;
 import com.rizkysiregar.narrativ.common.util.SearchTerm;

@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.util;
+package com.rizkysiregar.narrativ.feed.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Where a page of a ranked feed ended: the ranking it was cut from (kept for a while, see
- * {@link com.rizkysiregar.narrativ.service.feed.RankedFeedService}), how far into it, and where the ranked posts
+ * {@link com.rizkysiregar.narrativ.feed.internal.RankedFeedService}), how far into it, and where the ranked posts
  * start in time. Once the ranking is used up or gone, the feed goes on by date from {@code windowStart}, so no post
  * of the ranking can come back. Opaque to clients, like {@link FeedCursor}, which it is told apart from by a prefix.
  */

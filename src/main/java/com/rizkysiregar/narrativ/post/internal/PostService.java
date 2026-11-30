@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.post.internal;
 
 import com.rizkysiregar.narrativ.post.internal.CreatePostResponse;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlResponse;
-import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
+import com.rizkysiregar.narrativ.feed.internal.PostFeedResponse;
 import com.rizkysiregar.narrativ.post.internal.AddPostRequest;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
@@ -15,7 +15,7 @@ import java.util.UUID;
 public interface PostService {
     /**
      * The feeds page either by number ({@code page}) or, when {@code cursor} is given, after the post it points at
-     * ({@link com.rizkysiregar.narrativ.util.FeedCursor}). A cursor page has no totals (they are -1) and ignores page.
+     * ({@link com.rizkysiregar.narrativ.feed.internal.FeedCursor}). A cursor page has no totals (they are -1) and ignores page.
      */
     PaginatedResponse<PostFeedResponse> getExplorePosts(int page, int size, String cursor, UUID userId, boolean mediaOnly);
     PaginatedResponse<PostFeedResponse> getFollowingPosts(int page, int size, String cursor, UUID viewerId);

@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.post.web;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.post.internal.CreatePostResponse;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlResponse;
-import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
+import com.rizkysiregar.narrativ.feed.internal.PostFeedResponse;
 import com.rizkysiregar.narrativ.post.internal.AddPostRequest;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;

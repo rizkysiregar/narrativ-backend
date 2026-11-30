@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.post.internal;
 
 
-import com.rizkysiregar.narrativ.repository.PostPaginationRepository;
+import com.rizkysiregar.narrativ.feed.internal.PostPaginationRepository;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
@@ -15,10 +15,10 @@ import com.rizkysiregar.narrativ.post.internal.VideoThumbnailRequestedEvent;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.post.internal.PostEventPublisher;
 import com.rizkysiregar.narrativ.storage.ObjectStat;
-import com.rizkysiregar.narrativ.model.dto.PostSearchHit;
+import com.rizkysiregar.narrativ.feed.internal.PostSearchHit;
 import com.rizkysiregar.narrativ.post.internal.CreatePostResponse;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlResponse;
-import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
+import com.rizkysiregar.narrativ.feed.internal.PostFeedResponse;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
@@ -27,10 +27,10 @@ import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.*;
 import com.rizkysiregar.narrativ.post.internal.PostServiceImpl;
-import com.rizkysiregar.narrativ.service.feed.RankedFeedService;
-import com.rizkysiregar.narrativ.util.FeedCursor;
-import com.rizkysiregar.narrativ.util.HomeCursor;
-import com.rizkysiregar.narrativ.util.RankedCursor;
+import com.rizkysiregar.narrativ.feed.internal.RankedFeedService;
+import com.rizkysiregar.narrativ.feed.internal.FeedCursor;
+import com.rizkysiregar.narrativ.feed.internal.HomeCursor;
+import com.rizkysiregar.narrativ.feed.internal.RankedCursor;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

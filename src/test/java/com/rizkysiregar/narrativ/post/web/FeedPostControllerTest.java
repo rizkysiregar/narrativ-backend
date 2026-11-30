@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlRequest;
 import com.rizkysiregar.narrativ.post.internal.CreatePostResponse;
 import com.rizkysiregar.narrativ.post.internal.CreatePostUploadUrlResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
+import com.rizkysiregar.narrativ.feed.internal.PostFeedResponse;
 import com.rizkysiregar.narrativ.post.internal.PostService;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
