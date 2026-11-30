@@ -55,7 +55,7 @@ class EngagementEventSerializationTest {
         byte[] bytes = serializer().serialize("topic", event);
 
         try (JacksonJsonDeserializer<EngagementEvent> deserializer = new JacksonJsonDeserializer<>(EngagementEvent.class)) {
-            deserializer.addTrustedPackages("com.rizkysiregar.narrativ.messaging.event");
+            deserializer.addTrustedPackages("com.rizkysiregar.narrativ.engagement.internal");
             deserializer.setUseTypeHeaders(false);
             assertEquals(event, deserializer.deserialize("topic", bytes));
         }

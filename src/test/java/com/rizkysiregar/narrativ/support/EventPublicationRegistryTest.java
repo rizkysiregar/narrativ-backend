@@ -5,12 +5,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.DeferredImportSelector;
-import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.modulith.events.IncompleteEventPublications;
@@ -33,38 +29,18 @@ import static org.awaitility.Awaitility.await;
  * The event publication registry end to end, on Postgres with the real V24 table (docs/modulith-migration.md, D5,
  * D33): an event published in a transaction is stored with it, its {@code @ApplicationModuleListener} runs after the
  * commit on the module listener executor, a completed publication is deleted, and one whose listener failed stays
- * until it is resubmitted. The slice cannot load the registry's package-private auto-configurations by class, so a
- * deferred selector names them.
+ * until it is resubmitted. The registry is loaded through Spring Boot's auto-configuration import path
+ * ({@link WithModulithEventRegistry}) and its entity is NOT scanned by hand: if the registry did not register its own
+ * entity, the first publication would fail with 'Unknown entity type'.
  */
-@Import({AsyncConfig.class, EventPublicationRegistryTest.WithTheRegistryEntities.class, EventPublicationRegistryTest.RegistryConfigurations.class,
-        EventPublicationRegistryTest.PingLog.class, EventPublicationRegistryTest.PingListener.class})
+@WithModulithEventRegistry
+@Import({AsyncConfig.class, EventPublicationRegistryTest.PingLog.class, EventPublicationRegistryTest.PingListener.class})
 @TestPropertySource(properties = "spring.modulith.events.completion-mode=delete")
 // the test of the listener must not run inside the rolled back transaction of the data JPA test
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class EventPublicationRegistryTest extends PostgresRepositoryTest {
 
     record Ping(UUID id) {
-    }
-
-    /**
-     * The registry's entities next to the application's. A normal application gets them through the registry's own
-     * {@code @AutoConfigurationPackage}; the slice, which imports the configurations by hand, names them.
-     */
-    @TestConfiguration
-    @EntityScan(basePackages = {"com.rizkysiregar.narrativ", "org.springframework.modulith.events.jpa.updating"})
-    static class WithTheRegistryEntities {
-    }
-
-    static class RegistryConfigurations implements DeferredImportSelector {
-        @Override
-        public String[] selectImports(AnnotationMetadata importingClassMetadata) {
-            return new String[]{
-                    "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration",
-                    // the JPA repository first: the registry of the core configuration is conditional on it
-                    "org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration",
-                    "org.springframework.modulith.events.config.EventPublicationAutoConfiguration",
-                    "org.springframework.modulith.events.jackson.JacksonEventSerializationConfiguration"};
-        }
     }
 
     /** What the listener saw; a plain bean, because the listener itself is an AOP proxy (@Async, @Transactional). */

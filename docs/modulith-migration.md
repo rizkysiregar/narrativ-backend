@@ -148,7 +148,6 @@ flowchart TD
     user --> audit
     social --> user
     post --> user
-    post --> social
     post --> storage
     engagement --> post
     engagement --> social
@@ -158,6 +157,7 @@ flowchart TD
     feed --> social
     feed --> user
     feed --> parameter
+    feed --> storage
     notification --> user
     notification --> social
     notification --> post
@@ -176,9 +176,6 @@ flowchart TD
     chat --> user
     chat --> social
     chat --> parameter
-    metrics --> user
-    metrics --> post
-    metrics --> engagement
     metrics --> moderation
 ```
 
@@ -191,6 +188,9 @@ flowchart TD
   reaches credentials through its own `CredentialsPort`, implemented in `identity` (D16).
 - `audit`, `storage`, `email`, `parameter` (except `→ audit`), `legal` are leaves.
 - Every module may depend on `common`; `common` depends on no module.
+- **Checked against the code on 2026-11-30 (after Phase 3):** the real module dependencies equal this graph exactly
+  (`feed → storage` was added by D35; `metrics → user/post/engagement` and `post → social` are gone since `metrics` has
+  its own read queries (D3, D31) and `post` no longer reads the block table). `common` imports no module.
 - This graph is the target. If an implementation step needs an edge that is not here, stop and record a decision in §5.
 
 ### 3.4 Class → module mapping (starting point for Phase 1)
@@ -358,6 +358,7 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D32 | **`CredentialsPort`** is defined in the `user` root and implemented by `identity` (D16): `confirmsIdentity`, `unusablePasswordHash`, `createSeededUser(AdminCreateUserRequest)`, `revokeSessions`. `AdminCreateUserRequest` moves to the `user` root so `identity` may use it; `identity` keeps its own account creation, username/e-mail checks and audit entry for seeded users. Lifecycle facts are events (`UserDeleted`, `UserBanned`, `UserUnbanned`); force logout is a command through the port. | accepted 2026-11-30 (technical default) |
 | D33 | **Notification fan-out events** (§4.1, D19): `social.events.UserFollowed`, `social.events.UserUnfollowed`, `engagement.events.CommentPinned`, `engagement.events.PostUnliked`. The forwarding of `UserFollowed` and `CommentPinned` to RabbitMQ is an `@ApplicationModuleListener` in `notification` backed by the event publication registry (durable, retried; the listener propagates publish failures); the inbox removals on unfollow and unlike are plain sync listeners in the publisher's transaction. | accepted 2026-11-30 (question A answered by the owner), implemented `1dae48e` |
 | D34 | The counts of the admin user detail (live posts, comments, followers, following) come from `UserActivityCountsRepository`, one read-only native statement of the user module on the posts, comments and follows tables (read-side exception, like D3 and D18). A dependency of `user` on `post`, `engagement` and `social` for four numbers would recreate a cycle: all three depend on `user`. | accepted 2026-11-30 (technical default), implemented `5fa70f6` |
+| D35 | `feed → storage` joins the dependency graph (§3.3): the feed presigns the media URLs of the posts it lists (`FileStorageService`), which `PostServiceImpl` did before the D12 split. Same direction as `post → storage`; `storage` stays a leaf. | accepted 2026-11-30 (technical default; found by the review checkpoint) |
 | D21 | Viewer-relative views of other users (public profile by id/username, user search; they hide users blocked either way) move from `AuthService` to **`social`**, together with `UserSearchController`. `user` keeps only the own account and admin management. HTTP paths do not change. Done in Phase 2. | accepted 2026-11-30, implemented `d432264` |
 
 ---
@@ -404,12 +405,12 @@ Moves are done with `scripts/modulith/move_classes.py <moves-file>`; each module
 -empty -delete`, check the diff only touches `package`/`import` lines and inline fully qualified names, and run
 `./mvnw clean test` (without `clean`, stale surefire reports of the old packages inflate the test count).
 
-Per module:
-- [ ] Move classes per §3.4 straight into the final layout: `<module>/` (API), `<module>/web`, `<module>/internal`
+Per module (done for all 16 modules, see the checklist in §7):
+- [x] Move classes per §3.4 straight into the final layout: `<module>/` (API), `<module>/web`, `<module>/internal`
       (no code changes besides package and imports; widen visibility to `public` only if a move requires it).
-- [ ] Move the matching tests to the same packages.
-- [ ] `./mvnw test` green (the Modulith violation count may rise during Phase 1, D9).
-- [ ] Add the commit hash to `.git-blame-ignore-revs`; tick the module in §7.
+- [x] Move the matching tests to the same packages.
+- [x] `./mvnw test` green (the Modulith violation count may rise during Phase 1, D9).
+- [x] Add the commit hash to `.git-blame-ignore-revs`; tick the module in §7.
 
 At the end of Phase 1:
 - [x] Delete `scripts/modulith/` (the moves files stay in git history; removed in `13a7d8c`).
@@ -455,7 +456,7 @@ Exit: every remaining violation is one of the Phase 3 items above. **Met 2026-11
       *synchronous in the transaction* vs. *after commit* and write it into D4 before coding.
 - [x] **3c** `user.events`: `UserDeleted`, `UserBanned`, `UserUnbanned`; split `UserManagementService`; each module
       handles its own cleanup (post, engagement, social, moderation, notification, chat).
-- [ ] **3d** D16: `CredentialsPort` in `user`, implemented by `identity`; token revocation via the user events.
+- [x] **3d** D16: `CredentialsPort` in `user`, implemented by `identity`; token revocation via the user events.
 - [x] **3e** engagement/social → notification: application events instead of direct `NotificationInboxService` and
       `ActivityEventPublisher` calls (D6, D19).
 - [x] ~~Move `UserBlockService` → `ChatBlockSync` event into `social.events`~~ (done in Phase 2 with D22).
@@ -465,15 +466,36 @@ Exit: `ApplicationModules.detectViolations()` is empty. **Met 2026-11-30** (ratc
 
 ### Phase 4 – Lock it in
 
-- [ ] Replace the ratchet with `ApplicationModules.of(...).verify()`.
-- [ ] Add `@ApplicationModule(allowedDependencies = ...)` per module matching §3.3.
-- [ ] `@ApplicationModuleTest` for at least `post`, `engagement`, `moderation`, `user`.
-- [ ] Generate docs with `Documenter` into `docs/modules/` (C4 component diagram, per-module diagrams, canvases);
-      decide whether generation runs in a test or a Maven profile.
-- [ ] README: architecture section with the module diagram and a link to this doc and ADR 0002.
-- [ ] Check Jenkins pipeline still passes (Test stage runs without Docker).
+Input, computed from the code on 2026-11-30 (dependency and the named interface it uses; "(root)" = the module's API
+in its root package). Phase 4 turns this into `@ApplicationModule(allowedDependencies = ...)`; whether `"module"` alone
+allows all of a module's interfaces or needs `"module::name"` is to be confirmed by experiment in 4b.
 
-Exit: CI fails on any boundary violation; docs generated; README updated. Merge `refactor/spring-modulith` to `master`.
+| Module | Allowed dependencies |
+|---|---|
+| `audit`, `email`, `legal`, `storage` | none |
+| `parameter` | audit |
+| `user` | audit, storage |
+| `identity` | audit, email, user (root, entity, events) |
+| `social` | user (root, entity, events) |
+| `post` | storage, user (root, entity, events) |
+| `engagement` | post (root, entity), social, user (root, entity, events) |
+| `feed` | engagement, parameter, post (root, entity), social, storage, user (root, entity) |
+| `chat` | parameter, social (root, events), user (root, entity) |
+| `moderation` | audit, engagement (root, entity), notification, post (root, entity), storage, user (root, entity, events) |
+| `notification` | audit, email, engagement (root, events), parameter, post (root, entity, events), social (root, events), storage, user (root, entity, events) |
+| `metrics` | moderation |
+| `common` (open) | none |
+
+- [ ] **4a** Run the application once against the compose infrastructure (residual risk 1), and settle risk 2.
+- [ ] **4b** `@ApplicationModule(displayName, allowedDependencies)` in a `package-info.java` per module, from the table; confirm the syntax for named interfaces; each module gets a short Javadoc of its responsibility.
+- [ ] **4c** Replace the ratchet by `ApplicationModules.of(...).verify()` (keep the test that pins the 16 modules).
+- [ ] **4d** `@ApplicationModuleTest` for `post`, `engagement`, `moderation`, `user` (what each module needs from the others is mocked or stubbed; `Scenario` for the event flows that cross a boundary).
+- [ ] **4e** `Documenter` output in `docs/modules/` (C4 component diagram, one diagram and canvas per module); decide: generated in a test (committed) or by a Maven profile; link from README.
+- [ ] **4f** README: replace the "Project structure" section (still the layer layout) with the module layout, the module diagram, and links to this doc and ADR 0002; update ADR 0002 if the final graph differs (D35).
+- [ ] **4g** Jenkins: the Test stage without Docker must still pass (it does locally with `-Dnarrativ.docker-tests=false`); check the real pipeline.
+- [ ] **4h** Merge `refactor/spring-modulith` into `master` (plain merge commit, so the hashes in `.git-blame-ignore-revs` stay valid).
+
+Exit: CI fails on any boundary violation or dependency that is not allowed; docs generated; README updated; merged to `master`.
 
 ### Phase 5 – Optional follow-ups
 
@@ -498,13 +520,12 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 3 – Events | done | `UserDeleted`/`UserBanned`/`UserUnbanned` + `CredentialsPort`, notification fan-out events on the registry; violations 139 → **0** | #130–#131 |
 | 4 – Lock it in | not started | | |
 
-Build on `refactor/modulith-engagement-api` (`41538aa`, to be merged): 1206 tests, 0 failed; line coverage without Docker 90.6%
-(gate 0.90). `master` has not moved since the branch was cut. Violations: 2534 (layers) → 1061 (end of Phase 1) →
-139 now (99 non-exposed, 40 cycles).
-
+Build on `refactor/spring-modulith` (`4b9574e`): 1230 tests, 0 failed; line coverage 90.7% without Docker (the Jenkins
+case; gate 0.90). `master` has not moved since the branch was cut (the branch is 117 commits ahead, 0 behind).
+Violations: 2534 (layers) → 1061 (end of Phase 1) → 139 (end of Phase 2) → **0** (end of Phase 3, ratchet at 0).
 
 **Active phase:** 4 – Lock it in
-**Next task:** Phase 3 exit is met (0 violations). Phase 4: replace the ratchet by `ApplicationModules.verify()`, `@ApplicationModule(allowedDependencies = ...)` per module from §3.3, `@ApplicationModuleTest` for post/engagement/moderation/user, `Documenter` output in `docs/modules/`, README architecture section, check the Jenkins pipeline.
+**Next task:** Phase 4 step 4a (start the whole application once against the compose infrastructure; settle the external-consumer question), then 4b (`allowedDependencies` per module from the table in Phase 4).
 
 ### Phase 1 module checklist
 
@@ -586,6 +607,40 @@ Every pair matches §3.5; no unexpected edge appeared.
 All of them sit in two classes: `UserManagementService` (deletion and ban orchestration) and the direct notification
 calls of engagement and social. The 40 cycles are the same edges seen as slices.
 
+### Review checkpoint after Phase 3 (2026-11-30)
+
+The plan was re-checked against the code and against `master`, not against its own log.
+
+**Verified (by tool, not by memory)**
+
+| Check | Result |
+|---|---|
+| Build on the merged integration branch | `./mvnw clean test`: 1230 run, 0 failed, 1 skipped; without Docker (Jenkins case) line coverage 90.72%, gate 0.90 |
+| Modulith | 16 modules (pinned by `ModularityTests`), 0 violations incl. cycles, ratchet at 0 |
+| Real module dependencies vs. target graph §3.3 | equal; one edge added (D35), four unused edges removed; `common` imports no module |
+| HTTP contract vs. `master` | 91 endpoints (method + full path) identical, same number of mapping annotations (104) |
+| RabbitMQ topology | all 30 queue/exchange/routing constants and the whole bean section of `RabbitMQConfig` identical to `master` |
+| Kafka | `KafkaConfig` body identical; `kafka.yml` differs only by the two package settings of D24 |
+| Database | one new migration, `V24__event_publication.sql`; nothing existing touched |
+| Event registry | `EventPublicationSchemaTest` (Hibernate `validate`, fails with `missing column [status]`) and `EventPublicationRegistryTest` (commit, rollback, failure + resubmission) on Postgres; the registry now loads through Spring Boot's own auto-configuration import path and registers its entity without a hand-written scan |
+| Stale references | none to the old packages in `src/main`; 3 broken `{@link}`s and one old trusted package in a test fixed |
+
+**Corrections found by this review**
+- `EventPublicationSchemaTest` (PR #129) only counted columns until PR #131; the log of step 3f has the details.
+- The status paragraph of §7 and the checkbox of step 3d were stale; fixed.
+- `feed → storage` was missing from the target graph (D35).
+
+**Deviations from the plan as first written** (all recorded as decisions): the response envelope scope (D25), moderation/admin lists moved to the table owners (D30), `CredentialsPort` (D16, D32), the user module's own count query (D34), D12 extended to the post detail, registry for the notification fan-out (D33), and one behaviour change worth remembering: on account deletion the user row is anonymized before the other modules clean up (one transaction, so still atomic).
+
+**Residual risks (not covered by a test)**
+1. **A real application start.** The registry registering its own entity is proven through Spring Boot's import mechanism, but nobody has started the whole application (`ddl-auto: validate` against Postgres, Redis, RabbitMQ, Kafka) since Phase 0. Do it once locally with `docker-compose.yml` before merging to `master`.
+2. **External consumers of RabbitMQ messages.** The Java class name in the `__TypeId__` header changed for every event class that moved (D24 shows the Java listeners ignore it). A consumer outside this repository (the media worker for `VideoThumbnailRequested`/`Generated`, Marpokat) must not read that header. Confirm with whoever owns them.
+3. **Republish on restart with several replicas.** `republish-outstanding-events-on-restart: true` hands every unfinished publication to its listener at each restart, also while another instance may still be working on it; consumers deduplicate by content (Redis), so a duplicate is harmless, but it is a property of the setup. Check how many replicas run.
+4. **The event table is new operational surface.** With `completion-mode: delete` only undelivered events stay; a permanently failing listener would accumulate rows (and be retried at every restart). A dashboard or alert on `SELECT COUNT(*) FROM event_publication` is worth adding in Phase 5.
+5. **Tests ignore module boundaries.** Modulith checks `src/main` only; tests may import internals of other modules (a few do, e.g. a repository test creating follows). Fine for now; `@ApplicationModuleTest` (Phase 4) is where it would bite.
+
+**Verdict:** Phases 0 to 3 are complete and verified; nothing blocks Phase 4. Risks 1 and 2 should be closed before the merge to `master`, not before Phase 4 starts.
+
 ### Log
 
 | Date | Change | Commit |
@@ -639,6 +694,7 @@ calls of engagement and social. The 40 cycles are the same edges seen as slices.
 | 2026-11-30 | Phase 3, steps 3c and 3d (D4, D16, D32, D34): `user.events` (`UserDeleted`, `UserBanned`, `UserUnbanned`, named interface); `user.CredentialsPort` implemented by `identity.internal.CredentialsPortImpl`; synchronous `@EventListener`s: `identity.UserSessionListener` (revoke on delete, `HIGHEST_PRECEDENCE`, and on unban), `post.UserDeletedPostCleanup` (rows, then files `AfterCommit`), `engagement.UserDeletedEngagementCleanup` (comment texts, UNLIKED outbox rows, likes), `social.UserDeletedSocialCleanup`, `notification.UserDeletedDeviceCleanup`, `moderation.UserBannedReportCloser`. `UserManagementService` imports only user, audit, common; force logout goes through the port; the admin detail counts through `UserActivityCountsRepository` (D34). `AdminCreateUserRequest` moved to the user root. Behaviour change worth knowing: the user row is anonymized before the other modules clean up (one transaction, so atomic; before, the cleanup came first). Tests: the cleanup assertions moved from `UserAccountDeletionTest` into one test per listener; new `CredentialsPortImplTest`, `UserSessionListenerTest`, `UserActivityCountsRepositoryTest`. `./mvnw clean test`: 1217 run, 0 failed; without Docker line coverage 90.56%. Violations 139 → 36; what is left is step 3e (engagement and social → notification). | `5fa70f6` |
 | 2026-11-30 | Phase 3, step 3e (D19, D33): `social.events.UserFollowed`/`UserUnfollowed`, `engagement.events.CommentPinned`/`PostUnliked`; `notification.ActivityNotificationListener` (`@ApplicationModuleListener` for follow and pin → `ActivityEventPublisher` → RabbitMQ; plain `@EventListener` removing the inbox row on unfollow and unlike). `ActivityEventPublisher.publish` is synchronous and throws (no `@Async`, no swallowed exception), so the registry retries a failed send; the consumer's dedupe keys are content-based (`follow:actor:recipient`, `pin:commentId`), so a retry cannot notify twice. `AsyncConfig` gets a `taskExecutor` bean (default of `@ApplicationModuleListener`, which is `@Async` without a name). `engagement` and `social` no longer reference `notification`. Tests: `ActivityNotificationListenerTest` (also pins which handler is registry-backed and which synchronous), `ActivityEventPublisherTest` (new; the publisher had none), executor tests, producer tests now check the published events. `./mvnw clean test`: 1227 run, 0 failed. **Violations 36 → 0.** | `1dae48e` |
 | 2026-11-30 | Phase 3, step 3f: `EventPublicationRegistryTest` (Postgres, real V24): commit → listener runs on a `module-listener-*` thread and the publication is deleted (`completion-mode: delete`); rollback → nothing stored or handled; a failing listener → publication kept with `completion_date` null, then `IncompleteEventPublications.resubmitIncompletePublications` completes it (stable over three runs). **Correction to the 3a entry:** `EventPublicationSchemaTest` only counted columns; `PostgresRepositoryTest` pins its configuration, so a nested `@TestConfiguration` is not detected and the registry entity was never scanned. Fixed (imported by class, scanning only `events.jpa.updating`: the archive entity belongs to `completion-mode: archive`); with `status` removed the test now fails with Hibernate's `missing column [status]`. Still not exercised by a test: that the real application registers the entity through the registry's own `@AutoConfigurationPackage` (confirm on a local start against Postgres: the app must boot with `ddl-auto: validate`). `./mvnw clean test`: 1230 run, 0 failed; without Docker line coverage 90.72%. Violations 0. | `d7b79ed` |
+| 2026-11-30 | Review checkpoint after Phase 3 (§7): integration branch merged (#130, #131; tree identical to the tested tip), 1230 tests, 0 violations; real dependency graph equals §3.3 (+ D35); HTTP contract (91 endpoints), RabbitMQ topology and Kafka config identical to `master`; registry now proven through Spring Boot's auto-configuration import path; 3 stale javadoc links and an old trusted package in a test fixed; plan tidied (status paragraph, checkboxes, graph, Phase 4 steps 4a–4h with the allowed-dependencies table, risks). Verdict: nothing blocks Phase 4. | (this PR) |
 
 ---
 
@@ -655,6 +711,9 @@ calls of engagement and social. The 40 cycles are the same edges seen as slices.
 | **Package names** inside strings or annotations (`basePackages`, `spring.json.trusted.packages`, ...): the mover only rewrites class names, so a package-scoped setting silently stops matching (this happened with the response envelope, D25) | after every move run the package-string check in §9; the only one left is `spring.json.trusted.packages` in `kafka.yml`, to update with `EngagementEvent` (D24) |
 | Test configuration discovery: `@DataJpaTest`/`@WebMvcTest`/`@SpringBootTest` without explicit classes take the first `@SpringBootConfiguration` found walking up from the test's package; once tests are grouped by module, that can be another test's nested `TestApp` in the same package (happened in `engagement.internal`) | `PostgresRepositoryTest` names `NarrativApplication` explicitly; tests with a nested `@SpringBootConfiguration` (security tests in `identity.internal`, `EngagementEventConsumerKafkaTest`, `ApiLanguageIntegrationTest`, `OpenApiResponseEnvelopeTest`) must not share a package with a slice test that relies on discovery |
 | Fully qualified class names inside strings: JPQL in repositories uses `com.rizkysiregar.narrativ.model.enums.<Enum>.<VALUE>` (e.g. `UserStatus`, `ModerationStatus`, `Report*`, `NotificationType`); `kafka.yml` names event classes. IDE moves do not update them and the failure only shows at startup or at runtime | after every move: `grep -rn 'com.rizkysiregar.narrativ.model' src/main` must show only real imports; run the repository tests with Docker (they are skipped without it); D24 for message formats |
+| An external consumer reads the `__TypeId__` header (Java class name) of RabbitMQ messages | D24 shows the Java listeners ignore it; confirm with the owners of the media worker and Marpokat before the merge to `master` (residual risk 2) |
+| Registry events pile up or are republished at every restart | `completion-mode: delete`, content-based dedupe in consumers; watch `event_publication` (Phase 5) |
+| The real application never started since Phase 0 | start it once against `docker-compose.yml` (step 4a) |
 | Long-lived branch diverging from `master` | merge `master` into the branch regularly; keep phases small |
 
 ---
