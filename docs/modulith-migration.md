@@ -407,7 +407,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** move module `identity` (next in the Phase 1 order), on branch `refactor/modulith-identity`.
+**Next task:** move module `post` (next in the Phase 1 order), on branch `refactor/modulith-post`.
 
 ### Phase 1 module checklist
 
@@ -423,7 +423,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | metrics | ☑ | ☑ | `af27b65` |
 | social | ☑ | ☑ | `c35ba00` |
 | user | ☑ | ☑ | `daa51e2` |
-| identity | ☐ | ☐ | |
+| identity | ☑ | ☑ | `5981f81` |
 | post | ☐ | ☐ | |
 | engagement | ☐ | ☐ | |
 | feed | ☐ | ☐ | |
@@ -458,6 +458,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 1, `metrics`: Everything in `metrics.internal` (service, read-side repository, DTOs, enums) except `AdminMetricsController` → `metrics.web`; no API (D3). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2144 → 2074. | `af27b65` |
 | 2026-11-30 | Phase 1, `social`: Everything in `social.internal` (follow/block services, entities, repositories, follow responses) except the three controllers and `UserSearchRequest` → `social.web`; no API yet (other modules still use `FollowRepository`/`UserBlockRepository` until Phase 2). JPQL constructor expressions (`SELECT new ...FollowUserResponse`) rewritten by the mover. First full run: `SecurityHardeningTest` (401 → 404) and `EngagementEventConsumerKafkaTest` (send timeout) failed; both pass in isolation and the next `./mvnw clean test` was green (1166 run, 0 failed) – flaky, watch it. Modulith violations 2074 → 2146 (repositories now internal, used by 10 classes elsewhere; Phase 2). | `c35ba00` |
 | 2026-11-30 | Phase 1, `user`: API in `user`: `UserManagementService` (ban from `moderation`), `ProfileImageUrlResolver`, `UsernameGenerator`, `UsernameRules`, `PublicUserDTO`, `BanUserRequest`, `BanMessages`, `UserStatus`, `Role`; `UserEntity` → `user.entity` (named interface in Phase 2, D2); repository, `ProfileImageService`, DTOs, requests → `user.internal`; 3 controllers → `user.web`. Dozens of `UserStatus` names in JPQL rewritten; repository tests green. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2146 → 2050. | `daa51e2` |
+| 2026-11-30 | Phase 1, `identity`: Everything in `identity.internal` (auth, JWT, OTP, Google, `SecurityConfig`, `JwtFilter`, `UserDetailsServiceImpl`, DTOs, requests) except `AuthController`, `GoogleSignInConfigController` → `identity.web`; no API. Remaining outside users: `UserManagementService` (D16), `UserSearchController` (D21), e-mail change endpoints of `UserAccountController` (D23). Security config tests (`SecurityHardeningTest`, `CorsOriginsPropertyTest`, ...) and the identity request tests moved along. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2050 → 1860. | `5981f81` |
 | 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 

@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.user;
 
 import com.rizkysiregar.narrativ.service.MediaCleanupService;
 import com.rizkysiregar.narrativ.service.ReportClosingService;
-import com.rizkysiregar.narrativ.service.AuthService;
+import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.service.UserDeviceService;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;

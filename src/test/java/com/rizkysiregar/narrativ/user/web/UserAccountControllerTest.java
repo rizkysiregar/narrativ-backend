@@ -1,18 +1,18 @@
 package com.rizkysiregar.narrativ.user.web;
 
-import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
+import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
-import com.rizkysiregar.narrativ.model.request.ConfirmEmailChangeRequest;
+import com.rizkysiregar.narrativ.identity.internal.ConfirmEmailChangeRequest;
 import com.rizkysiregar.narrativ.user.internal.CreateProfileImageUploadUrlRequest;
 import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
 import com.rizkysiregar.narrativ.user.internal.SetProfileImageRequest;
 import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
-import com.rizkysiregar.narrativ.model.response.LoginResponse;
+import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageUploadUrlResponse;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.user.UserManagementService;
-import com.rizkysiregar.narrativ.service.auth.WebSessionCookie;
-import com.rizkysiregar.narrativ.service.otp.EmailChangeService;
+import com.rizkysiregar.narrativ.identity.internal.WebSessionCookie;
+import com.rizkysiregar.narrativ.identity.internal.EmailChangeService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.AfterEach;

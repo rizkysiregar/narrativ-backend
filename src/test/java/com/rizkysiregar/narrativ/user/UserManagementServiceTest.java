@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.user;
 
 import com.rizkysiregar.narrativ.service.ReportClosingService;
-import com.rizkysiregar.narrativ.service.AuthService;
+import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
