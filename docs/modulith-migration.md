@@ -361,7 +361,7 @@ ratchet active.
       `user` (`UserLookup`/`UserQueries` replacing the 23 direct `UserRepository` users) and `social`
       (`BlockQueries.isBlockedEitherWay`, `FollowQueries`).
 - [ ] Repositories and implementations go to `internal`; other modules use only the API.
-- [ ] Expose `entity` named interfaces only where D2 requires it.
+- [x] Expose `entity` named interfaces only where D2 requires it (`user.entity`, `post.entity`, `engagement.entity`), and the `events` named interfaces of `post`, `engagement` (`0435255`).
 - [ ] D17: thin `UserPrincipal` in `common.security`.
 - [ ] D18: `audit` as a leaf (read-only username lookup, no `UserRepository`).
 - [ ] D21: viewer-relative user views and `UserSearchController` to `social`.
@@ -411,7 +411,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2, first step: publish the `entity` named interfaces of `user`, `post`, `engagement` (D2) and the `events` named interfaces of `post`, `engagement` (they account for about half of the remaining violations, see the Phase 1 breakdown below), then lower the ratchet.
+**Next task:** Phase 2, the small decisions first: D22 (`ChatBlockSync.BlockChanged` → `social.events`, `publishPostLiked` → `engagement`), D17 (thin `UserPrincipal`), D18 (`audit` leaf), D23 (e-mail change endpoints → `identity`), D21 (profile/search → `social`); then the module APIs that replace the cross-module repositories (`user` first: `UserRepository` is used from 8 modules).
 
 ### Phase 1 module checklist
 
@@ -439,6 +439,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | Date | Commit | Violations | Note |
 |---|---|---|---|
 | 2026-11-30 | `a083b9b` | 1061 | baseline (end of Phase 1, D9) |
+| 2026-11-30 | `0435255` | 504 | `entity` and `events` named interfaces (D2) |
 
 ### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
 
@@ -496,6 +497,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | **Phase 1 closed.** `OpenApiResponseEnvelopeTest` (last test in a layer package) → `common.web` (`bb5f884`); `ModularityTests` is now the ratchet at **1061** and pins the 16 modules (`a083b9b`; verified it fails at 1060); `scripts/modulith/` removed (`13a7d8c`). No layer package is left in `src/main` or `src/test`. `./mvnw clean test`: 1167 run (one more modularity test), 0 failed, 1 skipped. | `bb5f884`, `a083b9b`, `13a7d8c` |
 | 2026-11-30 | Stack #106–#115 merged into `refactor/spring-modulith` (tree identical to the tested tip; 1167 tests green on the result; without Docker 1167 run, 135 skipped, line coverage 90.18%). #107 was closed by GitHub when its base branch was deleted and had to be reopened; safe order added to the workflow. All `refactor/modulith-*` branches deleted (five of them only held the merge commits of #100–#104). | #106–#115 |
 | 2026-11-30 | Phase 1 cleanup: 425 imports of classes from the file's own package removed in 171 files (left by the moves; ``, in `.git-blame-ignore-revs`); dead `CachedBodyHttpServletRequest` removed (D26, `cc6920e`). | ``, `cc6920e` |
+| 2026-11-30 | Phase 2: `entity` named interfaces of `user`, `post`, `engagement` (D2) and `events` of `post`, `engagement` (`package-info.java` with `@NamedInterface`). The module root stays an API next to them. Violations 1061 → **504** (404 non-exposed, 100 cycles); ratchet lowered. Left: repositories used across modules (`UserRepository` from 8 modules), `user ↔ identity`, deletion/ban orchestration, engagement/social → notification, the D3 read queries. Note: `common → user` (`UserPrincipal` → `UserEntity`) is no longer a violation since `UserEntity` is published, but it still breaks §3.3 and is fixed by D17. `./mvnw clean test`: 1167 run, 0 failed. | `0435255` |
 | 2026-11-30 | Test support: `PostgresRepositoryTest` names `NarrativApplication` (`@ContextConfiguration`) instead of discovering it; discovery picked `EngagementEventConsumerKafkaTest.TestApp` once both tests were in `engagement.internal` (38 repository test errors). | `d6229e9` |
 | 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
