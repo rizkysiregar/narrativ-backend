@@ -16,7 +16,7 @@ public class CommentEventPublisher {
     private final RabbitTemplate rabbitTemplate;
 
     /**
-     * Fire-and-forget like {@link PostEventPublisher}: the reply is already saved, so a slow or
+     * Fire-and-forget like {@link PostLikedEventPublisher}: the reply is already saved, so a slow or
      * unreachable broker must neither block the request nor turn it into an error.
      */
     @Async("postEventExecutor")

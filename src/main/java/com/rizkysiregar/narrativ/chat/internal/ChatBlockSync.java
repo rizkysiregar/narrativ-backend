@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
+import com.rizkysiregar.narrativ.social.events.BlockChanged;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,10 +24,6 @@ import java.util.UUID;
 @Slf4j
 @RequiredArgsConstructor
 public class ChatBlockSync {
-
-    /** Published by {@code UserBlockService} when a block between two users was added or removed. */
-    public record BlockChanged(UUID userA, UUID userB) {
-    }
 
     private final MarpokatProperties properties;
     private final MarpokatClient marpokat;

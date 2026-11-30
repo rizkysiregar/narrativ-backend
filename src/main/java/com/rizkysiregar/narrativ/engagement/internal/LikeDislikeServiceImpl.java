@@ -5,7 +5,6 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
-import com.rizkysiregar.narrativ.post.internal.PostEventPublisher;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
@@ -33,7 +32,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     private final UserRepository userRepository;
     private final PostCrudRepository postCrudRepository;
     private final UserBlockRepository userBlockRepository;
-    private final PostEventPublisher postEventPublisher;
+    private final PostLikedEventPublisher postLikedEventPublisher;
     private final NotificationInboxService inboxService;
     private final EngagementOutbox engagementOutbox;
     private final TransactionTemplate transactionTemplate;
@@ -72,7 +71,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
                         .likerUsername(liker.getUsername())
                         .createdAt(likeEntity.getCreatedAt())
                         .build();
-                AfterCommit.run("post liked event " + postId, () -> postEventPublisher.publishPostLiked(event));
+                AfterCommit.run("post liked event " + postId, () -> postLikedEventPublisher.publishPostLiked(event));
             }
         } catch (DataIntegrityViolationException e) {
             // Duplicate entry - race condition

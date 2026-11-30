@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
-import com.rizkysiregar.narrativ.chat.internal.ChatBlockSync;
+import com.rizkysiregar.narrativ.social.events.BlockChanged;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.Paging;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +47,7 @@ public class UserBlockService {
         userBlockRepository.insertIfAbsent(UUID.randomUUID(), blockerId, targetId);
         followRepository.deleteByFollowerIdAndFollowedId(blockerId, targetId);
         followRepository.deleteByFollowerIdAndFollowedId(targetId, blockerId);
-        events.publishEvent(new ChatBlockSync.BlockChanged(blockerId, targetId));
+        events.publishEvent(new BlockChanged(blockerId, targetId));
         log.info("USER.BLOCKED blockerId={} blockedId={}", blockerId, targetId);
         return Operation.CREATED;
     }
@@ -55,7 +55,7 @@ public class UserBlockService {
     @Transactional
     public Operation unblock(UUID blockerId, UUID targetId) {
         userBlockRepository.deleteByPair(blockerId, targetId);
-        events.publishEvent(new ChatBlockSync.BlockChanged(blockerId, targetId));
+        events.publishEvent(new BlockChanged(blockerId, targetId));
         return Operation.DELETED;
     }
 

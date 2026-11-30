@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.post.internal;
 
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
-import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -76,18 +75,5 @@ class PostEventPublisherTest {
                 eq(event),
                 any(CorrelationData.class));
         assertEquals("user/POST_FEED/video_thumb.jpg", event.getThumbnailObjectKey());
-    }
-
-    @Test
-    void publishesPostLikedWithItsOwnRoutingKey() {
-        PostLikedEvent event = PostLikedEvent.builder().postId(UUID.randomUUID()).build();
-
-        publisher.publishPostLiked(event);
-
-        verify(rabbitTemplate).convertAndSend(
-                eq(RabbitMQConfig.POST_EXCHANGE),
-                eq(RabbitMQConfig.POST_LIKED_ROUTING_KEY),
-                eq(event),
-                any(CorrelationData.class));
     }
 }
