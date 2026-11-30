@@ -261,6 +261,62 @@ If Phase 1 reveals an edge that is not in this table, stop and add a decision to
 | Feed queries | JPQL joining 5 tables | stays a single query in `feed` (read model), allowed by D3. |
 | Post detail / feed item | `PostServiceImpl` reads like and comment counts from engagement repositories | `feed` composes the item from `post` (entity), `user` (author, profile image) and `engagement` API (counts, liked-by-viewer) (D12). |
 
+### 4.1 Phase 3 proposal: side effects of account deletion, ban and the notification fan-out (D4, D16, D19)
+
+**Proposed 2026-11-30, to be decided with the owner before any Phase 3 code (step 3b).** Facts below were read from
+`UserManagementService` and the engagement/social services. "Sync in tx" = a plain Spring `@EventListener` that runs
+inside the publisher's transaction, so it commits or rolls back with the change (atomic, as today). "After commit,
+registry" = `@ApplicationModuleListener` (async, persisted in `event_publication`, retried).
+
+**Account deletion**: `user` anonymizes the row and publishes `UserDeleted(userId)` in the same transaction.
+
+| # | Side effect | Owner | Mode | Notes |
+|---|---|---|---|---|
+| 0 | Re-verify password or Google token | identity, via `CredentialsPort.confirmsIdentity` | direct call, before anything changes | a precondition, not an event |
+| 1 | Revoke refresh tokens (Redis) | identity | sync in tx, highest precedence | Redis is not transactional; today this is the first step ("cut the sessions first"); a failure rolls the deletion back |
+| 2 | Remove the user's devices | notification | sync in tx | DB |
+| 3 | Delete own posts: media rows, soft delete | post | sync in tx | bulk statements, DB |
+| 4 | Delete the media files of those posts | post | `AfterCommit.run`, as today (no event) | best effort; the orphan cleanup job finds leftovers |
+| 5 | Overwrite the user's comment texts | engagement | sync in tx | |
+| 6 | `UNLIKED` outbox rows, then delete the user's likes | engagement | sync in tx | ADR 0001: outbox rows commit with the change |
+| 7 | Delete follows and blocks | social | sync in tx | |
+| 8 | Remove the own profile image, anonymize the row | user | own code, as today | |
+| – | Chat | – | nothing today, nothing added | |
+
+**Ban**: `user` sets the status and publishes `UserBanned(userId, adminId)`.
+
+| # | Side effect | Owner | Mode | Notes |
+|---|---|---|---|---|
+| 1 | Close the open reports on the user | moderation | sync in tx (`MANDATORY`, as now) | |
+| 2 | Audit entry | `user` → `audit` directly | in tx | audit is a leaf (D18) |
+| – | Refresh tokens | – | kept on ban, as today | revoked on unban |
+
+**Unban**: audit directly; `UserUnbanned(userId)` → identity revokes the refresh tokens, **sync in tx**: if it ran after
+the commit and failed, a session from before the ban would silently come back; in the transaction the failure rolls
+the unban back and the admin retries.
+**Force logout** is a command, not a lifecycle fact: `CredentialsPort.revokeSessions(userId)` plus the audit entry; no event.
+
+**`CredentialsPort`** (D16, defined in `user`, implemented by `identity`): `confirmsIdentity`, `unusablePasswordHash`,
+`createSeededUser(AdminCreateUserRequest)`, `revokeSessions`. `AdminCreateUserRequest` moves to the `user` root, so
+`identity` may use it (it reuses its own account creation, username/e-mail checks and audit entry) and `user` no longer
+calls into `identity`.
+
+**Notification fan-out** (3e; D19 stays: `notification` listens, producers never call it):
+
+| Today | Event | Listener in `notification` | Mode |
+|---|---|---|---|
+| follow → `ActivityEvent(FOLLOWED)` via `ActivityEventPublisher` | `social.events.UserFollowed` | builds the `ActivityEvent`, publishes to RabbitMQ | after commit (see question A) |
+| pin → `ActivityEvent(COMMENT_PINNED)` | `engagement.events.CommentPinned` | same | after commit (see question A) |
+| unfollow → `inboxService.removeFollow` | `social.events.UserUnfollowed` | removes the inbox row | sync in tx (cheap, same DB, as today) |
+| unlike → `inboxService.removeLike` | `engagement.events.PostUnliked` | removes the inbox row | sync in tx |
+| like, comment reply | already events (`PostLikedEvent`, `CommentRepliedEvent`) | existing consumers | unchanged |
+
+**Question A (open):** after-commit forwarding either stays in-process and fire-and-forget as today (`AfterCommit` +
+`@Async` publisher; no `event_publication` table, no `V24`), or moves to the Modulith event publication registry
+(durable, retried after a crash or a broker outage, closes the "fire and forget" weakness ADR 0001 notes for RabbitMQ;
+adds `spring-modulith-starter-jpa`, `V24__event_publication.sql`, an executor, and listeners that propagate failures
+instead of swallowing them; consumers already deduplicate through Redis).
+
 ---
 
 ## 5. Decisions
