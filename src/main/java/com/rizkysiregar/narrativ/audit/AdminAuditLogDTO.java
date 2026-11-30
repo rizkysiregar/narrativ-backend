@@ -1,8 +1,8 @@
-package com.rizkysiregar.narrativ.model.dto;
+package com.rizkysiregar.narrativ.audit;
 
-import com.rizkysiregar.narrativ.model.entity.AdminAuditLogEntity;
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 
 import java.time.Instant;
 import java.util.Map;

@@ -1,13 +1,13 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.audit.web;
 
-import com.rizkysiregar.narrativ.model.dto.AdminAuditLogDTO;
-import com.rizkysiregar.narrativ.model.entity.AdminAuditLogEntity;
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.AdminAuditLogDTO;
+import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.Role;
-import com.rizkysiregar.narrativ.model.request.AuditLogSearchRequest;
+import com.rizkysiregar.narrativ.audit.AuditLogSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.service.AuditLogService;
+import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

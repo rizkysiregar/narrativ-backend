@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.enums;
+package com.rizkysiregar.narrativ.audit;
 
 public enum AuditTargetType {
     USER,

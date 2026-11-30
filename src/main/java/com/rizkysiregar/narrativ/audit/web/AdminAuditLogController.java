@@ -1,9 +1,9 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.audit.web;
 
-import com.rizkysiregar.narrativ.model.dto.AdminAuditLogDTO;
-import com.rizkysiregar.narrativ.model.request.AuditLogSearchRequest;
+import com.rizkysiregar.narrativ.audit.AdminAuditLogDTO;
+import com.rizkysiregar.narrativ.audit.AuditLogSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.service.AuditLogService;
+import com.rizkysiregar.narrativ.audit.AuditLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;

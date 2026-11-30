@@ -1,11 +1,12 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.AdminParameterDTO;
 import com.rizkysiregar.narrativ.model.entity.ParameterEntity;
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.model.request.CreateParameterRequest;
 import com.rizkysiregar.narrativ.model.request.UpdateParameterRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;

@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.model.entity;
+package com.rizkysiregar.narrativ.audit.internal;
 
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

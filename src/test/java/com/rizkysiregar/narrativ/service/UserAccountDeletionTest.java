@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
 import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.messaging.event.EngagementType;

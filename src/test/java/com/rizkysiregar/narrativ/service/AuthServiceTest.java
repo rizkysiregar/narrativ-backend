@@ -1,6 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
 
+import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
@@ -8,8 +9,8 @@ import com.rizkysiregar.narrativ.model.dto.GoogleUserInfo;
 import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.response.LoginResponse;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
@@ -955,8 +956,8 @@ public class AuthServiceTest {
         assertNotEquals("password123", saved.getPassword());
         assertTrue(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().matches("password123", saved.getPassword()));
         verifyNoInteractions(registrationOtpService);
-        verify(auditLogService).record(eq(com.rizkysiregar.narrativ.model.enums.AdminAuditAction.USER_CREATE),
-                eq(com.rizkysiregar.narrativ.model.enums.AuditTargetType.USER),
+        verify(auditLogService).record(eq(com.rizkysiregar.narrativ.audit.AdminAuditAction.USER_CREATE),
+                eq(com.rizkysiregar.narrativ.audit.AuditTargetType.USER),
                 eq("0193a000-0000-7000-8000-0000000000aa"), isNull(), any());
     }
 
