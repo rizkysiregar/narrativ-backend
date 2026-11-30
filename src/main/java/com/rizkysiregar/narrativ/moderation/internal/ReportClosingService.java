@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.moderation.internal;
 
 import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
+import com.rizkysiregar.narrativ.engagement.EngagementRecorder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,7 +24,7 @@ public class ReportClosingService {
 
     private final ReportRepository reportRepository;
     private final PostQueries postQueries;
-    private final EngagementOutbox engagementOutbox;
+    private final EngagementRecorder engagementRecorder;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public int closeOpenReports(ReportTargetType targetType, UUID targetId, UUID adminId, ReportAction action) {
@@ -33,7 +33,7 @@ public class ReportClosingService {
         if (targetType == ReportTargetType.POST && closed > 0) {
             postQueries.findAuthorIdById(targetId).ifPresent(authorId -> {
                 for (int i = 0; i < closed; i++) {
-                    engagementOutbox.record(EngagementType.REPORT_CLOSED, targetId, authorId, adminId);
+                    engagementRecorder.record(EngagementType.REPORT_CLOSED, targetId, authorId, adminId);
                 }
             });
         }

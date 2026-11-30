@@ -261,6 +261,62 @@ If Phase 1 reveals an edge that is not in this table, stop and add a decision to
 | Feed queries | JPQL joining 5 tables | stays a single query in `feed` (read model), allowed by D3. |
 | Post detail / feed item | `PostServiceImpl` reads like and comment counts from engagement repositories | `feed` composes the item from `post` (entity), `user` (author, profile image) and `engagement` API (counts, liked-by-viewer) (D12). |
 
+### 4.1 Phase 3 proposal: side effects of account deletion, ban and the notification fan-out (D4, D16, D19)
+
+**Decided 2026-11-30 with the owner (D4, D5, D32, D33).** Facts below were read from
+`UserManagementService` and the engagement/social services. "Sync in tx" = a plain Spring `@EventListener` that runs
+inside the publisher's transaction, so it commits or rolls back with the change (atomic, as today). "After commit,
+registry" = `@ApplicationModuleListener` (async, persisted in `event_publication`, retried).
+
+**Account deletion**: `user` anonymizes the row and publishes `UserDeleted(userId)` in the same transaction.
+
+| # | Side effect | Owner | Mode | Notes |
+|---|---|---|---|---|
+| 0 | Re-verify password or Google token | identity, via `CredentialsPort.confirmsIdentity` | direct call, before anything changes | a precondition, not an event |
+| 1 | Revoke refresh tokens (Redis) | identity | sync in tx, highest precedence | Redis is not transactional; today this is the first step ("cut the sessions first"); a failure rolls the deletion back |
+| 2 | Remove the user's devices | notification | sync in tx | DB |
+| 3 | Delete own posts: media rows, soft delete | post | sync in tx | bulk statements, DB |
+| 4 | Delete the media files of those posts | post | `AfterCommit.run`, as today (no event) | best effort; the orphan cleanup job finds leftovers |
+| 5 | Overwrite the user's comment texts | engagement | sync in tx | |
+| 6 | `UNLIKED` outbox rows, then delete the user's likes | engagement | sync in tx | ADR 0001: outbox rows commit with the change |
+| 7 | Delete follows and blocks | social | sync in tx | |
+| 8 | Remove the own profile image, anonymize the row | user | own code, as today | |
+| – | Chat | – | nothing today, nothing added | |
+
+**Ban**: `user` sets the status and publishes `UserBanned(userId, adminId)`.
+
+| # | Side effect | Owner | Mode | Notes |
+|---|---|---|---|---|
+| 1 | Close the open reports on the user | moderation | sync in tx (`MANDATORY`, as now) | |
+| 2 | Audit entry | `user` → `audit` directly | in tx | audit is a leaf (D18) |
+| – | Refresh tokens | – | kept on ban, as today | revoked on unban |
+
+**Unban**: audit directly; `UserUnbanned(userId)` → identity revokes the refresh tokens, **sync in tx**: if it ran after
+the commit and failed, a session from before the ban would silently come back; in the transaction the failure rolls
+the unban back and the admin retries.
+**Force logout** is a command, not a lifecycle fact: `CredentialsPort.revokeSessions(userId)` plus the audit entry; no event.
+
+**`CredentialsPort`** (D16, defined in `user`, implemented by `identity`): `confirmsIdentity`, `unusablePasswordHash`,
+`createSeededUser(AdminCreateUserRequest)`, `revokeSessions`. `AdminCreateUserRequest` moves to the `user` root, so
+`identity` may use it (it reuses its own account creation, username/e-mail checks and audit entry) and `user` no longer
+calls into `identity`.
+
+**Notification fan-out** (3e; D19 stays: `notification` listens, producers never call it):
+
+| Today | Event | Listener in `notification` | Mode |
+|---|---|---|---|
+| follow → `ActivityEvent(FOLLOWED)` via `ActivityEventPublisher` | `social.events.UserFollowed` | builds the `ActivityEvent`, publishes to RabbitMQ | after commit (see question A) |
+| pin → `ActivityEvent(COMMENT_PINNED)` | `engagement.events.CommentPinned` | same | after commit (see question A) |
+| unfollow → `inboxService.removeFollow` | `social.events.UserUnfollowed` | removes the inbox row | sync in tx (cheap, same DB, as today) |
+| unlike → `inboxService.removeLike` | `engagement.events.PostUnliked` | removes the inbox row | sync in tx |
+| like, comment reply | already events (`PostLikedEvent`, `CommentRepliedEvent`) | existing consumers | unchanged |
+
+**Question A (answered: registry, D33):** after-commit forwarding either stays in-process and fire-and-forget as today (`AfterCommit` +
+`@Async` publisher; no `event_publication` table, no `V24`), or moves to the Modulith event publication registry
+(durable, retried after a crash or a broker outage, closes the "fire and forget" weakness ADR 0001 notes for RabbitMQ;
+adds `spring-modulith-starter-jpa`, `V24__event_publication.sql`, an executor, and listeners that propagate failures
+instead of swallowing them; consumers already deduplicate through Redis).
+
 ---
 
 ## 5. Decisions
@@ -272,8 +328,8 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D1 | **Spring Modulith `2.0.10`** via `spring-modulith-bom`. The 2.0.x line is built against Spring Boot 4.0.x (verified on Maven Central 2026-11-30: `spring-modulith-starter-core` 2.0.3 → Boot 4.0.3, 2.0.10 → Boot 4.0.10; 2.1.x → Boot 4.1.x). 2.0.10 is the newest patch of that line and bundles ArchUnit 1.4.2. Boot stays at 4.0.3 (managed by the parent POM). Upgrading to 2.1.x only together with Boot 4.1. | accepted 2026-11-30, version confirmed |
 | D2 | Keep existing JPA associations across modules for now. Entities referenced by other modules (`UserEntity`, `PostEntity`) are exposed through a named interface `entity`. Replacing associations with ids is optional Phase 5 work, decided per association with a performance check. | accepted 2026-11-30 |
 | D3 | `feed` and `metrics` are read-side modules and may query tables owned by other modules through their own **read-only** repositories (documented exception in ADR 0002). Writes always go through the owning module. A dedicated, event-built read model for `metrics` is a Phase 5 option. | accepted 2026-11-30 |
-| D4 | Account deletion and ban become events (`UserDeleted`, `UserBanned`) published by `user`. Each consuming module owns its cleanup. **Hybrid consistency:** database cleanup (posts, comments, likes, follows, blocks, reports, outbox) runs in **synchronous listeners inside the same transaction**, so it stays atomic as today; external side effects (MinIO files, chat, devices/push) run in `@ApplicationModuleListener` after commit, persisted in the event publication registry and retryable. The per-side-effect table is filled in during Phase 3. | accepted 2026-11-30 |
-| D5 | Persist module events with the **JPA event publication registry** (`spring-modulith-starter-jpa`); the `event_publication` table is created by a new Flyway migration, not by Modulith schema initialization. | accepted 2026-11-30 (technical default) |
+| D4 | Account deletion and ban become events (`UserDeleted`, `UserBanned`) published by `user`. Each consuming module owns its cleanup. **Hybrid consistency:** database cleanup (posts, comments, likes, follows, blocks, reports, outbox) runs in **synchronous listeners inside the same transaction**, so it stays atomic as today; external side effects (MinIO files, chat, devices/push) run in `@ApplicationModuleListener` after commit, persisted in the event publication registry and retryable. The per-side-effect table is filled in during Phase 3. | accepted 2026-11-30; the per-side-effect table is §4.1 (approved by the owner 2026-11-30: DB cleanup and token revocation sync in the transaction, files `AfterCommit`) |
+| D5 | Persist module events with the **JPA event publication registry** (`spring-modulith-starter-jpa`); the `event_publication` table is created by a new Flyway migration, not by Modulith schema initialization. | accepted 2026-11-30 (technical default), **confirmed by the owner 2026-11-30** for the notification fan-out (question A of §4.1) |
 | D6 | RabbitMQ and Kafka stay as transports. Inside the monolith, modules communicate via Spring application events; a module's internal listener may forward to RabbitMQ as today. | accepted 2026-11-30 (technical default) |
 | D7 | Keep the hand-written Kafka outbox, relay and projector of ADR 0001; move them unchanged into `engagement`. No change to Kafka behaviour during the migration. A comparison with Modulith event externalization (`@Externalized`) becomes an ADR in Phase 5. | accepted 2026-11-30 |
 | D8 | Admin controllers and admin services live in the module that owns the data they manage (`AdminReportController` → `moderation`, `AdminUserController` → `user`, ...). There is no `admin` module. | accepted 2026-11-30 |
@@ -296,9 +352,11 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D26 | Delete `CachedBodyHttpServletRequest` (moved into `common.security` in Phase 1): no class has used it since the request body caching of the early auth code was removed. | accepted 2026-11-30, implemented `cc6920e` |
 | D27 | The user API (`UserQueries.searchActive`) keeps the existing native SQL of the user search, which excludes blocked users with `NOT EXISTS` on the social module's `user_blocks` table. Rewriting it to take excluded ids (`NOT IN`) would change tested, index-tuned SQL only for structure; the dependency is on a table, not on social's code. Revisit if social's schema changes. The simpler search (`findActive`) does take excluded ids from social. | accepted 2026-11-30, implemented `1a1eee1` |
 | D28 | **`post` API.** `post.PostQueries` (read, for engagement, notification, moderation, feed): `findById`, `findInteractableById`, `existsInteractableById`, `findAuthorIdById`, `getReferenceById`, media of one post and of several posts. `post.PostCommands` (writes that other modules trigger, executed by `post` itself): `setPinnedComment(postId, commentId)` for engagement's pin/unpin, `takeDown`, `restore`, `hardDelete` (post + media rows; object storage cleanup after commit as today) for moderation. `PostCrudRepository`/`PostMediaRepository` become internal. | accepted 2026-11-30 (commands in the owning module), implemented `c14c7e2` |
-| D29 | **`engagement` API.** `engagement.EngagementQueries` (read, for feed, moderation, notification): like/comment counts per post and for several posts, liked post ids of a viewer, whether a user liked a post, a comment by id. `engagement.EngagementRecorder` (D20). `engagement.CommentCommands` for moderation: `takeDown`/`restore` a comment, `deleteAllOfPost` (likes and comments of a post, with their outbox facts) used before `PostCommands.hardDelete` in the same transaction. `LikeRepository`/`CommentRepository`/`EngagementOutbox` become internal. | accepted 2026-11-30 (commands in the owning module) |
+| D29 | **`engagement` API.** `engagement.EngagementQueries` (read, for feed, moderation, notification): like/comment counts per post and for several posts, liked post ids of a viewer, whether a user liked a post, a comment by id. `engagement.EngagementRecorder` (D20). `engagement.CommentCommands` for moderation: `takeDown`/`restore` a comment, `deleteAllOfPost` (likes and comments of a post, with their outbox facts) used before `PostCommands.hardDelete` in the same transaction. `LikeRepository`/`CommentRepository`/`EngagementOutbox` become internal. | accepted 2026-11-30 (commands in the owning module), implemented `568d19a` |
 | D30 | **Admin search lists** (`AdminContentModerationService.searchPosts`/`searchComments`, `Specification`s over posts and comments): the owning module offers the query with a criteria record in its API (`PostQueries.searchForAdmin(criteria, pageable)`, `EngagementQueries.searchCommentsForAdmin(...)`); moderation maps the result to its admin DTOs. Alternative: a D3-style read-side exception (moderation reads the published entities with its own read-only repositories). See §11. | accepted 2026-11-30 (option A: the owning module offers the admin query) |
 | D31 | **`parameter` API and the D3 read queries.** `parameter.ParameterQueries.valuesByKeyPrefix(prefix)` returns key → value (no entity) for feed's ranking settings. `metrics` gets its own read-only queries for the comment count and reports by status in `AdminMetricsRepository` (D3), instead of `CommentRepository`/`ReportRepository`. | accepted 2026-11-30 (technical default), implemented `10233af` |
+| D32 | **`CredentialsPort`** is defined in the `user` root and implemented by `identity` (D16): `confirmsIdentity`, `unusablePasswordHash`, `createSeededUser(AdminCreateUserRequest)`, `revokeSessions`. `AdminCreateUserRequest` moves to the `user` root so `identity` may use it; `identity` keeps its own account creation, username/e-mail checks and audit entry for seeded users. Lifecycle facts are events (`UserDeleted`, `UserBanned`, `UserUnbanned`); force logout is a command through the port. | accepted 2026-11-30 (technical default) |
+| D33 | **Notification fan-out events** (§4.1, D19): `social.events.UserFollowed`, `social.events.UserUnfollowed`, `engagement.events.CommentPinned`, `engagement.events.PostUnliked`. The forwarding of `UserFollowed` and `CommentPinned` to RabbitMQ is an `@ApplicationModuleListener` in `notification` backed by the event publication registry (durable, retried; the listener propagates publish failures); the inbox removals on unfollow and unlike are plain sync listeners in the publisher's transaction. | accepted 2026-11-30 (question A answered by the owner) |
 | D21 | Viewer-relative views of other users (public profile by id/username, user search; they hide users blocked either way) move from `AuthService` to **`social`**, together with `UserSearchController`. `user` keeps only the own account and admin management. HTTP paths do not change. Done in Phase 2. | accepted 2026-11-30, implemented `d432264` |
 
 ---
@@ -372,25 +430,26 @@ Remaining, in this order (one PR each; lower the ratchet after each):
 - [x] **2a `parameter` + D3** (D31): `ParameterQueries` for feed; `metrics` own read queries. Small, warms up the pattern.
 - [x] **2b `post` API** (D28): `PostQueries` + `PostCommands`; switch engagement (incl. pin/unpin), notification, feed,
       moderation (takedown/restore/hard delete). Depends on D30 for the admin post list.
-- [ ] **2c `engagement` API** (D29, D20): `EngagementQueries`, `EngagementRecorder`, `CommentCommands`; switch feed,
+- [x] **2c `engagement` API** (D29, D20): `EngagementQueries`, `EngagementRecorder`, `CommentCommands`; switch feed,
       notification, moderation. Depends on D30 for the admin comment list.
-- [ ] **2d D19 check**: `notification` uses only APIs of `user`, `social`, `post`, `engagement` (expected done by 2b/2c).
-- [ ] **2e** Repositories and implementations of every module are internal; no class outside a module uses them,
+- [x] **2d D19 check**: `notification` uses only APIs of `user`, `social`, `post`, `engagement` (expected done by 2b/2c).
+- [x] **2e** Repositories and implementations of every module are internal; no class outside a module uses them,
       except the ones Phase 3 removes (listed below).
-- [ ] **2f** Record the remaining violations; they must all belong to Phase 3.
+- [x] **2f** Record the remaining violations; they must all belong to Phase 3.
 
 Not in Phase 2 (Phase 3 removes them): `UserManagementService` → post/engagement/social/moderation/notification
 repositories (D4), `UserManagementService` → `AuthService` and `AuthService` → `AdminCreateUserRequest` (D16),
 engagement/social → `NotificationInboxService`/`ActivityEventPublisher` (events). At the end of Phase 2 that is about
 100 non-exposed violations plus the cycles (40 today).
 
-Exit: every remaining violation is one of the Phase 3 items above.
+Exit: every remaining violation is one of the Phase 3 items above. **Met 2026-11-30**: 139 violations left, 99 non-exposed
+(table in §7) and 40 cycles, all Phase 3; `notification` imports only published packages of other modules.
 
 ### Phase 3 – Break cycles with events
 
 - [ ] **3a** Add `spring-modulith-starter-jpa`; Flyway `V24__event_publication.sql` (schema from the Modulith
       reference docs for 2.0.10); disable Modulith schema initialization (D5).
-- [ ] **3b** Fill the D4 table: for each side effect of account deletion and ban (posts, comments, likes + `UNLIKED`
+- [x] **3b** Fill the D4 table (§4.1, decided 2026-11-30): for each side effect of account deletion and ban (posts, comments, likes + `UNLIKED`
       outbox rows, follows, blocks, report closing, devices, media files, chat, token revocation) decide
       *synchronous in the transaction* vs. *after commit* and write it into D4 before coding.
 - [ ] **3c** `user.events`: `UserDeleted`, `UserBanned`, `UserUnbanned`; split `UserManagementService`; each module
@@ -434,17 +493,17 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 |---|---|---|---|
 | 0 – Setup | done | Modulith 2.0.10, informational test, ADR 0002, D24 guard | (direct commits) |
 | 1 – Package-by-feature | done | 16 modules, no layer package left; ratchet at 1061 | #97–#116 |
-| 2 – Module APIs | **in progress** | named interfaces, D17/D18/D21/D22/D23, `user` and `social` APIs; violations 1061 → **252** | #117–#124 |
-| 3 – Events | not started | | |
+| 2 – Module APIs | done | named interfaces, D17/D18/D21/D22/D23, APIs of `user`, `social`, `parameter`, `post`, `engagement`; violations 1061 → **139** | #117–#128 |
+| 3 – Events | **next** | | |
 | 4 – Lock it in | not started | | |
 
-Build on `refactor/spring-modulith` (`8d798f8`): 1178 tests, 0 failed; line coverage 91.4% with Docker, 90.6% without
+Build on `refactor/modulith-engagement-api` (`41538aa`, to be merged): 1206 tests, 0 failed; line coverage without Docker 90.6%
 (gate 0.90). `master` has not moved since the branch was cut. Violations: 2534 (layers) → 1061 (end of Phase 1) →
-252 now (212 non-exposed, 40 cycles).
+139 now (99 non-exposed, 40 cycles).
 
 
-**Active phase:** 2 – Module APIs
-**Next task:** Phase 2 step 2c: `engagement` API (D29 + D20 + D30): `EngagementQueries`, `EngagementRecorder`, `CommentCommands`; switch feed, notification, moderation (comments, hard delete, reports).
+**Active phase:** 3 – Break cycles with events
+**Next task:** Phase 3 step 3a: `spring-modulith-starter-jpa`, `V24__event_publication.sql` from the 2.0.10 schema, Modulith schema initialization off, registry config; then 3c (`UserDeleted`/`UserBanned`/`UserUnbanned`), 3d (`CredentialsPort`), 3e (fan-out events).
 
 ### Phase 1 module checklist
 
@@ -481,6 +540,7 @@ Build on `refactor/spring-modulith` (`8d798f8`): 1178 tests, 0 failed; line cove
 | 2026-11-30 | `d4df742` | 252 | `social` API (`BlockQueries`, `FollowQueries`) |
 | 2026-11-30 | `10233af` | 238 | 2a: `ParameterQueries`, `metrics` read queries (D31) |
 | 2026-11-30 | `c14c7e2` | 181 | 2b: `post` API (`PostQueries`, `PostCommands`) |
+| 2026-11-30 | `568d19a` | 139 | 2c: `engagement` API (`EngagementQueries`, `EngagementRecorder`, `CommentCommands`) |
 
 ### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
 
@@ -505,6 +565,23 @@ types):
 | feed → parameter, metrics → engagement / moderation | 6, 4 / 4 | repositories | parameter API, D3 read queries |
 
 Every pair matches §3.5; no unexpected edge appeared.
+
+### Phase 2 result: what the 139 violations are (input for Phase 3)
+
+99 non-exposed types and 40 cycles, nothing else. By module pair:
+
+| From → to | # | Main types | Removed by |
+|---|---|---|---|
+| engagement → notification, social → notification | 18, 15 | `ActivityEvent(+Builder)`, `ActivityEventPublisher`, `NotificationInboxService`, `NotificationType` | 3e: events |
+| user → post | 15 | `PostMediaRepository`, `PostCrudRepository`, `MediaCleanupService` | 3b/3c: `UserDeleted` handled by post |
+| user → engagement | 14 | `CommentRepository`, `LikeRepository`, `EngagementOutbox` | 3c: handled by engagement |
+| user → social | 10 | `FollowRepository`, `UserBlockRepository` | 3c: handled by social |
+| user → identity, identity → user | 9, 8 | `AuthService` (re-auth, token revocation, password hash, seeded user), `AdminCreateUserRequest` | 3d: D16 |
+| user → moderation | 6 | `ReportClosingService`, `ReportAction`, `ReportTargetType` | 3c: handled by moderation |
+| user → notification | 4 | `UserDeviceService` | 3c: handled by notification |
+
+All of them sit in two classes: `UserManagementService` (deletion and ban orchestration) and the direct notification
+calls of engagement and social. The 40 cycles are the same edges seen as slices.
 
 ### Log
 
@@ -552,6 +629,9 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Checkpoint: #118–#124 merged (tree identical to the tested tip; 1178 tests green on the integration branch). Plan tidied: status table, Phase 2 split into steps 2a–2f from a fresh inventory of cross-module repository use, Phase 3 made concrete, D28–D31 proposed, then decided with the owner the same day (D28/D29 commands in the owning module, D30 option A, D31 technical default). | #125 |
 | 2026-11-30 | Phase 2, step 2a (D31): `parameter.ParameterQueries.valuesByKeyPrefix` (key → value, no entity) replaces `RankedFeedService`'s use of `ParameterRepository`/`ParameterEntity`; `AdminMetricsRepository.countComments()` and `countReportsByStatus(String)` (read-only native SQL on `comments` and `reports`) replace `CommentRepository`/`ReportRepository` in `AdminMetricsService`. New tests: `ParameterQueriesImplTest` (2), two Postgres tests in `AdminMetricsRepositoryTest`. `./mvnw clean test`: 1182 run, 0 failed. Violations 252 → 238. | `10233af` |
 | 2026-11-30 | Phase 2, step 2b (D28, D30): `post.PostQueries` (`findById`, `findInteractableById`, `existsInteractableById`, `findAuthorIdById`, `getReferenceById`, `findMediaOfPost`/`findMediaOfPosts`, `searchForAdmin(PostAdminCriteria, Pageable)`) and `post.PostCommands` (`setPinnedComment`, `takeDown`, `restore`, `hardDelete` → `HardDeletedPost`), implemented by `post.internal.PostQueriesImpl`/`PostCommandsImpl`. Switched: engagement (likes, comments, pin/unpin), notification (activity consumer, inbox), feed (media), moderation (reports, closing, admin posts). The `Specification` of the admin list and the takedown/restore rules, the hard-delete order and the post-commit file cleanup moved into `post` with their tests (`PostQueriesImplTest`, `PostCommandsImplTest`); moderation's tests now check criteria mapping and orchestration. A merged mock turned `verifyNoInteractions(mediaRepo)` into a broader check once; made precise again. `./mvnw clean test`: 1195 run, 0 failed; without Docker line coverage 90.57%. Violations 238 → 181; the only ones against `post` left are `UserManagementService` (D4). | `c14c7e2` |
+| 2026-11-30 | Phase 2, step 2c (D29, D20, D30): `engagement.EngagementQueries` (`findCommentById`, raw like/comment counts of a post, `likeCountsByPost`/`commentCountsByPost` as maps, `likedPostIds` as a set, `hasLiked`, `searchCommentsForAdmin(CommentAdminCriteria, Pageable)`), `engagement.EngagementRecorder` (outbox facts in the caller's transaction, `MANDATORY`), `engagement.CommentCommands` (`takeDown`, `restore`, `deleteAllOfPost` → `RemovedEngagement`); implementations in `engagement.internal`. Switched: feed (counts, liked), notification (`PostLikeConsumer`), moderation (reports, closing, admin comments/likes/hard delete). Comment state rules and the comment `Specification` moved into engagement with their tests (`CommentCommandsImplTest`, `EngagementQueriesImplTest`, `EngagementRecorderImplTest`). `./mvnw clean test`: 1206 run, 0 failed; without Docker line coverage 90.62%. Violations 181 → 139; engagement's repositories and outbox are now used from outside only by `UserManagementService` (D4). | `568d19a` |
+| 2026-11-30 | **Phase 2 closed** (steps 2d–2f verified): the only cross-module `internal` imports left are the Phase 3 ones (`user` → post/engagement/social/moderation/notification/identity, `identity` → `user` (`AdminCreateUserRequest`), engagement/social → notification); `notification` imports only published packages of other modules (D19). Violations 1061 → 139 in this phase. | `41538aa` |
+| 2026-11-30 | Phase 3 decisions with the owner: §4.1 table approved as proposed (D4), registry for the notification fan-out (question A → D5 confirmed, D33), `CredentialsPort` shape (D32). | #128 |
 
 ---
 

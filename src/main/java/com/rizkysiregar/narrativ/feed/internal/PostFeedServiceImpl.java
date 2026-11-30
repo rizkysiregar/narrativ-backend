@@ -5,13 +5,11 @@ import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.post.PostMediaResponse;
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.post.PostCountDTO;
 import com.rizkysiregar.narrativ.post.PostMediaResponse;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
@@ -51,8 +49,7 @@ public class PostFeedServiceImpl implements PostFeedService {
     private final PostPaginationRepository postPaginationRepository;
     private final BlockQueries blockQueries;
     private final PostQueries postQueries;
-    private final LikeRepository likeRepository;
-    private final CommentRepository commentRepository;
+    private final EngagementQueries engagementQueries;
     private final UserQueries userQueries;
     private final FileStorageService fileStorageService;
     private final ProfileImageUrlResolver profileImageUrlResolver;
@@ -307,11 +304,9 @@ public class PostFeedServiceImpl implements PostFeedService {
             return List.of();
         }
         List<UUID> postIds = posts.stream().map(PostEntity::getId).toList();
-        Map<UUID, Long> likeCounts = likeRepository.countByPostIds(postIds).stream()
-                .collect(Collectors.toMap(PostCountDTO::postId, PostCountDTO::count));
-        Map<UUID, Long> commentCounts = commentRepository.countByPostIds(postIds, statusUserId).stream()
-                .collect(Collectors.toMap(PostCountDTO::postId, PostCountDTO::count));
-        Set<UUID> likedPostIds = new HashSet<>(likeRepository.findLikedPostIds(statusUserId, postIds));
+        Map<UUID, Long> likeCounts = engagementQueries.likeCountsByPost(postIds);
+        Map<UUID, Long> commentCounts = engagementQueries.commentCountsByPost(postIds, statusUserId);
+        Set<UUID> likedPostIds = engagementQueries.likedPostIds(statusUserId, postIds);
         Map<UUID, List<PostMediaResponse>> mediaByPost = postQueries
                 .findMediaOfPosts(postIds).stream()
                 .collect(Collectors.groupingBy(PostMediaEntity::getPostId,

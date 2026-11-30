@@ -12,16 +12,16 @@ import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
+import com.rizkysiregar.narrativ.engagement.CommentAdminCriteria;
+import com.rizkysiregar.narrativ.engagement.CommentCommands;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
+import com.rizkysiregar.narrativ.engagement.RemovedEngagement;
 import com.rizkysiregar.narrativ.post.HardDeletedPost;
 import com.rizkysiregar.narrativ.post.PostAdminCriteria;
 import com.rizkysiregar.narrativ.post.PostCommands;
 import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
-import com.rizkysiregar.narrativ.common.util.LikePatterns;
 import com.rizkysiregar.narrativ.common.util.Operation;
-import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,9 +30,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,8 +52,8 @@ public class AdminContentModerationService {
 
     private final PostQueries postQueries;
     private final PostCommands postCommands;
-    private final CommentRepository commentRepository;
-    private final LikeRepository likeRepository;
+    private final EngagementQueries engagementQueries;
+    private final CommentCommands commentCommands;
     private final AuditLogService auditLogService;
     private final FileStorageService fileStorageService;
     private final ContentModerationNotifier notifier;
@@ -84,8 +82,8 @@ public class AdminContentModerationService {
     public AdminPostDTO getPost(String postId) {
         PostEntity post = findPost(parseUuid(postId));
         AdminPostDTO.Stats stats = new AdminPostDTO.Stats(
-                likeRepository.countByPostId(post.getId()),
-                commentRepository.countByPostId(post.getId()));
+                engagementQueries.countLikesOfPost(post.getId()),
+                engagementQueries.countCommentsOfPost(post.getId()));
         return toDto(post, mediaOf(List.of(post)).getOrDefault(post.getId(), List.of()), stats);
     }
 
@@ -128,8 +126,7 @@ public class AdminContentModerationService {
         int reportsClosed = reportClosingService.closeOpenReports(ReportTargetType.POST, id, adminId, ReportAction.HARD_DELETE)
                 + reportClosingService.closeOpenReportsOfCommentsOnPost(id, adminId, ReportAction.HARD_DELETE);
 
-        int likesRemoved = likeRepository.deleteAllByPostId(id);
-        int commentsRemoved = commentRepository.deleteAllByPostId(id);
+        RemovedEngagement removed = commentCommands.deleteAllOfPost(id);
         // removes the media rows and the post, and the files in object storage once this transaction committed
         HardDeletedPost deleted = postCommands.hardDelete(id);
         PostEntity post = deleted.post();
@@ -151,8 +148,8 @@ public class AdminContentModerationService {
                         "deletedByOwner", post.isDeleted(),
                         "moderationStatus", post.getModerationStatus().name(),
                         "moderationReason", post.getModerationReason(),
-                        "likesRemoved", likesRemoved,
-                        "commentsRemoved", commentsRemoved,
+                        "likesRemoved", removed.likes(),
+                        "commentsRemoved", removed.comments(),
                         "reportsClosed", reportsClosed));
 
         return Operation.DELETED;
@@ -167,39 +164,17 @@ public class AdminContentModerationService {
         ModerationStatus moderationStatus = parseEnum(ModerationStatus.class, request.moderationStatus());
         String keyword = request.keyword() == null || request.keyword().isBlank() ? null : request.keyword();
 
-        Page<CommentEntity> page = commentRepository.findAll((root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            if (postId != null) {
-                predicates.add(cb.equal(root.get("post").get("id"), postId));
-            }
-            if (authorId != null) {
-                predicates.add(cb.equal(root.get("user").get("id"), authorId));
-            }
-            if (moderationStatus != null) {
-                predicates.add(cb.equal(root.get("moderationStatus"), moderationStatus));
-            }
-            if (keyword != null) {
-                predicates.add(cb.like(cb.lower(root.get("content")), LikePatterns.contains(keyword), LikePatterns.ESCAPE));
-            }
-            return cb.and(predicates.toArray(new Predicate[0]));
-        }, pageable);
+        Page<CommentEntity> page = engagementQueries.searchCommentsForAdmin(
+                new CommentAdminCriteria(postId, authorId, moderationStatus, keyword), pageable);
 
         return toPage(page, AdminCommentDTO::from);
     }
 
     @Transactional
     public AdminCommentDTO takedownComment(String commentId, ModerationReasonRequest request, UUID adminId) {
-        CommentEntity comment = findComment(parseUuid(commentId));
-        if (comment.getModerationStatus() == ModerationStatus.TAKEN_DOWN) {
-            throw new BusinessException(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT);
-        }
-
+        UUID id = parseUuid(commentId);
         String reason = request.reason().trim();
-        comment.setModerationStatus(ModerationStatus.TAKEN_DOWN);
-        comment.setModeratedAt(Instant.now());
-        comment.setModeratedBy(adminId);
-        comment.setModerationReason(reason);
-        CommentEntity saved = commentRepository.save(comment);
+        CommentEntity saved = commentCommands.takeDown(id, adminId, reason);
 
         reportClosingService.closeOpenReports(ReportTargetType.COMMENT, saved.getId(), adminId, ReportAction.TAKEDOWN);
         auditLogService.record(AdminAuditAction.COMMENT_TAKEDOWN, AuditTargetType.COMMENT, saved.getId().toString(),
@@ -213,13 +188,7 @@ public class AdminContentModerationService {
 
     @Transactional
     public AdminCommentDTO restoreComment(String commentId) {
-        CommentEntity comment = findComment(parseUuid(commentId));
-        if (comment.getModerationStatus() != ModerationStatus.TAKEN_DOWN) {
-            throw new BusinessException(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT);
-        }
-
-        clearModeration(comment);
-        CommentEntity saved = commentRepository.save(comment);
+        CommentEntity saved = commentCommands.restore(parseUuid(commentId));
 
         auditLogService.record(AdminAuditAction.COMMENT_RESTORE, AuditTargetType.COMMENT, saved.getId().toString(),
                 null, AuditLogService.metadata(
@@ -231,20 +200,8 @@ public class AdminContentModerationService {
 
     // ---------------------------------------------------------------- helpers
 
-    private void clearModeration(CommentEntity comment) {
-        comment.setModerationStatus(ModerationStatus.ACTIVE);
-        comment.setModeratedAt(null);
-        comment.setModeratedBy(null);
-        comment.setModerationReason(null);
-    }
-
     private PostEntity findPost(UUID id) {
         return postQueries.findById(id)
-                .orElseThrow(() -> new BusinessException(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND));
-    }
-
-    private CommentEntity findComment(UUID id) {
-        return commentRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND));
     }
 

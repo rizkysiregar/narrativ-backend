@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.moderation.internal;
 
 import com.rizkysiregar.narrativ.post.PostQueries;
 import java.util.Optional;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
+import com.rizkysiregar.narrativ.engagement.EngagementRecorder;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,7 +28,7 @@ class ReportClosingServiceTest {
     @Mock
     private PostQueries postQueries;
     @Mock
-    private EngagementOutbox engagementOutbox;
+    private EngagementRecorder engagementRecorder;
 
     @InjectMocks
     private ReportClosingService service;
@@ -54,7 +54,7 @@ class ReportClosingServiceTest {
 
         service.closeOpenReports(ReportTargetType.POST, postId, adminId, ReportAction.TAKEDOWN);
 
-        verify(engagementOutbox, times(3)).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
+        verify(engagementRecorder, times(3)).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
     }
 
     @Test
@@ -69,7 +69,7 @@ class ReportClosingServiceTest {
         service.closeOpenReports(ReportTargetType.USER, id, adminId, ReportAction.BAN);
         service.closeOpenReports(ReportTargetType.POST, id, adminId, ReportAction.TAKEDOWN);
 
-        verifyNoInteractions(engagementOutbox);
+        verifyNoInteractions(engagementRecorder);
     }
 
     @Test

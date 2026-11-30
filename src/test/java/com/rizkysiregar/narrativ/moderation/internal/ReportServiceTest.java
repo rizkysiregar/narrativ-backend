@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.UserManagementService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
+import com.rizkysiregar.narrativ.engagement.EngagementRecorder;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -21,7 +21,7 @@ import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.BanUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -76,7 +76,7 @@ class ReportServiceTest {
     @Mock
     private PostQueries postQueries;
     @Mock
-    private CommentRepository commentRepository;
+    private EngagementQueries engagementQueries;
     @Mock
     private UserQueries userQueries;
     @Mock
@@ -88,7 +88,7 @@ class ReportServiceTest {
     @Mock
     private FileStorageService fileStorageService;
     @Mock
-    private EngagementOutbox engagementOutbox;
+    private EngagementRecorder engagementRecorder;
 
     @InjectMocks
     private ReportService service;
@@ -142,7 +142,7 @@ class ReportServiceTest {
         assertEquals(post.getId(), saved.getValue().getTargetId());
         assertEquals("buy now", saved.getValue().getDescription());
         // an open report on a post counts in the ranking, so Kafka hears about it
-        verify(engagementOutbox).record(EngagementType.REPORTED, post.getId(), post.getUser().getId(), reporterId);
+        verify(engagementRecorder).record(EngagementType.REPORTED, post.getId(), post.getUser().getId(), reporterId);
         assertEquals(ReportStatus.OPEN, saved.getValue().getStatus());
     }
 
@@ -151,13 +151,13 @@ class ReportServiceTest {
         UserEntity commenter = user("commenter");
         PostEntity post = post(user("author"));
         CommentEntity comment = comment(commenter, post);
-        when(commentRepository.findById(comment.getId())).thenReturn(Optional.of(comment));
+        when(engagementQueries.findCommentById(comment.getId())).thenReturn(Optional.of(comment));
         when(postQueries.existsInteractableById(post.getId())).thenReturn(true);
 
         service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.COMMENT, comment.getId().toString(), ReportReason.SPAM, null));
 
-        verifyNoInteractions(engagementOutbox);
+        verifyNoInteractions(engagementRecorder);
     }
 
     @Test
@@ -167,7 +167,7 @@ class ReportServiceTest {
         PostEntity mine = post(me);
         when(postQueries.findById(mine.getId())).thenReturn(Optional.of(mine));
         CommentEntity myComment = comment(me, post(user("other")));
-        when(commentRepository.findById(myComment.getId())).thenReturn(Optional.of(myComment));
+        when(engagementQueries.findCommentById(myComment.getId())).thenReturn(Optional.of(myComment));
         when(postQueries.existsInteractableById(myComment.getPost().getId())).thenReturn(true);
         when(userQueries.findActiveById(reporterId)).thenReturn(Optional.of(me));
 
@@ -195,7 +195,7 @@ class ReportServiceTest {
         }
 
         CommentEntity onHiddenPost = comment(user("c"), post(user("d")));
-        when(commentRepository.findById(onHiddenPost.getId())).thenReturn(Optional.of(onHiddenPost));
+        when(engagementQueries.findCommentById(onHiddenPost.getId())).thenReturn(Optional.of(onHiddenPost));
         when(postQueries.existsInteractableById(onHiddenPost.getPost().getId())).thenReturn(false);
         assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.COMMENT, onHiddenPost.getId().toString(), ReportReason.SPAM, null)));
@@ -261,7 +261,7 @@ class ReportServiceTest {
 
         service.resolve(report.getId().toString(), new ResolveReportRequest(ReportAction.NONE, null), adminId);
 
-        verify(engagementOutbox).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
+        verify(engagementRecorder).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
     }
 
     @Test
@@ -271,7 +271,7 @@ class ReportServiceTest {
 
         service.resolve(report.getId().toString(), new ResolveReportRequest(ReportAction.NONE, null), adminId);
 
-        verifyNoInteractions(engagementOutbox);
+        verifyNoInteractions(engagementRecorder);
     }
 
     @Test
@@ -323,7 +323,7 @@ class ReportServiceTest {
         CommentEntity comment = comment(author, post);
         ReportEntity commentReport = openReport(ReportTargetType.COMMENT, comment.getId());
         when(reportRepository.findById(commentReport.getId())).thenReturn(Optional.of(commentReport));
-        when(commentRepository.findById(comment.getId())).thenReturn(Optional.of(comment));
+        when(engagementQueries.findCommentById(comment.getId())).thenReturn(Optional.of(comment));
         service.resolve(commentReport.getId().toString(), new ResolveReportRequest(ReportAction.BAN, "pelanggar berulang"), adminId);
         verify(userManagementService, org.mockito.Mockito.times(2)).banUserForAdmin(author.getId().toString(), new BanUserRequest("pelanggar berulang"), adminId);
     }
@@ -396,7 +396,7 @@ class ReportServiceTest {
 
         service.dismiss(report.getId().toString(), new DismissReportRequest("tidak melanggar"), adminId);
 
-        verify(engagementOutbox).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
+        verify(engagementRecorder).record(EngagementType.REPORT_CLOSED, postId, authorId, adminId);
     }
 
     @Test
@@ -607,7 +607,7 @@ class ReportServiceTest {
         CommentEntity comment = comment(user("commenter"), post);
         ReportEntity report = openReport(ReportTargetType.COMMENT, comment.getId());
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(commentRepository.findById(comment.getId())).thenReturn(Optional.of(comment));
+        when(engagementQueries.findCommentById(comment.getId())).thenReturn(Optional.of(comment));
 
         AdminReportDTO.Target target = service.getReport(report.getId().toString()).target();
 
@@ -641,7 +641,7 @@ class ReportServiceTest {
         ReportEntity userReport = openReport(ReportTargetType.USER, UUID.randomUUID());
         when(reportRepository.findById(commentReport.getId())).thenReturn(Optional.of(commentReport));
         when(reportRepository.findById(userReport.getId())).thenReturn(Optional.of(userReport));
-        when(commentRepository.findById(commentReport.getTargetId())).thenReturn(Optional.empty());
+        when(engagementQueries.findCommentById(commentReport.getTargetId())).thenReturn(Optional.empty());
         when(userQueries.findById(userReport.getTargetId())).thenReturn(Optional.empty());
         when(userQueries.findById(reporterId)).thenReturn(Optional.empty());
 
