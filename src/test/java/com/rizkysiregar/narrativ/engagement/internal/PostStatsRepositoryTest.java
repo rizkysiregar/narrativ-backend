@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.engagement.entity.PostStatsEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.ReportStatus;
+import com.rizkysiregar.narrativ.moderation.ReportStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -4,14 +4,14 @@ import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.engagement.internal.LikeEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
-import com.rizkysiregar.narrativ.model.entity.ReportEntity;
+import com.rizkysiregar.narrativ.moderation.internal.ReportEntity;
 import com.rizkysiregar.narrativ.social.internal.UserBlockEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
-import com.rizkysiregar.narrativ.model.enums.ReportReason;
-import com.rizkysiregar.narrativ.model.enums.ReportStatus;
-import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
+import com.rizkysiregar.narrativ.moderation.internal.ReportReason;
+import com.rizkysiregar.narrativ.moderation.ReportStatus;
+import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 

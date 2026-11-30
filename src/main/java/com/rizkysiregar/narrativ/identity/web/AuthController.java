@@ -12,8 +12,6 @@ import com.rizkysiregar.narrativ.identity.internal.RegistrationTokenDTO;
 import com.rizkysiregar.narrativ.identity.internal.ResetTokenDTO;
 import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import com.rizkysiregar.narrativ.identity.internal.RegisterOtpDTO;
-import com.rizkysiregar.narrativ.model.dto.*;
-import com.rizkysiregar.narrativ.model.request.*;
 import com.rizkysiregar.narrativ.identity.internal.LoginResponse;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
