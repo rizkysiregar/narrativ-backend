@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.engagement;
 
 /**
- * What happened to a post. {@link EngagementEvent#actorId()} says whose engagement it is, and means a little
+ * What happened to a post. {@code EngagementEvent#actorId()} says whose engagement it is, and means a little
  * different for each type:
  * <ul>
  *   <li>{@link #LIKED}, {@link #UNLIKED}: the user who liked or unliked.</li>

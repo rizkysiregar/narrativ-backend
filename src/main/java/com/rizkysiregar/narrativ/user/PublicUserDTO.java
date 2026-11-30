@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 
 /**
  * What any signed in user may see of another user. Email and phone number are private: they are only returned
- * to the owner ({@link UserDetailDTO}, {@code /users/me}) and to admins ({@link AdminUserDetailDTO}).
+ * to the owner ({@code UserDetailDTO}, {@code /users/me}) and to admins ({@code AdminUserDetailDTO}).
  */
 public record PublicUserDTO(
         String id,

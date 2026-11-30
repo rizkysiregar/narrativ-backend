@@ -56,7 +56,7 @@ public class ResponseEnvelopeCustomizer implements OperationCustomizer {
                 new MediaType().schema(new Schema<>().$ref(ERROR_SCHEMA)));
     }
 
-    /** The schema of every error body, registered as a component by {@link SwaggerConfig}. */
+    /** The schema of every error body, registered as a component by {@link com.rizkysiregar.narrativ.common.config.SwaggerConfig}. */
     public static Schema<?> errorSchema() {
         return new ObjectSchema()
                 .addProperty("code", new StringSchema().description("HTTP-like status code of the message, e.g. 401"))
