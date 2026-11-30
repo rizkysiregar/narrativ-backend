@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.model.dto.PostSearchHit;
-import com.rizkysiregar.narrativ.model.dto.RankingCandidate;
+import com.rizkysiregar.narrativ.feed.internal.PostSearchHit;
+import com.rizkysiregar.narrativ.feed.internal.RankingCandidate;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -123,7 +123,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
      * people they follow, for the suggestions under the home feed, which already lists them.
      */
     @Query("""
-            SELECT new com.rizkysiregar.narrativ.model.dto.RankingCandidate(p.id, author.id, p.createdAt,
+            SELECT new com.rizkysiregar.narrativ.feed.internal.RankingCandidate(p.id, author.id, p.createdAt,
                 COALESCE(s.likeCount, 0L), COALESCE(s.commentCount, 0L), COALESCE(s.openReportCount, 0L))
             FROM PostEntity p JOIN p.user author LEFT JOIN PostStatsEntity s ON s.postId = p.id
             WHERE p.createdAt >= :since

@@ -1,6 +1,6 @@
-package com.rizkysiregar.narrativ.service.feed;
+package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.model.dto.RankingCandidate;
+import com.rizkysiregar.narrativ.feed.internal.RankingCandidate;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

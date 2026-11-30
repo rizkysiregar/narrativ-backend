@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.dto;
+package com.rizkysiregar.narrativ.feed.internal;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.response;
+package com.rizkysiregar.narrativ.feed.internal;
 
 import com.rizkysiregar.narrativ.post.PostMediaResponse;
 import com.rizkysiregar.narrativ.post.ModerationStatus;

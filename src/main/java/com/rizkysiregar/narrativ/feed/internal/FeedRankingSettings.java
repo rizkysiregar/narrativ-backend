@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.service.feed;
+package com.rizkysiregar.narrativ.feed.internal;
 
 import lombok.extern.slf4j.Slf4j;
 
