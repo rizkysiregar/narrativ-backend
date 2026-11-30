@@ -1,12 +1,11 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.rizkysiregar.narrativ.engagement.events.CommentPinned;
 import com.rizkysiregar.narrativ.post.PostCommands;
 import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
@@ -65,7 +64,7 @@ class CommentServiceImplTest {
     @Mock
     private ProfileImageUrlResolver profileImageUrlResolver;
     @Mock
-    private ActivityEventPublisher activityEventPublisher;
+    private ApplicationEventPublisher events;
     @Mock
     private EngagementOutbox engagementOutbox;
 
@@ -485,12 +484,14 @@ class CommentServiceImplTest {
         commentService.pinComment(post.getId(), root.getId(), owner.getId());
 
         verify(postCommands).setPinnedComment(post.getId(), root.getId());
-        ArgumentCaptor<ActivityEvent> event = ArgumentCaptor.forClass(ActivityEvent.class);
-        verify(activityEventPublisher).publish(event.capture());
-        assertEquals(NotificationType.COMMENT_PINNED, event.getValue().getType());
-        assertEquals(root.getUser().getId(), event.getValue().getRecipientId());
-        assertEquals(owner.getId(), event.getValue().getActorId());
-        assertEquals(root.getId(), event.getValue().getCommentId());
+        // the notification module tells the commenter, after the commit
+        ArgumentCaptor<CommentPinned> event = ArgumentCaptor.forClass(CommentPinned.class);
+        verify(events).publishEvent(event.capture());
+        assertEquals(post.getId(), event.getValue().postId());
+        assertEquals(root.getId(), event.getValue().commentId());
+        assertEquals(root.getUser().getId(), event.getValue().commenterId());
+        assertEquals(owner.getId(), event.getValue().postOwnerId());
+        assertEquals("owner", event.getValue().postOwnerUsername());
     }
 
     @Test
@@ -503,7 +504,7 @@ class CommentServiceImplTest {
 
         commentService.pinComment(post.getId(), own.getId(), owner.getId());
 
-        verifyNoInteractions(activityEventPublisher);
+        verifyNoInteractions(events);
     }
 
     @Test

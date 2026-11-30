@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.rizkysiregar.narrativ.engagement.events.PostUnliked;
 import com.rizkysiregar.narrativ.post.PostQueries;
 import org.mockito.InOrder;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -7,7 +9,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.mockito.Spy;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
@@ -50,7 +51,7 @@ class LikeDislikeServiceImplTest {
     @Mock
     private PostLikedEventPublisher postLikedEventPublisher;
     @Mock
-    private NotificationInboxService inboxService;
+    private ApplicationEventPublisher events;
     @Mock
     private EngagementOutbox engagementOutbox;
     // runs the callback right away; the transaction itself belongs to the integration, not to this test
@@ -179,12 +180,12 @@ class LikeDislikeServiceImplTest {
     }
 
     @Test
-    void unlikeTakesTheLikeOutOfTheOwnersInbox() {
+    void unlikeIsAnnouncedSoTheOwnersInboxDropsTheRow() {
         when(likeRepository.deleteDirectly(liker, postId)).thenReturn(1);
 
         service.dislikePost(postId, liker);
 
-        verify(inboxService).removeLike(postId, liker);
+        verify(events).publishEvent(new PostUnliked(postId, liker));
     }
 
     @Test

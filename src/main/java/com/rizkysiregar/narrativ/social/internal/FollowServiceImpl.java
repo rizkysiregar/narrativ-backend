@@ -1,11 +1,9 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
-import com.rizkysiregar.narrativ.common.util.AfterCommit;
+import com.rizkysiregar.narrativ.social.events.UserFollowed;
+import com.rizkysiregar.narrativ.social.events.UserUnfollowed;
+import org.springframework.context.ApplicationEventPublisher;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
@@ -29,8 +27,7 @@ public class FollowServiceImpl implements FollowService {
     private final UserQueries userQueries;
     private final UserBlockRepository userBlockRepository;
     private final ProfileImageUrlResolver profileImageUrlResolver;
-    private final NotificationInboxService inboxService;
-    private final ActivityEventPublisher activityEventPublisher;
+    private final ApplicationEventPublisher events;
 
     // follower lists are cheap rows, so they may be paged wider than the feeds
     private static final int MAX_PAGE_SIZE = 100;
@@ -45,13 +42,7 @@ public class FollowServiceImpl implements FollowService {
         int added = followRepository.insertIfAbsent(UUID.randomUUID(), requesterId, userId);
         // only a follow that was really added tells the followed user
         if (added > 0) {
-            ActivityEvent event = ActivityEvent.builder()
-                    .type(NotificationType.FOLLOWED)
-                    .recipientId(userId)
-                    .actorId(requesterId)
-                    .actorUsername(requester.getUsername())
-                    .build();
-            AfterCommit.run("follow activity " + requesterId + "->" + userId, () -> activityEventPublisher.publish(event));
+            events.publishEvent(new UserFollowed(requesterId, requester.getUsername(), userId));
         }
         return Operation.CREATED;
     }
@@ -61,7 +52,7 @@ public class FollowServiceImpl implements FollowService {
     public Operation unfollow(UUID userId, UUID requesterId) {
         requireActiveUsers(userId, requesterId);
         followRepository.deleteByFollowerIdAndFollowedId(requesterId, userId);
-        inboxService.removeFollow(userId, requesterId);
+        events.publishEvent(new UserUnfollowed(requesterId, userId));
         return Operation.DELETED;
     }
 

@@ -1,10 +1,9 @@
 package com.rizkysiregar.narrativ.social.internal;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.rizkysiregar.narrativ.social.events.UserUnfollowed;
+import com.rizkysiregar.narrativ.social.events.UserFollowed;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
@@ -47,9 +46,7 @@ class FollowServiceTest {
     @Mock
     private ProfileImageUrlResolver profileImageUrlResolver;
     @Mock
-    private NotificationInboxService inboxService;
-    @Mock
-    private ActivityEventPublisher activityEventPublisher;
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private FollowServiceImpl followService;
@@ -217,7 +214,7 @@ class FollowServiceTest {
     }
 
     @Test
-    void aNewFollowTellsTheFollowedUserThroughAnActivityEvent() {
+    void aNewFollowIsAnnouncedWithTheFollowersUsername() {
         UserEntity requester = new UserEntity();
         requester.setUsername("ani");
         when(userQueries.findActiveById(requesterId)).thenReturn(Optional.of(requester));
@@ -227,12 +224,8 @@ class FollowServiceTest {
 
         followService.follow(targetId, requesterId);
 
-        ArgumentCaptor<ActivityEvent> event = ArgumentCaptor.forClass(ActivityEvent.class);
-        verify(activityEventPublisher).publish(event.capture());
-        assertEquals(NotificationType.FOLLOWED, event.getValue().getType());
-        assertEquals(targetId, event.getValue().getRecipientId());
-        assertEquals(requesterId, event.getValue().getActorId());
-        assertEquals("ani", event.getValue().getActorUsername());
+        // the notification module tells the followed user, after the commit
+        verify(events).publishEvent(new UserFollowed(requesterId, "ani", targetId));
     }
 
     @Test
@@ -241,15 +234,15 @@ class FollowServiceTest {
 
         followService.follow(targetId, requesterId);
 
-        verifyNoInteractions(activityEventPublisher);
+        verifyNoInteractions(events);
     }
 
     @Test
-    void unfollowTakesTheFollowOutOfTheInbox() {
+    void unfollowIsAnnouncedSoTheInboxDropsTheRow() {
         activeUsers();
 
         followService.unfollow(targetId, requesterId);
 
-        verify(inboxService).removeFollow(targetId, requesterId);
+        verify(events).publishEvent(new UserUnfollowed(requesterId, targetId));
     }
 }
