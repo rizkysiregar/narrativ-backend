@@ -34,13 +34,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             throw new UsernameNotFoundException(Constants.INVALID_USERNAME_PASSWORD);
         }
 
-        return new UserPrincipal(user.get());
+        return UserPrincipals.from(user.get());
     }
 
     /** The lookup behind an access token: its subject is the user id, which never changes. */
     public @NonNull UserPrincipal loadUserById(@NonNull UUID userId) throws UsernameNotFoundException {
         return userRepository.findById(userId)
-                .map(UserPrincipal::new)
+                .map(UserPrincipals::from)
                 .orElseThrow(() -> new UsernameNotFoundException(Constants.INVALID_USERNAME_PASSWORD));
     }
 }

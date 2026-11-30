@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.storage.internal;
 
+import com.rizkysiregar.narrativ.identity.internal.UserPrincipals;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
@@ -24,7 +25,7 @@ class FileAccessPolicyTest {
         user.setId(username.equals("alice") ? aliceId : UUID.randomUUID());
         user.setUsername(username);
         user.setRole(role);
-        return new UserPrincipal(user);
+        return UserPrincipals.from(user);
     }
 
     private void assertFails(HttpStatus status, GlobalMessage message, Runnable action) {

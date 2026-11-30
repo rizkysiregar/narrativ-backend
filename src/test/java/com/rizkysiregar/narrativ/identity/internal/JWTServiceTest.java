@@ -34,7 +34,7 @@ class JWTServiceTest {
         user.setId(id);
         user.setUsername(username);
         user.setRole(Role.USER);
-        return new UserPrincipal(user);
+        return UserPrincipals.from(user);
     }
 
     @Test
