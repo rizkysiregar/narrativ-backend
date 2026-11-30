@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.chat.internal;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +35,7 @@ class ChatDirectMessageServiceTest {
     @Mock
     private UserQueries userQueries;
     @Mock
-    private UserBlockRepository userBlockRepository;
+    private BlockQueries blockQueries;
     @Mock
     private MarpokatClient marpokat;
 
@@ -43,7 +43,7 @@ class ChatDirectMessageServiceTest {
             "https://marpokat.example.com", "mpk_key", "mps_secret-secret-secret-secret-secret-1234", Duration.ofHours(1));
 
     private ChatDirectMessageService service(MarpokatProperties properties) {
-        return new ChatDirectMessageService(properties, marpokat, userQueries, userBlockRepository);
+        return new ChatDirectMessageService(properties, marpokat, userQueries, blockQueries);
     }
 
     private static UserEntity user(UUID id, String username) {
@@ -62,7 +62,7 @@ class ChatDirectMessageServiceTest {
     @Test
     void open_UpsertsBothUsersThenCreatesTheChannel() {
         bothUsersExist();
-        when(userBlockRepository.existsBetween(ME, OTHER)).thenReturn(false);
+        when(blockQueries.existsBetween(ME, OTHER)).thenReturn(false);
         when(marpokat.getOrCreateDirectMessage(ME.toString(), OTHER.toString())).thenReturn("chan-1");
 
         DirectMessageResponse res = service(enabled).open(ME, OTHER);
@@ -85,7 +85,7 @@ class ChatDirectMessageServiceTest {
     @Test
     void open_BlockedEitherWay_LooksLikeAnUnknownUserAndTouchesNothing() {
         bothUsersExist();
-        when(userBlockRepository.existsBetween(ME, OTHER)).thenReturn(true);
+        when(blockQueries.existsBetween(ME, OTHER)).thenReturn(true);
 
         assertThatThrownBy(() -> service(enabled).open(ME, OTHER))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
@@ -121,7 +121,7 @@ class ChatDirectMessageServiceTest {
     @Test
     void open_MarpokatDown_Is503() {
         bothUsersExist();
-        when(userBlockRepository.existsBetween(ME, OTHER)).thenReturn(false);
+        when(blockQueries.existsBetween(ME, OTHER)).thenReturn(false);
         doThrow(new MarpokatClient.MarpokatException("connection refused")).when(marpokat).upsertUser(any(), any());
 
         assertThatThrownBy(() -> service(enabled).open(ME, OTHER))

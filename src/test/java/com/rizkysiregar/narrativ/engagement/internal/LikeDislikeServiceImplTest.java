@@ -12,7 +12,7 @@ import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ class LikeDislikeServiceImplTest {
     @Mock
     private PostCrudRepository postCrudRepository;
     @Mock
-    private UserBlockRepository userBlockRepository;
+    private BlockQueries blockQueries;
     @Mock
     private PostLikedEventPublisher postLikedEventPublisher;
     @Mock
@@ -156,7 +156,7 @@ class LikeDislikeServiceImplTest {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
         when(postCrudRepository.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
-        when(userBlockRepository.existsBetween(liker, owner.getId())).thenReturn(true);
+        when(blockQueries.existsBetween(liker, owner.getId())).thenReturn(true);
 
         BusinessException blocked = assertThrows(BusinessException.class, () -> service.likePost(postId, liker));
 

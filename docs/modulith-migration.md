@@ -362,7 +362,8 @@ ratchet active.
       `user` (`UserLookup`/`UserQueries` replacing the 23 direct `UserRepository` users) and `social`
       (`BlockQueries.isBlockedEitherWay`, `FollowQueries`).
   - [x] `user`: `UserQueries` + `UserAccounts` (see log).
-  - [ ] `social`, `post`, `engagement` (D20), `parameter`, D3 read queries.
+  - [x] `social`: `BlockQueries` + `FollowQueries` (see log).
+  - [ ] `post`, `engagement` (D20), `parameter`, D3 read queries.
 - [ ] Repositories and implementations go to `internal`; other modules use only the API.
 - [x] Expose `entity` named interfaces only where D2 requires it (`user.entity`, `post.entity`, `engagement.entity`), and the `events` named interfaces of `post`, `engagement` (`0435255`).
 - [x] D17: thin `UserPrincipal` in `common.security`.
@@ -414,7 +415,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2, the `social` API (`BlockQueries`, `FollowQueries`: `UserBlockRepository` and `FollowRepository` are used from engagement, notification, chat, feed, user), then `post`, `engagement` (D20), `parameter` (feed), the D3 read queries (`metrics`).
+**Next task:** Phase 2, the `post` API (`PostCrudRepository`/`PostMediaRepository` used by moderation, engagement, notification, feed), `engagement` (D20 `EngagementRecorder`, like/comment queries for feed and moderation), `parameter` (feed), the D3 read queries (`metrics`).
 
 ### Phase 1 module checklist
 
@@ -448,6 +449,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | `74dbb52` | 431 | D23: e-mail change endpoints → `identity` |
 | 2026-11-30 | `d432264` | 400 | D21: public profile and user search → `social` |
 | 2026-11-30 | `1a1eee1` | 291 | `user` API (`UserQueries`, `UserAccounts`) |
+| 2026-11-30 | `d4df742` | 252 | `social` API (`BlockQueries`, `FollowQueries`) |
 
 ### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
 
@@ -515,6 +517,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Phase 2, D23: `POST /users/me/email/otp` and `POST /users/me/email` move from `UserAccountController` to `identity.web.EmailChangeController` (same `/users/me` mapping, `@Tag(name = "user-account-controller")` keeps the OpenAPI tag). `user.web` imports nothing from `identity`; the rest of `user → identity` is `UserManagementService → AuthService` (D16, Phase 3). Tests split 10 = 7 + 3 (`EmailChangeControllerTest`). `./mvnw clean test`: 1174 run, 0 failed. Violations 449 → 431. | `74dbb52` |
 | 2026-11-30 | Phase 2, D21: `getUserById`, `getUserByUsername`, `search`, `searchUsers` (+ `toPublicUser`) move from `AuthService` to `social.internal.PublicUserService` (`UserRepository`, `UserBlockRepository`, `ProfileImageUrlResolver`); `UserSearchController` uses it; `UserSearchRequest` → `social.internal`. `AuthService` drops `UserBlockRepository` and `ProfileImageUrlResolver`: `identity` imports nothing from `social`. Tests split by the method they call: `AuthServiceTest` 52 = 40 + 12 (`PublicUserServiceTest`). `./mvnw clean test`: 1174 run, 0 failed. Violations 431 → 400. | `d432264` |
 | 2026-11-30 | Phase 2, `user` API: `user.UserQueries` (read: `findById`, `findActiveById`, `findActiveByUsername`, `findAllById`, `getReferenceById`, `findReferencedProfileImages`, `findActive`, `searchActive`) and `user.UserAccounts extends UserQueries` (for `identity`: `findByUsername`, `findByEmail`, `findByGoogleId`, `existsByEmailAndIdNot`, `save`), implemented by `user.internal.UserAccountsImpl`. 21 classes in 8 modules switched from `UserRepository` (same method names); the search `Specification` moved into `user` as `findActive` (its two tests moved to `UserAccountsImplTest`, plus exclusion and delegation tests); `searchActive` keeps its SQL (D27). No class outside `user` uses `UserRepository`. `./mvnw clean test`: 1177 run, 0 failed; without Docker line coverage 90.58%. Violations 400 → 291. | `1a1eee1` |
+| 2026-11-30 | Phase 2, `social` API: `social.BlockQueries` (`existsBetween`, `findRelatedUserIds`) and `social.FollowQueries` (`existsActiveFollow`, follower pages, `findFollowedIdsAmong`, counts), implemented by `social.internal.SocialQueriesImpl`; 8 classes in chat, engagement, feed, notification switched (same method names) + `SocialQueriesImplTest`. `UserManagementService` keeps `deleteAllByUserId`/counts on the repositories until D4 (Phase 3). `./mvnw clean test`: 1178 run, 0 failed. Violations 291 → 252. | `d4df742` |
 
 ---
 

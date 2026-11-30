@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
+import com.rizkysiregar.narrativ.social.FollowQueries;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
@@ -37,7 +37,7 @@ class ActivityConsumerTest {
     @Mock
     private UserQueries userQueries;
     @Mock
-    private FollowRepository followRepository;
+    private FollowQueries followQueries;
     @Mock
     private PostCrudRepository postCrudRepository;
     @Mock
@@ -82,7 +82,7 @@ class ActivityConsumerTest {
     @Test
     void aFollowGoesToTheInboxAndIsPushed() {
         activeRecipient();
-        when(followRepository.existsActiveFollow(actorId, recipientId)).thenReturn(true);
+        when(followQueries.existsActiveFollow(actorId, recipientId)).thenReturn(true);
         when(deduplicator.tryReserve(eq(RabbitMQConfig.ACTIVITY_CONSUMER), anyString(), eq(Duration.ofSeconds(86400))))
                 .thenReturn(true);
 
@@ -96,7 +96,7 @@ class ActivityConsumerTest {
     @Test
     void aFollowUndoneBeforeTheEventArrivedTellsNobody() {
         activeRecipient();
-        when(followRepository.existsActiveFollow(actorId, recipientId)).thenReturn(false);
+        when(followQueries.existsActiveFollow(actorId, recipientId)).thenReturn(false);
 
         consumer.handleActivity(follow());
 

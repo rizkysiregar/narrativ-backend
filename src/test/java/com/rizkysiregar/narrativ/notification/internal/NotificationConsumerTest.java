@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.FollowQueries;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,9 +41,9 @@ class NotificationConsumerTest {
     @Mock
     private FirebaseNotificationService notificationService;
     @Mock
-    private FollowRepository followRepository;
+    private FollowQueries followQueries;
     @Mock
-    private UserBlockRepository userBlockRepository;
+    private BlockQueries blockQueries;
     @Mock
     private MessageSource messageSource;
     @Mock
@@ -55,7 +55,7 @@ class NotificationConsumerTest {
     @BeforeEach
     void setUp() {
         lenient().when(deduplicator.tryReserve(anyString(), anyString())).thenReturn(true);
-        lenient().when(userBlockRepository.findRelatedUserIds(any())).thenReturn(List.of());
+        lenient().when(blockQueries.findRelatedUserIds(any())).thenReturn(List.of());
     }
 
     @Test
@@ -71,8 +71,8 @@ class NotificationConsumerTest {
                 .authorId(authorId)
                 .username("author")
                 .build();
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, page)).thenReturn(firstPage);
-        when(followRepository.findActiveFollowerIdsByFollowedIdAfter(authorId, lastFollower, page))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, page)).thenReturn(firstPage);
+        when(followQueries.findActiveFollowerIdsByFollowedIdAfter(authorId, lastFollower, page))
                 .thenReturn(secondPage);
 
         consumer.handlePostCreated(event);
@@ -84,32 +84,32 @@ class NotificationConsumerTest {
             verify(notificationService).sendNotificationToUserDevices(eq(followerId), any(), any());
         }
         verifyNoMoreInteractions(notificationService);
-        InOrder order = inOrder(followRepository, notificationService);
-        order.verify(followRepository).findActiveFollowerIdsByFollowedId(authorId, page);
+        InOrder order = inOrder(followQueries, notificationService);
+        order.verify(followQueries).findActiveFollowerIdsByFollowedId(authorId, page);
         order.verify(notificationService).sendNotificationToUserDevices(eq(lastFollower), any(), any());
-        order.verify(followRepository).findActiveFollowerIdsByFollowedIdAfter(authorId, lastFollower, page);
+        order.verify(followQueries).findActiveFollowerIdsByFollowedIdAfter(authorId, lastFollower, page);
         order.verify(notificationService).sendNotificationToUserDevices(eq(secondPage.getFirst()), any(), any());
-        verifyNoMoreInteractions(followRepository);
+        verifyNoMoreInteractions(followQueries);
     }
 
     @Test
     void doesNotBroadcastWhenThereAreNoFollowers() {
         UUID authorId = UUID.randomUUID();
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenReturn(List.of());
 
         consumer.handlePostCreated(PostCreatedEvent.builder().postId(UUID.randomUUID()).authorId(authorId).build());
 
         verifyNoInteractions(notificationService);
-        verify(followRepository).findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500));
-        verifyNoMoreInteractions(followRepository);
+        verify(followQueries).findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500));
+        verifyNoMoreInteractions(followQueries);
     }
 
     @Test
     void propagatesLookupFailureForRetry() {
         UUID authorId = UUID.randomUUID();
         IllegalStateException failure = new IllegalStateException("lookup failed");
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenThrow(failure);
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
@@ -124,7 +124,7 @@ class NotificationConsumerTest {
         UUID authorId = UUID.randomUUID();
         UUID followerId = UUID.randomUUID();
         IllegalStateException failure = new IllegalStateException("notification failed");
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenReturn(List.of(followerId));
         doThrow(failure).when(notificationService).sendNotificationToUserDevices(
                 eq(followerId), any(), any());
@@ -140,7 +140,7 @@ class NotificationConsumerTest {
     void skipsLegacyEventsWithoutAuthorId() {
         consumer.handlePostCreated(PostCreatedEvent.builder().postId(UUID.randomUUID()).build());
 
-        verifyNoInteractions(followRepository, notificationService);
+        verifyNoInteractions(followQueries, notificationService);
     }
 
     @Test
@@ -153,7 +153,7 @@ class NotificationConsumerTest {
                 .authorId(authorId)
                 .username("author")
                 .build();
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenReturn(List.of(alreadyNotified, pending));
         when(deduplicator.tryReserve(anyString(), anyString())).thenReturn(false, true);
 
@@ -170,9 +170,9 @@ class NotificationConsumerTest {
         UUID authorId = UUID.randomUUID();
         UUID blockedFollower = UUID.randomUUID();
         UUID normalFollower = UUID.randomUUID();
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenReturn(List.of(blockedFollower, normalFollower));
-        when(userBlockRepository.findRelatedUserIds(authorId)).thenReturn(List.of(blockedFollower));
+        when(blockQueries.findRelatedUserIds(authorId)).thenReturn(List.of(blockedFollower));
 
         consumer.handlePostCreated(PostCreatedEvent.builder()
                 .postId(UUID.randomUUID()).authorId(authorId).username("author").build());
@@ -187,7 +187,7 @@ class NotificationConsumerTest {
         UUID authorId = UUID.randomUUID();
         UUID postId = UUID.randomUUID();
         UUID followerId = UUID.randomUUID();
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenReturn(List.of(followerId));
 
         consumer.handlePostCreated(PostCreatedEvent.builder()
@@ -204,7 +204,7 @@ class NotificationConsumerTest {
     void localizesTextByDeviceLanguageAndFallsBackToEnglish() {
         UUID authorId = UUID.randomUUID();
         UUID followerId = UUID.randomUUID();
-        when(followRepository.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
+        when(followQueries.findActiveFollowerIdsByFollowedId(authorId, PageRequest.of(0, 500)))
                 .thenReturn(List.of(followerId));
         lenient().when(messageSource.getMessage(anyString(), any(), any(Locale.class))).thenAnswer(invocation -> {
             String suffix = invocation.getArgument(0).toString().endsWith("title") ? "title" : "body";

@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
 import com.rizkysiregar.narrativ.social.events.BlockChanged;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -27,7 +27,7 @@ public class ChatBlockSync {
 
     private final MarpokatProperties properties;
     private final MarpokatClient marpokat;
-    private final UserBlockRepository userBlockRepository;
+    private final BlockQueries blockQueries;
 
     @Async("chatSyncExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -39,7 +39,7 @@ public class ChatBlockSync {
         if (!properties.enabled()) {
             return;
         }
-        boolean blocked = userBlockRepository.existsBetween(a, b);
+        boolean blocked = blockQueries.existsBetween(a, b);
         try {
             Optional<String> dm = marpokat.findDirectMessage(a.toString(), b.toString());
             if (dm.isEmpty()) {

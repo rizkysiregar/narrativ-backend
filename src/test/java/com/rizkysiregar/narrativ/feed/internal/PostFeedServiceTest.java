@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
@@ -42,7 +42,7 @@ public class PostFeedServiceTest {
     @Mock
     private PostPaginationRepository postPaginationRepository;
     @Mock
-    private UserBlockRepository userBlockRepository;
+    private BlockQueries blockQueries;
     @Mock
     private PostMediaRepository postMediaRepository;
     @Mock

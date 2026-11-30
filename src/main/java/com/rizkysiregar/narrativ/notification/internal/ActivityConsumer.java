@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
+import com.rizkysiregar.narrativ.social.FollowQueries;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
@@ -31,7 +31,7 @@ import java.util.Objects;
 public class ActivityConsumer {
 
     private final UserQueries userQueries;
-    private final FollowRepository followRepository;
+    private final FollowQueries followQueries;
     private final PostCrudRepository postCrudRepository;
     private final NotificationInboxService inboxService;
     private final FirebaseNotificationService notificationService;
@@ -62,7 +62,7 @@ public class ActivityConsumer {
     }
 
     private void handleFollow(ActivityEvent event) {
-        if (!followRepository.existsActiveFollow(event.getActorId(), event.getRecipientId())) {
+        if (!followQueries.existsActiveFollow(event.getActorId(), event.getRecipientId())) {
             log.debug("ACTIVITY.SKIPPED reason=follow_undone actorId={}", event.getActorId());
             return;
         }

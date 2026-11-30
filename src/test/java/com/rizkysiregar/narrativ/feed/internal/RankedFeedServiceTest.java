@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.feed.internal;
 import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
+import com.rizkysiregar.narrativ.social.FollowQueries;
 import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.Test;
@@ -41,7 +41,7 @@ class RankedFeedServiceTest {
     @Mock
     private RedisUtil redisUtil;
     @Mock
-    private FollowRepository followRepository;
+    private FollowQueries followQueries;
 
     @InjectMocks
     private RankedFeedService rankedFeedService;
@@ -117,7 +117,7 @@ class RankedFeedServiceTest {
         RankingCandidate newFace = new RankingCandidate(UUID.randomUUID(), UUID.randomUUID(), now.minusHours(1), 5, 0, 0);
         when(postPaginationRepository.findRankingCandidates(eq(viewerId), any(), eq(false), eq(false), any()))
                 .thenReturn(List.of(own, ofFollowed, newFace));
-        when(followRepository.findFollowedIdsAmong(eq(viewerId), any())).thenReturn(List.of(followed));
+        when(followQueries.findFollowedIdsAmong(eq(viewerId), any())).thenReturn(List.of(followed));
         allVisible();
 
         RankedFeedService.Slice slice = rankedFeedService.start(RankedFeedService.Feed.EXPLORE, viewerId, false, 0, 3).orElseThrow();
