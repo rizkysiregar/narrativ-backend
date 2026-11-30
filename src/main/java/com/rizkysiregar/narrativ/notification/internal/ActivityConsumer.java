@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
@@ -7,7 +8,6 @@ import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.social.FollowQueries;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class ActivityConsumer {
 
     private final UserQueries userQueries;
     private final FollowQueries followQueries;
-    private final PostCrudRepository postCrudRepository;
+    private final PostQueries postQueries;
     private final NotificationInboxService inboxService;
     private final FirebaseNotificationService notificationService;
     private final PushTextResolver textResolver;
@@ -79,7 +79,7 @@ public class ActivityConsumer {
             log.warn("ACTIVITY.SKIPPED reason=missing_ids type=COMMENT_PINNED");
             return;
         }
-        boolean stillPinned = postCrudRepository.findById(event.getPostId())
+        boolean stillPinned = postQueries.findById(event.getPostId())
                 .map(PostEntity::getPinnedCommentId)
                 .filter(pinned -> Objects.equals(pinned, event.getCommentId()))
                 .isPresent();

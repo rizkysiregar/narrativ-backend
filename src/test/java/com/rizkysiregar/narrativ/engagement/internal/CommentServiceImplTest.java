@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
+import com.rizkysiregar.narrativ.post.PostCommands;
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
@@ -12,7 +14,6 @@ import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.util.Operation;
@@ -53,7 +54,9 @@ class CommentServiceImplTest {
     @Mock
     private BlockQueries blockQueries;
     @Mock
-    private PostCrudRepository postCrudRepository;
+    private PostQueries postQueries;
+    @Mock
+    private PostCommands postCommands;
     @Mock
     private UserQueries userQueries;
 
@@ -78,7 +81,7 @@ class CommentServiceImplTest {
     void getComment_hidesTheTextOfATakenDownCommentFromOtherUsersButNotFromItsAuthor() {
         UUID postId = UUID.randomUUID();
         UUID authorId = UUID.randomUUID();
-        when(postCrudRepository.findInteractableById(postId)).thenReturn(Optional.of(PostEntity.builder()
+        when(postQueries.findInteractableById(postId)).thenReturn(Optional.of(PostEntity.builder()
                 .id(postId).user(user("owner")).build()));
         when(commentRepository.findTopLevelCommentResponses(any(), any(), any(Pageable.class))).thenAnswer(invocation ->
                 new PageImpl<>(List.of(takenDownComment(authorId)), PageRequest.of(0, 10), 1));
@@ -95,7 +98,7 @@ class CommentServiceImplTest {
     @Test
     void getComment_ofATakenDownOrHiddenPostIsNotFound() {
         UUID postId = UUID.randomUUID();
-        when(postCrudRepository.findInteractableById(postId)).thenReturn(Optional.empty());
+        when(postQueries.findInteractableById(postId)).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> commentService.getComment(postId, 0, 10, UUID.randomUUID()));
     }
@@ -116,7 +119,7 @@ class CommentServiceImplTest {
     void addComment_cannotReplyToATakenDownComment() {
         UUID postId = UUID.randomUUID();
         UUID parentId = UUID.randomUUID();
-        when(postCrudRepository.findInteractableById(postId)).thenReturn(Optional.of(PostEntity.builder().id(postId).user(user("owner")).build()));
+        when(postQueries.findInteractableById(postId)).thenReturn(Optional.of(PostEntity.builder().id(postId).user(user("owner")).build()));
         when(commentRepository.findById(parentId)).thenReturn(Optional.of(
                 CommentEntity.builder().id(parentId).moderationStatus(ModerationStatus.TAKEN_DOWN).build()));
 
@@ -129,7 +132,7 @@ class CommentServiceImplTest {
     @Test
     void addComment_onATakenDownPostIsNotFound() {
         UUID postId = UUID.randomUUID();
-        when(postCrudRepository.findInteractableById(postId)).thenReturn(Optional.empty());
+        when(postQueries.findInteractableById(postId)).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class,
                 () -> commentService.addComment(postId, UUID.randomUUID(), "hi", null));
@@ -158,7 +161,7 @@ class CommentServiceImplTest {
         UserEntity author = user("ani");
         UserEntity replier = user("budi");
         CommentEntity root = comment(post, author, null);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
         when(userQueries.findById(replier.getId())).thenReturn(Optional.of(replier));
 
@@ -177,7 +180,7 @@ class CommentServiceImplTest {
         UserEntity citra = user("citra");
         CommentEntity root = comment(post, ani, null);
         CommentEntity replyOfBudi = comment(post, budi, root);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(replyOfBudi.getId())).thenReturn(Optional.of(replyOfBudi));
         when(userQueries.findById(citra.getId())).thenReturn(Optional.of(citra));
 
@@ -200,7 +203,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UserEntity ani = user("ani");
         CommentEntity root = comment(post, ani, null);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
         when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
@@ -217,7 +220,7 @@ class CommentServiceImplTest {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UserEntity ani = user("ani");
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "halo", null);
@@ -234,7 +237,7 @@ class CommentServiceImplTest {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UserEntity ani = user("ani");
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "halo", null);
@@ -246,7 +249,7 @@ class CommentServiceImplTest {
     void addComment_ownerCommentingOnTheirOwnPostDoesNotNotifyAnyone() {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(userQueries.findById(owner.getId())).thenReturn(Optional.of(owner));
 
         commentService.addComment(post.getId(), owner.getId(), "update", null);
@@ -259,7 +262,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(user("owner")).build();
         PostEntity otherPost = PostEntity.builder().id(UUID.randomUUID()).user(user("owner")).build();
         CommentEntity foreign = comment(otherPost, user("ani"), null);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(foreign.getId())).thenReturn(Optional.of(foreign));
 
         assertThrows(EntityNotFoundException.class,
@@ -275,7 +278,7 @@ class CommentServiceImplTest {
         UUID authorId = UUID.randomUUID();
         UserEntity postOwner = user("owner");
         postOwner.setId(postOwnerId);
-        when(postCrudRepository.findInteractableById(postId)).thenReturn(Optional.of(PostEntity.builder()
+        when(postQueries.findInteractableById(postId)).thenReturn(Optional.of(PostEntity.builder()
                 .id(postId).user(postOwner).build()));
         when(commentRepository.findTopLevelCommentResponses(any(), any(), any(Pageable.class))).thenAnswer(invocation ->
                 new PageImpl<>(List.of(takenDownComment(authorId)), PageRequest.of(0, 10), 1));
@@ -368,7 +371,7 @@ class CommentServiceImplTest {
         assertBadRequest(() -> commentService.getComment(postId, -1, 10, viewerId));
         assertBadRequest(() -> commentService.getComment(postId, 0, 0, viewerId));
         assertBadRequest(() -> commentService.getComment(postId, 0, 51, viewerId));
-        verifyNoInteractions(postCrudRepository, commentRepository);
+        verifyNoInteractions(postQueries, commentRepository);
     }
 
     @Test
@@ -395,7 +398,7 @@ class CommentServiceImplTest {
     void addComment_savesTheTextWithoutSurroundingSpaces() {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(user("owner")).build();
         UserEntity ani = user("ani");
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "  halo  ", null);
@@ -413,7 +416,7 @@ class CommentServiceImplTest {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UUID commenter = UUID.randomUUID();
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(blockQueries.existsBetween(commenter, owner.getId())).thenReturn(true);
 
         assertThrows(EntityNotFoundException.class, () -> commentService.addComment(post.getId(), commenter, "hi", null));
@@ -429,7 +432,7 @@ class CommentServiceImplTest {
         UserEntity blockedAuthor = user("ani");
         CommentEntity root = comment(post, blockedAuthor, null);
         UUID replier = UUID.randomUUID();
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
         when(blockQueries.existsBetween(replier, owner.getId())).thenReturn(false);
         when(blockQueries.existsBetween(replier, blockedAuthor.getId())).thenReturn(true);
@@ -446,7 +449,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(user("owner"))
                 .caption("Hari itu hujan turun pelan sekali.").build();
         UserEntity ani = user("ani");
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "indah", null, "  hujan turun pelan ");
@@ -458,7 +461,7 @@ class CommentServiceImplTest {
     void addComment_rejectsAQuoteThatIsNotInTheCaption() {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(user("owner"))
                 .caption("Hari itu hujan turun pelan sekali.").build();
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
 
         assertBadRequest(() -> commentService.addComment(post.getId(), UUID.randomUUID(), "indah", null, "salju turun"));
         verify(commentRepository, never()).save(any());
@@ -476,13 +479,12 @@ class CommentServiceImplTest {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         CommentEntity root = comment(post, user("ani"), null);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
 
         commentService.pinComment(post.getId(), root.getId(), owner.getId());
 
-        assertEquals(root.getId(), post.getPinnedCommentId());
-        verify(postCrudRepository).save(post);
+        verify(postCommands).setPinnedComment(post.getId(), root.getId());
         ArgumentCaptor<ActivityEvent> event = ArgumentCaptor.forClass(ActivityEvent.class);
         verify(activityEventPublisher).publish(event.capture());
         assertEquals(NotificationType.COMMENT_PINNED, event.getValue().getType());
@@ -496,7 +498,7 @@ class CommentServiceImplTest {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         CommentEntity own = comment(post, owner, null);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(own.getId())).thenReturn(Optional.of(own));
 
         commentService.pinComment(post.getId(), own.getId(), owner.getId());
@@ -507,13 +509,13 @@ class CommentServiceImplTest {
     @Test
     void pinComment_isForbiddenForSomeoneElse() {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(user("owner")).build();
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
 
         BusinessException error = assertThrows(BusinessException.class,
                 () -> commentService.pinComment(post.getId(), UUID.randomUUID(), UUID.randomUUID()));
 
         assertEquals(HttpStatus.FORBIDDEN, error.getHttpStatus());
-        verify(postCrudRepository, never()).save(any());
+        verifyNoInteractions(postCommands);
     }
 
     @Test
@@ -524,23 +526,23 @@ class CommentServiceImplTest {
         CommentEntity reply = comment(post, user("budi"), root);
         CommentEntity takenDown = comment(post, user("citra"), null);
         takenDown.setModerationStatus(ModerationStatus.TAKEN_DOWN);
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(reply.getId())).thenReturn(Optional.of(reply));
         when(commentRepository.findById(takenDown.getId())).thenReturn(Optional.of(takenDown));
 
         assertBadRequest(() -> commentService.pinComment(post.getId(), reply.getId(), owner.getId()));
         assertBadRequest(() -> commentService.pinComment(post.getId(), takenDown.getId(), owner.getId()));
-        assertNull(post.getPinnedCommentId());
+        verifyNoInteractions(postCommands);
     }
 
     @Test
     void unpinComment_clearsThePin() {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).pinnedCommentId(UUID.randomUUID()).build();
-        when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findInteractableById(post.getId())).thenReturn(Optional.of(post));
 
         commentService.unpinComment(post.getId(), owner.getId());
 
-        assertNull(post.getPinnedCommentId());
+        verify(postCommands).setPinnedComment(post.getId(), null);
     }
 }

@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
@@ -50,7 +50,7 @@ public class PostFeedServiceImpl implements PostFeedService {
 
     private final PostPaginationRepository postPaginationRepository;
     private final BlockQueries blockQueries;
-    private final PostMediaRepository postMediaRepository;
+    private final PostQueries postQueries;
     private final LikeRepository likeRepository;
     private final CommentRepository commentRepository;
     private final UserQueries userQueries;
@@ -312,8 +312,8 @@ public class PostFeedServiceImpl implements PostFeedService {
         Map<UUID, Long> commentCounts = commentRepository.countByPostIds(postIds, statusUserId).stream()
                 .collect(Collectors.toMap(PostCountDTO::postId, PostCountDTO::count));
         Set<UUID> likedPostIds = new HashSet<>(likeRepository.findLikedPostIds(statusUserId, postIds));
-        Map<UUID, List<PostMediaResponse>> mediaByPost = postMediaRepository
-                .findByPostIdInOrderByPostIdAscPositionAsc(postIds).stream()
+        Map<UUID, List<PostMediaResponse>> mediaByPost = postQueries
+                .findMediaOfPosts(postIds).stream()
                 .collect(Collectors.groupingBy(PostMediaEntity::getPostId,
                         Collectors.mapping(m -> new PostMediaResponse(
                                 m.getId(), m.getMediaType(), m.getMediaKey(), m.getThumbnailKey()),

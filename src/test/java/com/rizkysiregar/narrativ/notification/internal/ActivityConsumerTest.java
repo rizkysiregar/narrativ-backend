@@ -1,12 +1,12 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.social.FollowQueries;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +39,7 @@ class ActivityConsumerTest {
     @Mock
     private FollowQueries followQueries;
     @Mock
-    private PostCrudRepository postCrudRepository;
+    private PostQueries postQueries;
     @Mock
     private NotificationInboxService inboxService;
     @Mock
@@ -106,7 +106,7 @@ class ActivityConsumerTest {
     @Test
     void aPinGoesToTheInboxAndIsPushedWithThePost() {
         activeRecipient();
-        when(postCrudRepository.findById(postId))
+        when(postQueries.findById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).pinnedCommentId(commentId).build()));
         when(deduplicator.tryReserve(RabbitMQConfig.ACTIVITY_CONSUMER, "pin:" + commentId)).thenReturn(true);
 
@@ -121,7 +121,7 @@ class ActivityConsumerTest {
     @Test
     void aPinMovedBeforeTheEventArrivedTellsNobody() {
         activeRecipient();
-        when(postCrudRepository.findById(postId))
+        when(postQueries.findById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).pinnedCommentId(UUID.randomUUID()).build()));
 
         consumer.handleActivity(pin());
@@ -132,7 +132,7 @@ class ActivityConsumerTest {
     @Test
     void aFailedPushReleasesTheKeySoARedeliveryTriesAgain() {
         activeRecipient();
-        when(postCrudRepository.findById(postId))
+        when(postQueries.findById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).pinnedCommentId(commentId).build()));
         when(deduplicator.tryReserve(RabbitMQConfig.ACTIVITY_CONSUMER, "pin:" + commentId)).thenReturn(true);
         doThrow(new IllegalStateException("fcm down")).when(notificationService)

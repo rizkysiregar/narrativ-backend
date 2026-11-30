@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.UserManagementService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
@@ -19,8 +20,6 @@ import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.BanUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.Predicate;
@@ -63,8 +62,7 @@ public class ReportService {
             ReportTargetType.USER, Set.of(ReportAction.NONE, ReportAction.BAN));
 
     private final ReportRepository reportRepository;
-    private final PostCrudRepository postRepository;
-    private final PostMediaRepository postMediaRepository;
+    private final PostQueries postQueries;
     private final CommentRepository commentRepository;
     private final UserQueries userQueries;
     private final AdminContentModerationService moderationService;
@@ -114,7 +112,7 @@ public class ReportService {
     private UUID reportableOwnerId(ReportTargetType type, UUID targetId) {
         return switch (type) {
             case POST -> {
-                PostEntity post = postRepository.findById(targetId)
+                PostEntity post = postQueries.findById(targetId)
                         .filter(found -> !found.isDeleted() && found.getModerationStatus() == ModerationStatus.ACTIVE
                                 && isActive(found.getUser()))
                         .orElseThrow(this::notFound);
@@ -123,7 +121,7 @@ public class ReportService {
             case COMMENT -> {
                 CommentEntity comment = commentRepository.findById(targetId)
                         .filter(found -> found.getModerationStatus() == ModerationStatus.ACTIVE && isActive(found.getUser())
-                                && postRepository.existsInteractableById(found.getPost().getId()))
+                                && postQueries.existsInteractableById(found.getPost().getId()))
                         .orElseThrow(this::notFound);
                 yield comment.getUser().getId();
             }
@@ -265,7 +263,7 @@ public class ReportService {
     // the user an action against the target of the report lands on
     private UUID ownerIdOf(ReportEntity report) {
         return switch (report.getTargetType()) {
-            case POST -> postRepository.findById(report.getTargetId()).map(post -> post.getUser().getId()).orElseThrow(this::notFound);
+            case POST -> postQueries.findById(report.getTargetId()).map(post -> post.getUser().getId()).orElseThrow(this::notFound);
             case COMMENT -> commentRepository.findById(report.getTargetId()).map(comment -> comment.getUser().getId()).orElseThrow(this::notFound);
             case USER -> report.getTargetId();
         };
@@ -274,7 +272,7 @@ public class ReportService {
     // a closed report on a post is one open report less in post_stats; reports on comments and users do not count there
     private void recordReportClosed(ReportEntity report, UUID adminId) {
         if (report.getTargetType() == ReportTargetType.POST) {
-            postRepository.findAuthorIdById(report.getTargetId()).ifPresent(authorId ->
+            postQueries.findAuthorIdById(report.getTargetId()).ifPresent(authorId ->
                     engagementOutbox.record(EngagementType.REPORT_CLOSED, report.getTargetId(), authorId, adminId));
         }
     }
@@ -289,11 +287,11 @@ public class ReportService {
 
     private AdminReportDTO.Target targetOf(ReportEntity report) {
         return switch (report.getTargetType()) {
-            case POST -> postRepository.findById(report.getTargetId())
+            case POST -> postQueries.findById(report.getTargetId())
                     .map(post -> new AdminReportDTO.Target(true,
                             post.getUser().getId().toString(), post.getUser().getUsername(), post.getCaption(),
-                            post.isDeleted() ? List.<AdminPostDTO.Media>of() : postMediaRepository
-                                    .findByPostIdOrderByPositionAsc(post.getId()).stream()
+                            post.isDeleted() ? List.<AdminPostDTO.Media>of() : postQueries
+                                    .findMediaOfPost(post.getId()).stream()
                                     .map(m -> new AdminPostDTO.Media(m.getId().toString(), m.getMediaType(),
                                             presign(m.getMediaKey()),
                                             m.getThumbnailKey() == null ? null : presign(m.getThumbnailKey())))

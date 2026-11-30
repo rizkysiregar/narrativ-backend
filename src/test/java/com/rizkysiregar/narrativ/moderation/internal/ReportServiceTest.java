@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.user.UserManagementService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
@@ -21,8 +22,6 @@ import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.BanUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -75,9 +74,7 @@ class ReportServiceTest {
     @Mock
     private ReportRepository reportRepository;
     @Mock
-    private PostCrudRepository postRepository;
-    @Mock
-    private PostMediaRepository postMediaRepository;
+    private PostQueries postQueries;
     @Mock
     private CommentRepository commentRepository;
     @Mock
@@ -132,7 +129,7 @@ class ReportServiceTest {
     @Test
     void createReport_savesAnOpenReportForAVisiblePostOfSomeoneElse() {
         PostEntity post = post(user("author"));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
 
         Operation result = service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.POST, post.getId().toString(), ReportReason.SPAM, "  buy now  "));
@@ -155,7 +152,7 @@ class ReportServiceTest {
         PostEntity post = post(user("author"));
         CommentEntity comment = comment(commenter, post);
         when(commentRepository.findById(comment.getId())).thenReturn(Optional.of(comment));
-        when(postRepository.existsInteractableById(post.getId())).thenReturn(true);
+        when(postQueries.existsInteractableById(post.getId())).thenReturn(true);
 
         service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.COMMENT, comment.getId().toString(), ReportReason.SPAM, null));
@@ -168,10 +165,10 @@ class ReportServiceTest {
         UserEntity me = new UserEntity();
         me.setId(reporterId);
         PostEntity mine = post(me);
-        when(postRepository.findById(mine.getId())).thenReturn(Optional.of(mine));
+        when(postQueries.findById(mine.getId())).thenReturn(Optional.of(mine));
         CommentEntity myComment = comment(me, post(user("other")));
         when(commentRepository.findById(myComment.getId())).thenReturn(Optional.of(myComment));
-        when(postRepository.existsInteractableById(myComment.getPost().getId())).thenReturn(true);
+        when(postQueries.existsInteractableById(myComment.getPost().getId())).thenReturn(true);
         when(userQueries.findActiveById(reporterId)).thenReturn(Optional.of(me));
 
         assertFails(GlobalMessage.CANNOT_REPORT_OWN, HttpStatus.BAD_REQUEST, () -> service.createReport(reporterId,
@@ -192,14 +189,14 @@ class ReportServiceTest {
         PostEntity takenDown = post(user("b")); takenDown.setModerationStatus(ModerationStatus.TAKEN_DOWN);
         PostEntity ofBanned = post(banned);
         for (PostEntity p : new PostEntity[]{deleted, takenDown, ofBanned}) {
-            when(postRepository.findById(p.getId())).thenReturn(Optional.of(p));
+            when(postQueries.findById(p.getId())).thenReturn(Optional.of(p));
             assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.createReport(reporterId,
                     new CreateReportRequest(ReportTargetType.POST, p.getId().toString(), ReportReason.SPAM, null)));
         }
 
         CommentEntity onHiddenPost = comment(user("c"), post(user("d")));
         when(commentRepository.findById(onHiddenPost.getId())).thenReturn(Optional.of(onHiddenPost));
-        when(postRepository.existsInteractableById(onHiddenPost.getPost().getId())).thenReturn(false);
+        when(postQueries.existsInteractableById(onHiddenPost.getPost().getId())).thenReturn(false);
         assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.COMMENT, onHiddenPost.getId().toString(), ReportReason.SPAM, null)));
 
@@ -214,7 +211,7 @@ class ReportServiceTest {
     @Test
     void createReport_duplicatesAreConflictsAlsoWhenTheyRaceThroughTheUniqueConstraint() {
         PostEntity post = post(user("author"));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
         CreateReportRequest request = new CreateReportRequest(ReportTargetType.POST, post.getId().toString(), ReportReason.SPAM, null);
 
         when(reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporterId, ReportTargetType.POST, post.getId())).thenReturn(true);
@@ -232,7 +229,7 @@ class ReportServiceTest {
                 new CreateReportRequest(ReportTargetType.USER, UUID.randomUUID().toString(), ReportReason.OTHER, "   ")));
         assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.POST, "not-a-uuid", ReportReason.SPAM, null)));
-        verifyNoInteractions(postRepository, userQueries);
+        verifyNoInteractions(postQueries, userQueries);
     }
 
     // ---------------------------------------------------------------- resolving
@@ -260,7 +257,7 @@ class ReportServiceTest {
         UUID authorId = UUID.randomUUID();
         ReportEntity report = openReport(ReportTargetType.POST, postId);
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
+        when(postQueries.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
 
         service.resolve(report.getId().toString(), new ResolveReportRequest(ReportAction.NONE, null), adminId);
 
@@ -318,7 +315,7 @@ class ReportServiceTest {
         PostEntity post = post(author);
         ReportEntity report = openReport(ReportTargetType.POST, post.getId());
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
 
         service.resolve(report.getId().toString(), new ResolveReportRequest(ReportAction.BAN, "pelanggar berulang"), adminId);
         verify(userManagementService).banUserForAdmin(author.getId().toString(), new BanUserRequest("pelanggar berulang"), adminId);
@@ -395,7 +392,7 @@ class ReportServiceTest {
         UUID authorId = UUID.randomUUID();
         ReportEntity report = openReport(ReportTargetType.POST, postId);
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
+        when(postQueries.findAuthorIdById(postId)).thenReturn(Optional.of(authorId));
 
         service.dismiss(report.getId().toString(), new DismissReportRequest("tidak melanggar"), adminId);
 
@@ -427,7 +424,7 @@ class ReportServiceTest {
         reporter.setUsername("reporter");
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
         when(userQueries.findById(reporterId)).thenReturn(Optional.of(reporter));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
         when(reportRepository.countByTargetTypeAndTargetId(ReportTargetType.POST, post.getId())).thenReturn(3L);
         when(reportRepository.countByTargetTypeAndTargetIdAndStatus(ReportTargetType.POST, post.getId(), ReportStatus.OPEN)).thenReturn(2L);
 
@@ -446,7 +443,7 @@ class ReportServiceTest {
         UUID postId = UUID.randomUUID();
         ReportEntity report = openReport(ReportTargetType.POST, postId);
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findById(postId)).thenReturn(Optional.empty());
+        when(postQueries.findById(postId)).thenReturn(Optional.empty());
 
         AdminReportDTO result = service.getReport(report.getId().toString());
 
@@ -556,8 +553,8 @@ class ReportServiceTest {
         PostMediaEntity video = PostMediaEntity.builder().id(UUID.randomUUID()).postId(post.getId())
                 .mediaType(MediaType.VIDEO).mediaKey("clip.mp4").thumbnailKey("clip.jpg").build();
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdOrderByPositionAsc(post.getId())).thenReturn(List.of(photo, video));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findMediaOfPost(post.getId())).thenReturn(List.of(photo, video));
         when(fileStorageService.getPresignUrl("photo.jpg")).thenReturn("https://s/photo");
         when(fileStorageService.getPresignUrl("clip.mp4")).thenReturn("https://s/clip");
         when(fileStorageService.getPresignUrl("clip.jpg")).thenReturn("https://s/clip-thumb");
@@ -578,8 +575,8 @@ class ReportServiceTest {
         PostMediaEntity photo = PostMediaEntity.builder().id(UUID.randomUUID()).postId(post.getId())
                 .mediaType(MediaType.IMAGE).mediaKey("photo.jpg").build();
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
-        when(postMediaRepository.findByPostIdOrderByPositionAsc(post.getId())).thenReturn(List.of(photo));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findMediaOfPost(post.getId())).thenReturn(List.of(photo));
         when(fileStorageService.getPresignUrl("photo.jpg")).thenThrow(new IllegalStateException("storage down"));
 
         AdminReportDTO result = service.getReport(report.getId().toString());
@@ -594,13 +591,14 @@ class ReportServiceTest {
         post.setDeleted(true);
         ReportEntity report = openReport(ReportTargetType.POST, post.getId());
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
 
         AdminReportDTO result = service.getReport(report.getId().toString());
 
         assertTrue(result.target().deletedByOwner());
         assertTrue(result.target().media().isEmpty());
-        verifyNoInteractions(postMediaRepository, fileStorageService);
+        verify(postQueries, never()).findMediaOfPost(any());
+        verifyNoInteractions(fileStorageService);
     }
 
     @Test

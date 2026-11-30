@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
+import com.rizkysiregar.narrativ.post.PostQueries;
 import org.mockito.InOrder;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -11,7 +12,6 @@ import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.social.BlockQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
@@ -44,7 +44,7 @@ class LikeDislikeServiceImplTest {
     @Mock
     private UserQueries userQueries;
     @Mock
-    private PostCrudRepository postCrudRepository;
+    private PostQueries postQueries;
     @Mock
     private BlockQueries blockQueries;
     @Mock
@@ -80,10 +80,10 @@ class LikeDislikeServiceImplTest {
     @Test
     void likeWorksWhenNobodyBlockedAnybody() {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
-        when(postCrudRepository.findInteractableById(postId))
+        when(postQueries.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
         when(userQueries.getReferenceById(liker)).thenReturn(new UserEntity());
-        when(postCrudRepository.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
+        when(postQueries.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
 
         assertEquals(Operation.LIKED, service.likePost(postId, liker));
 
@@ -93,10 +93,10 @@ class LikeDislikeServiceImplTest {
     @Test
     void aNewLikeTellsThePostOwnerThroughAnEvent() {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
-        when(postCrudRepository.findInteractableById(postId))
+        when(postQueries.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
         when(userQueries.getReferenceById(liker)).thenReturn(new UserEntity());
-        when(postCrudRepository.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
+        when(postQueries.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
 
         service.likePost(postId, liker);
 
@@ -111,10 +111,10 @@ class LikeDislikeServiceImplTest {
     @Test
     void aNewLikeIsWrittenToTheOutboxForKafka() {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
-        when(postCrudRepository.findInteractableById(postId))
+        when(postQueries.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
         when(userQueries.getReferenceById(liker)).thenReturn(new UserEntity());
-        when(postCrudRepository.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
+        when(postQueries.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
 
         service.likePost(postId, liker);
 
@@ -127,10 +127,10 @@ class LikeDislikeServiceImplTest {
     @Test
     void aLikeThatLosesTheRaceToADuplicateIsAnsweredAsLikedAndPublishesNothing() {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
-        when(postCrudRepository.findInteractableById(postId))
+        when(postQueries.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
         when(userQueries.getReferenceById(liker)).thenReturn(new UserEntity());
-        when(postCrudRepository.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
+        when(postQueries.getReferenceById(postId)).thenReturn(PostEntity.builder().build());
         when(likeRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk_likes_user_post"));
 
         assertEquals(Operation.LIKED, service.likePost(postId, liker));
@@ -141,7 +141,7 @@ class LikeDislikeServiceImplTest {
     @Test
     void likingAPostThatIsAlreadyLikedPublishesNothing() {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
-        when(postCrudRepository.findInteractableById(postId))
+        when(postQueries.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
         when(likeRepository.existsByUserIdAndPostId(liker, postId)).thenReturn(true);
 
@@ -154,13 +154,13 @@ class LikeDislikeServiceImplTest {
     @Test
     void likeOnThePostOfSomeoneBlockedAnswersLikeAMissingPost() {
         when(userQueries.findById(liker)).thenReturn(Optional.of(likerEntity()));
-        when(postCrudRepository.findInteractableById(postId))
+        when(postQueries.findInteractableById(postId))
                 .thenReturn(Optional.of(PostEntity.builder().id(postId).user(owner).build()));
         when(blockQueries.existsBetween(liker, owner.getId())).thenReturn(true);
 
         BusinessException blocked = assertThrows(BusinessException.class, () -> service.likePost(postId, liker));
 
-        when(postCrudRepository.findInteractableById(postId)).thenReturn(Optional.empty());
+        when(postQueries.findInteractableById(postId)).thenReturn(Optional.empty());
         BusinessException missing = assertThrows(BusinessException.class, () -> service.likePost(postId, liker));
 
         // a block must not be told apart from a post that does not exist
@@ -190,7 +190,7 @@ class LikeDislikeServiceImplTest {
     @Test
     void anUnlikeIsWrittenToTheOutboxForKafka() {
         when(likeRepository.deleteDirectly(liker, postId)).thenReturn(1);
-        when(postCrudRepository.findAuthorIdById(postId)).thenReturn(Optional.of(owner.getId()));
+        when(postQueries.findAuthorIdById(postId)).thenReturn(Optional.of(owner.getId()));
 
         service.dislikePost(postId, liker);
 

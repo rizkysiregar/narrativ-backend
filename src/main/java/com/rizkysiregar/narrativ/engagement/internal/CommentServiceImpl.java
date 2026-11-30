@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
+import com.rizkysiregar.narrativ.post.PostCommands;
+import com.rizkysiregar.narrativ.post.PostQueries;
 import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
@@ -11,7 +13,6 @@ import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.social.BlockQueries;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
@@ -39,7 +40,8 @@ public class CommentServiceImpl implements CommentService {
 
     private final CommentRepository commentRepository;
     private final BlockQueries blockQueries;
-    private final PostCrudRepository postCrudRepository;
+    private final PostQueries postQueries;
+    private final PostCommands postCommands;
     private final UserQueries userQueries;
     private final CommentEventPublisher commentEventPublisher;
     private final ProfileImageUrlResolver profileImageUrlResolver;
@@ -64,7 +66,7 @@ public class CommentServiceImpl implements CommentService {
         }
 
         // add new comment
-        PostEntity post = postCrudRepository.findInteractableById(postId)
+        PostEntity post = postQueries.findInteractableById(postId)
                 .orElseThrow(() -> new EntityNotFoundException("Post Not Found"));
         // a block hides the post for both sides, so it answers like a post that is gone
         if (blockQueries.existsBetween(userId, post.getUser().getId())) {
@@ -131,7 +133,7 @@ public class CommentServiceImpl implements CommentService {
     @Override
     public PaginatedResponse<CommentResponse> getComment(UUID postId, int page, int size, UUID viewerId) {
         Pageable pageable = Paging.of(page, size);
-        UUID postOwnerId = postCrudRepository.findInteractableById(postId)
+        UUID postOwnerId = postQueries.findInteractableById(postId)
                 .orElseThrow(() -> new EntityNotFoundException("Post Not Found"))
                 .getUser().getId();
         if (blockQueries.existsBetween(viewerId, postOwnerId)) {
@@ -220,8 +222,7 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
         }
         // one pin per post: pinning another comment replaces it
-        post.setPinnedCommentId(comment.getId());
-        postCrudRepository.save(post);
+        postCommands.setPinnedComment(post.getId(), comment.getId());
         log.info("COMMENT.PINNED postId={} commentId={}", postId, commentId);
         UUID commenterId = comment.getUser().getId();
         if (!commenterId.equals(requesterId)) {
@@ -243,14 +244,13 @@ public class CommentServiceImpl implements CommentService {
     @Transactional
     public Operation unpinComment(UUID postId, UUID requesterId) {
         PostEntity post = ownPost(postId, requesterId);
-        post.setPinnedCommentId(null);
-        postCrudRepository.save(post);
+        postCommands.setPinnedComment(post.getId(), null);
         log.info("COMMENT.UNPINNED postId={}", postId);
         return Operation.UPDATED;
     }
 
     private PostEntity ownPost(UUID postId, UUID requesterId) {
-        PostEntity post = postCrudRepository.findInteractableById(postId)
+        PostEntity post = postQueries.findInteractableById(postId)
                 .orElseThrow(() -> new EntityNotFoundException("Post Not Found"));
         if (!post.getUser().getId().equals(requesterId)) {
             throw new BusinessException(GlobalMessage.ACCESS_DENIED, HttpStatus.FORBIDDEN);
