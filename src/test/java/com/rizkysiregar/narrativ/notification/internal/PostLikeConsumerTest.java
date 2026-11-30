@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
 import static org.mockito.Mockito.lenient;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
@@ -43,7 +43,7 @@ class PostLikeConsumerTest {
     @Mock
     private EventDeduplicator deduplicator;
     @Mock
-    private LikeRepository likeRepository;
+    private EngagementQueries engagementQueries;
     @Mock
     private NotificationInboxService inboxService;
 
@@ -65,7 +65,7 @@ class PostLikeConsumerTest {
         owner = new UserEntity();
         owner.setId(ownerId);
         owner.setStatus(UserStatus.ACTIVE);
-        lenient().when(likeRepository.existsByUserIdAndPostId(likerId, postId)).thenReturn(true);
+        lenient().when(engagementQueries.hasLiked(likerId, postId)).thenReturn(true);
     }
 
     private void reserve(boolean first) {
@@ -150,7 +150,7 @@ class PostLikeConsumerTest {
     @Test
     void aLikeUndoneBeforeTheEventArrivedTellsNobody() {
         when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
-        when(likeRepository.existsByUserIdAndPostId(likerId, postId)).thenReturn(false);
+        when(engagementQueries.hasLiked(likerId, postId)).thenReturn(false);
 
         consumer.handlePostLiked(event);
 

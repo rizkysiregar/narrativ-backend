@@ -1,9 +1,8 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
 import com.rizkysiregar.narrativ.post.PostQueries;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.social.BlockQueries;
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
@@ -46,11 +45,9 @@ public class PostFeedServiceTest {
     @Mock
     private PostQueries postQueries;
     @Mock
-    private CommentRepository commentRepository;
-    @Mock
     private UserQueries userQueries;
     @Mock
-    private LikeRepository likeRepository;
+    private EngagementQueries engagementQueries;
     @Mock
     private FileStorageService fileStorageService;
     @Mock
@@ -387,8 +384,8 @@ public class PostFeedServiceTest {
         when(userQueries.findActiveByUsername(username)).thenReturn(Optional.of(user));
         when(postPaginationRepository.findAllActivePostsByUserId(any(Pageable.class), eq(userId), eq(false), any()))
                 .thenReturn(postPage);
-        when(likeRepository.findLikedPostIds(viewerId, List.of(p1.getId())))
-                .thenReturn(List.of(p1.getId()));
+        when(engagementQueries.likedPostIds(viewerId, List.of(p1.getId())))
+                .thenReturn(java.util.Set.of(p1.getId()));
 
         // Act
         PaginatedResponse<PostFeedResponse> response = postFeedService.getAllPostByUserId(page, size, username, viewerId, false);
@@ -851,7 +848,7 @@ public class PostFeedServiceTest {
         when(rankedFeedService.start(any(), any(), anyBoolean(), anyInt(), anyInt())).thenReturn(Optional.empty());
         when(postQueries.findMediaOfPosts(any()))
                 .thenReturn(List.of(media(post.getId(), 0, "image.jpg", MediaType.IMAGE, null)));
-        when(likeRepository.findLikedPostIds(viewerId, List.of(post.getId()))).thenReturn(List.of(post.getId()));
+        when(engagementQueries.likedPostIds(viewerId, List.of(post.getId()))).thenReturn(java.util.Set.of(post.getId()));
         when(fileStorageService.getPresignUrl("image.jpg")).thenReturn("signed-image.jpg");
 
         PaginatedResponse<PostFeedResponse> page = postFeedService.getFollowingPosts(0, 10, viewerId);

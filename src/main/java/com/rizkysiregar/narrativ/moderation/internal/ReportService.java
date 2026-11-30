@@ -14,12 +14,12 @@ import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
+import com.rizkysiregar.narrativ.engagement.EngagementRecorder;
 import com.rizkysiregar.narrativ.moderation.ReportStatus;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.BanUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
 import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.Predicate;
@@ -63,13 +63,13 @@ public class ReportService {
 
     private final ReportRepository reportRepository;
     private final PostQueries postQueries;
-    private final CommentRepository commentRepository;
+    private final EngagementQueries engagementQueries;
     private final UserQueries userQueries;
     private final AdminContentModerationService moderationService;
     private final UserManagementService userManagementService;
     private final AuditLogService auditLogService;
     private final FileStorageService fileStorageService;
-    private final EngagementOutbox engagementOutbox;
+    private final EngagementRecorder engagementRecorder;
 
     // ------------------------------------------------------------------ user side
 
@@ -103,7 +103,7 @@ public class ReportService {
         }
         // only the reports on a post count in the ranking (post_stats)
         if (request.targetType() == ReportTargetType.POST) {
-            engagementOutbox.record(EngagementType.REPORTED, targetId, ownerId, reporterId);
+            engagementRecorder.record(EngagementType.REPORTED, targetId, ownerId, reporterId);
         }
         return Operation.CREATED;
     }
@@ -119,7 +119,7 @@ public class ReportService {
                 yield post.getUser().getId();
             }
             case COMMENT -> {
-                CommentEntity comment = commentRepository.findById(targetId)
+                CommentEntity comment = engagementQueries.findCommentById(targetId)
                         .filter(found -> found.getModerationStatus() == ModerationStatus.ACTIVE && isActive(found.getUser())
                                 && postQueries.existsInteractableById(found.getPost().getId()))
                         .orElseThrow(this::notFound);
@@ -264,7 +264,7 @@ public class ReportService {
     private UUID ownerIdOf(ReportEntity report) {
         return switch (report.getTargetType()) {
             case POST -> postQueries.findById(report.getTargetId()).map(post -> post.getUser().getId()).orElseThrow(this::notFound);
-            case COMMENT -> commentRepository.findById(report.getTargetId()).map(comment -> comment.getUser().getId()).orElseThrow(this::notFound);
+            case COMMENT -> engagementQueries.findCommentById(report.getTargetId()).map(comment -> comment.getUser().getId()).orElseThrow(this::notFound);
             case USER -> report.getTargetId();
         };
     }
@@ -273,7 +273,7 @@ public class ReportService {
     private void recordReportClosed(ReportEntity report, UUID adminId) {
         if (report.getTargetType() == ReportTargetType.POST) {
             postQueries.findAuthorIdById(report.getTargetId()).ifPresent(authorId ->
-                    engagementOutbox.record(EngagementType.REPORT_CLOSED, report.getTargetId(), authorId, adminId));
+                    engagementRecorder.record(EngagementType.REPORT_CLOSED, report.getTargetId(), authorId, adminId));
         }
     }
 
@@ -298,7 +298,7 @@ public class ReportService {
                                     .toList(),
                             post.getModerationStatus().name(), post.getUser().getStatus().name(), post.isDeleted(), null))
                     .orElseGet(AdminReportDTO.Target::missing);
-            case COMMENT -> commentRepository.findById(report.getTargetId())
+            case COMMENT -> engagementQueries.findCommentById(report.getTargetId())
                     .map(comment -> new AdminReportDTO.Target(true,
                             comment.getUser().getId().toString(), comment.getUser().getUsername(), comment.getContent(),
                             List.of(), comment.getModerationStatus().name(), comment.getUser().getStatus().name(), false,

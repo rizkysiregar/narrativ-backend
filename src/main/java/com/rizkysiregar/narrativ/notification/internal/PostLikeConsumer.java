@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
@@ -31,7 +31,7 @@ public class PostLikeConsumer {
     private final FirebaseNotificationService notificationService;
     private final PushTextResolver textResolver;
     private final EventDeduplicator deduplicator;
-    private final LikeRepository likeRepository;
+    private final EngagementQueries engagementQueries;
     private final NotificationInboxService inboxService;
 
     @Value("${app.messaging.like-dedup-ttl-seconds:86400}")
@@ -54,7 +54,7 @@ public class PostLikeConsumer {
         }
 
         // unliked before the event arrived: nothing to tell
-        if (!likeRepository.existsByUserIdAndPostId(event.getLikerId(), event.getPostId())) {
+        if (!engagementQueries.hasLiked(event.getLikerId(), event.getPostId())) {
             log.debug("POST.LIKE.PUSH.SKIPPED reason=like_undone postId={} likerId={}", event.getPostId(), event.getLikerId());
             return;
         }
