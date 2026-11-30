@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.legal.internal;
 
-import com.rizkysiregar.narrativ.service.LegalPageService.Document;
-import com.rizkysiregar.narrativ.service.LegalPageService.Language;
+import com.rizkysiregar.narrativ.legal.internal.LegalPageService.Document;
+import com.rizkysiregar.narrativ.legal.internal.LegalPageService.Language;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

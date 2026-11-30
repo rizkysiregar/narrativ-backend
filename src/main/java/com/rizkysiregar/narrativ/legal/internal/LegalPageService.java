@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.legal.internal;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;

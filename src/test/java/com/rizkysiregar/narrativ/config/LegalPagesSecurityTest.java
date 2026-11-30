@@ -1,10 +1,10 @@
 package com.rizkysiregar.narrativ.config;
 
-import com.rizkysiregar.narrativ.controller.LegalController;
+import com.rizkysiregar.narrativ.legal.web.LegalController;
 import com.rizkysiregar.narrativ.common.security.AppCheckFilter;
 import com.rizkysiregar.narrativ.filter.JwtFilter;
 import com.rizkysiregar.narrativ.common.security.RateLimitFilter;
-import com.rizkysiregar.narrativ.service.LegalPageService;
+import com.rizkysiregar.narrativ.legal.internal.LegalPageService;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
