@@ -4,6 +4,8 @@ import com.rizkysiregar.narrativ.support.DockerTestsCondition;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import com.rizkysiregar.narrativ.NarrativApplication;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
@@ -27,6 +29,10 @@ import java.net.Socket;
  * switch to force them on or off.
  */
 @DataJpaTest
+// The application class, named instead of discovered: discovery walks up from the test's package and takes the first
+// @SpringBootConfiguration it finds, which can be a nested test configuration of another test in the same module
+// package (EngagementEventConsumerKafkaTest.TestApp in engagement.internal). Same configuration as before.
+@ContextConfiguration(classes = NarrativApplication.class)
 @ExtendWith(DockerTestsCondition.class)
 @Testcontainers(disabledWithoutDocker = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)

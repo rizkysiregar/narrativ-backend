@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.repository;
 
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
-import com.rizkysiregar.narrativ.model.entity.CommentEntity;
+import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;

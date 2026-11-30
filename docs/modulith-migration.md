@@ -407,7 +407,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** move module `engagement` (next in the Phase 1 order), on branch `refactor/modulith-engagement`.
+**Next task:** move module `feed` (next in the Phase 1 order; includes the D12 split of `FeedPostController`/`PostServiceImpl`), on branch `refactor/modulith-feed`.
 
 ### Phase 1 module checklist
 
@@ -425,7 +425,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | user | ☑ | ☑ | `daa51e2` |
 | identity | ☑ | ☑ | `5981f81` |
 | post | ☑ | ☑ | `9140bcf` |
-| engagement | ☐ | ☐ | |
+| engagement | ☑ | ☑ | `a13e4e1` |
 | feed | ☐ | ☐ | |
 | notification | ☐ | ☐ | |
 | moderation | ☐ | ☐ | |
@@ -460,6 +460,8 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 1, `user`: API in `user`: `UserManagementService` (ban from `moderation`), `ProfileImageUrlResolver`, `UsernameGenerator`, `UsernameRules`, `PublicUserDTO`, `BanUserRequest`, `BanMessages`, `UserStatus`, `Role`; `UserEntity` → `user.entity` (named interface in Phase 2, D2); repository, `ProfileImageService`, DTOs, requests → `user.internal`; 3 controllers → `user.web`. Dozens of `UserStatus` names in JPQL rewritten; repository tests green. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2146 → 2050. | `daa51e2` |
 | 2026-11-30 | Phase 1, `identity`: Everything in `identity.internal` (auth, JWT, OTP, Google, `SecurityConfig`, `JwtFilter`, `UserDetailsServiceImpl`, DTOs, requests) except `AuthController`, `GoogleSignInConfigController` → `identity.web`; no API. Remaining outside users: `UserManagementService` (D16), `UserSearchController` (D21), e-mail change endpoints of `UserAccountController` (D23). Security config tests (`SecurityHardeningTest`, `CorsOriginsPropertyTest`, ...) and the identity request tests moved along. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2050 → 1860. | `5981f81` |
 | 2026-11-30 | Phase 1, `post`: `PostEntity`, `PostMediaEntity` → `post.entity` (D2); `PostCreatedEvent` → `post.events` (RabbitMQ message; listeners read by parameter type, D24); API: `ModerationStatus` (D22), `MediaType`, `PostMediaResponse`, `PostAuthorRef`, `PostCountDTO`; services, repositories, thumbnail consumer/events, `PostEventPublisher`, requests/responses → `post.internal`; `FeedPostController` (whole, split in the feed PR, D12) → `post.web`. `PostSearchHit`/`PostFeedResponse` wait for `feed`. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 1860 → 1818. | `9140bcf` |
+| 2026-11-30 | Phase 1, `engagement`: `CommentEntity`, `PostStatsEntity` (read model) → `engagement.entity`; `PostLikedEvent`, `CommentRepliedEvent` → `engagement.events`; API: `EngagementType`; services, outbox + relay + projector + jobs, `EngagementEvent`, `EngagementEventConsumer`, `KafkaConfig` (D22), `LikeEntity`, repositories, DTO/requests/responses → `engagement.internal`; controllers → `engagement.web`. `kafka.yml`: `spring.json.value.default.type` rewritten by the mover, `spring.json.trusted.packages` updated by hand to `com.rizkysiregar.narrativ.engagement.internal` (D24); `EngagementEventConsumerKafkaTest` green. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped, 136 repository tests ran. Modulith violations 1818 → 1759. | `a13e4e1` |
+| 2026-11-30 | Test support: `PostgresRepositoryTest` names `NarrativApplication` (`@ContextConfiguration`) instead of discovering it; discovery picked `EngagementEventConsumerKafkaTest.TestApp` once both tests were in `engagement.internal` (38 repository test errors). | `d6229e9` |
 | 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 
@@ -476,6 +478,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | JaCoCo gate drops below 0.90 (new glue code untested) | test each new API/listener in the same PR |
 | Version mismatch Modulith ↔ Boot 4.0.3 / Java 25 | verified in Phase 0 before any move |
 | **Package names** inside strings or annotations (`basePackages`, `spring.json.trusted.packages`, ...): the mover only rewrites class names, so a package-scoped setting silently stops matching (this happened with the response envelope, D25) | after every move run the package-string check in §9; the only one left is `spring.json.trusted.packages` in `kafka.yml`, to update with `EngagementEvent` (D24) |
+| Test configuration discovery: `@DataJpaTest`/`@WebMvcTest`/`@SpringBootTest` without explicit classes take the first `@SpringBootConfiguration` found walking up from the test's package; once tests are grouped by module, that can be another test's nested `TestApp` in the same package (happened in `engagement.internal`) | `PostgresRepositoryTest` names `NarrativApplication` explicitly; tests with a nested `@SpringBootConfiguration` (security tests in `identity.internal`, `EngagementEventConsumerKafkaTest`, `ApiLanguageIntegrationTest`, `OpenApiResponseEnvelopeTest`) must not share a package with a slice test that relies on discovery |
 | Fully qualified class names inside strings: JPQL in repositories uses `com.rizkysiregar.narrativ.model.enums.<Enum>.<VALUE>` (e.g. `UserStatus`, `ModerationStatus`, `Report*`, `NotificationType`); `kafka.yml` names event classes. IDE moves do not update them and the failure only shows at startup or at runtime | after every move: `grep -rn 'com.rizkysiregar.narrativ.model' src/main` must show only real imports; run the repository tests with Docker (they are skipped without it); D24 for message formats |
 | Long-lived branch diverging from `master` | merge `master` into the branch regularly; keep phases small |
 

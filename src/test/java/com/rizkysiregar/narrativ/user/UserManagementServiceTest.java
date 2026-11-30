@@ -21,7 +21,7 @@ import com.rizkysiregar.narrativ.user.internal.UnbanUserRequest;
 import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
-import com.rizkysiregar.narrativ.repository.CommentRepository;
+import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;

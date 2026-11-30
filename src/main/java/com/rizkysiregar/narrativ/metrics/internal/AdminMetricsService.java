@@ -11,7 +11,7 @@ import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
 import com.rizkysiregar.narrativ.metrics.internal.MetricGranularity;
 import com.rizkysiregar.narrativ.model.enums.ReportStatus;
 import com.rizkysiregar.narrativ.metrics.internal.AdminMetricsRepository;
-import com.rizkysiregar.narrativ.repository.CommentRepository;
+import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.repository.ReportRepository;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;

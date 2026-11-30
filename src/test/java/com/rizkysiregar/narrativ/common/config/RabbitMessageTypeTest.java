@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.common.config;
 
-import com.rizkysiregar.narrativ.messaging.event.PostLikedEvent;
+import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;

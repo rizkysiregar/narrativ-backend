@@ -1,0 +1,53 @@
+# Phase 1, module engagement. CommentEntity and the read model PostStatsEntity in engagement.entity (read by moderation
+# and feed; named interface in Phase 2, D2/D3); PostLikedEvent, CommentRepliedEvent in engagement.events (notification
+# listens); API: EngagementType (EngagementRecorder in Phase 2, D20). KafkaConfig + EngagementEvent move together with
+# the kafka.yml settings (D22, D24).
+com.rizkysiregar.narrativ.model.entity.CommentEntity -> com.rizkysiregar.narrativ.engagement.entity.CommentEntity
+com.rizkysiregar.narrativ.model.entity.PostStatsEntity -> com.rizkysiregar.narrativ.engagement.entity.PostStatsEntity
+com.rizkysiregar.narrativ.messaging.event.PostLikedEvent -> com.rizkysiregar.narrativ.engagement.events.PostLikedEvent
+com.rizkysiregar.narrativ.messaging.event.CommentRepliedEvent -> com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent
+com.rizkysiregar.narrativ.messaging.event.EngagementType -> com.rizkysiregar.narrativ.engagement.EngagementType
+com.rizkysiregar.narrativ.service.LikeDislikeService -> com.rizkysiregar.narrativ.engagement.internal.LikeDislikeService
+com.rizkysiregar.narrativ.service.impl.LikeDislikeServiceImpl -> com.rizkysiregar.narrativ.engagement.internal.LikeDislikeServiceImpl
+com.rizkysiregar.narrativ.service.CommentService -> com.rizkysiregar.narrativ.engagement.internal.CommentService
+com.rizkysiregar.narrativ.service.impl.CommentServiceImpl -> com.rizkysiregar.narrativ.engagement.internal.CommentServiceImpl
+com.rizkysiregar.narrativ.service.engagement.EngagementHousekeepingJob -> com.rizkysiregar.narrativ.engagement.internal.EngagementHousekeepingJob
+com.rizkysiregar.narrativ.service.engagement.PostStatsProjector -> com.rizkysiregar.narrativ.engagement.internal.PostStatsProjector
+com.rizkysiregar.narrativ.service.engagement.PostStatsReconcileJob -> com.rizkysiregar.narrativ.engagement.internal.PostStatsReconcileJob
+com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox
+com.rizkysiregar.narrativ.messaging.outbox.EngagementOutboxPublisher -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxPublisher
+com.rizkysiregar.narrativ.messaging.outbox.EngagementOutboxRelay -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRelay
+com.rizkysiregar.narrativ.messaging.consumer.EngagementEventConsumer -> com.rizkysiregar.narrativ.engagement.internal.EngagementEventConsumer
+com.rizkysiregar.narrativ.messaging.event.EngagementEvent -> com.rizkysiregar.narrativ.engagement.internal.EngagementEvent
+com.rizkysiregar.narrativ.messaging.publisher.CommentEventPublisher -> com.rizkysiregar.narrativ.engagement.internal.CommentEventPublisher
+com.rizkysiregar.narrativ.config.KafkaConfig -> com.rizkysiregar.narrativ.engagement.internal.KafkaConfig
+com.rizkysiregar.narrativ.model.entity.LikeEntity -> com.rizkysiregar.narrativ.engagement.internal.LikeEntity
+com.rizkysiregar.narrativ.model.entity.EngagementOutboxEntity -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxEntity
+com.rizkysiregar.narrativ.repository.LikeRepository -> com.rizkysiregar.narrativ.engagement.internal.LikeRepository
+com.rizkysiregar.narrativ.repository.CommentRepository -> com.rizkysiregar.narrativ.engagement.internal.CommentRepository
+com.rizkysiregar.narrativ.repository.EngagementOutboxRepository -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRepository
+com.rizkysiregar.narrativ.repository.PostStatsRepository -> com.rizkysiregar.narrativ.engagement.internal.PostStatsRepository
+com.rizkysiregar.narrativ.model.dto.PostLikeCountDTO -> com.rizkysiregar.narrativ.engagement.internal.PostLikeCountDTO
+com.rizkysiregar.narrativ.model.request.AddCommentRequest -> com.rizkysiregar.narrativ.engagement.internal.AddCommentRequest
+com.rizkysiregar.narrativ.model.request.PinCommentRequest -> com.rizkysiregar.narrativ.engagement.internal.PinCommentRequest
+com.rizkysiregar.narrativ.model.response.CommentResponse -> com.rizkysiregar.narrativ.engagement.internal.CommentResponse
+com.rizkysiregar.narrativ.controller.LikeController -> com.rizkysiregar.narrativ.engagement.web.LikeController
+com.rizkysiregar.narrativ.controller.CommentController -> com.rizkysiregar.narrativ.engagement.web.CommentController
+# Tests
+com.rizkysiregar.narrativ.service.CommentServiceImplTest -> com.rizkysiregar.narrativ.engagement.internal.CommentServiceImplTest
+com.rizkysiregar.narrativ.service.LikeDislikeServiceImplTest -> com.rizkysiregar.narrativ.engagement.internal.LikeDislikeServiceImplTest
+com.rizkysiregar.narrativ.service.engagement.PostStatsProjectorTest -> com.rizkysiregar.narrativ.engagement.internal.PostStatsProjectorTest
+com.rizkysiregar.narrativ.service.engagement.PostStatsReconcileJobTest -> com.rizkysiregar.narrativ.engagement.internal.PostStatsReconcileJobTest
+com.rizkysiregar.narrativ.service.engagement.EngagementHousekeepingJobTest -> com.rizkysiregar.narrativ.engagement.internal.EngagementHousekeepingJobTest
+com.rizkysiregar.narrativ.messaging.outbox.EngagementOutboxRelayTest -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRelayTest
+com.rizkysiregar.narrativ.messaging.outbox.EngagementOutboxPublisherTest -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxPublisherTest
+com.rizkysiregar.narrativ.messaging.consumer.EngagementEventConsumerKafkaTest -> com.rizkysiregar.narrativ.engagement.internal.EngagementEventConsumerKafkaTest
+com.rizkysiregar.narrativ.messaging.event.EngagementEventSerializationTest -> com.rizkysiregar.narrativ.engagement.internal.EngagementEventSerializationTest
+com.rizkysiregar.narrativ.repository.PostStatsRepositoryTest -> com.rizkysiregar.narrativ.engagement.internal.PostStatsRepositoryTest
+com.rizkysiregar.narrativ.repository.EngagementOutboxRepositoryTest -> com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRepositoryTest
+com.rizkysiregar.narrativ.repository.LikeRepositoryTest -> com.rizkysiregar.narrativ.engagement.internal.LikeRepositoryTest
+com.rizkysiregar.narrativ.repository.CommentRepositoryTest -> com.rizkysiregar.narrativ.engagement.internal.CommentRepositoryTest
+com.rizkysiregar.narrativ.model.response.CommentResponseTest -> com.rizkysiregar.narrativ.engagement.internal.CommentResponseTest
+com.rizkysiregar.narrativ.model.request.AddCommentRequestValidationTest -> com.rizkysiregar.narrativ.engagement.internal.AddCommentRequestValidationTest
+com.rizkysiregar.narrativ.controller.CommentControllerTest -> com.rizkysiregar.narrativ.engagement.web.CommentControllerTest
+com.rizkysiregar.narrativ.controller.LikeControllerTest -> com.rizkysiregar.narrativ.engagement.web.LikeControllerTest

@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.engagement.internal.PostStatsRepository;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;

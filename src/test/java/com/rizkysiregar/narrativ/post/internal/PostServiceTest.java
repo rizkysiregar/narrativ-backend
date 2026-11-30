@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.post.internal;
 
 
 import com.rizkysiregar.narrativ.repository.PostPaginationRepository;
-import com.rizkysiregar.narrativ.repository.LikeRepository;
-import com.rizkysiregar.narrativ.repository.CommentRepository;
+import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
+import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.storage.FileStorageService;

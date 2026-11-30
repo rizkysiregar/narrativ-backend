@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.model.enums.NotificationType;
 import com.rizkysiregar.narrativ.service.NotificationInboxService;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.common.constant.Constants;
-import com.rizkysiregar.narrativ.messaging.event.CommentRepliedEvent;
+import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
