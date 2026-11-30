@@ -9,7 +9,7 @@ import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ import java.util.UUID;
 public class LikeDislikeServiceImpl implements LikeDislikeService {
 
     private final LikeRepository likeRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final PostCrudRepository postCrudRepository;
     private final UserBlockRepository userBlockRepository;
     private final PostLikedEventPublisher postLikedEventPublisher;
@@ -41,7 +41,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     public Operation likePost(UUID postId, UUID userId) {
         log.debug("POST.LIKE userId={} postId={}", userId, postId);
 
-        UserEntity liker = userRepository.findById(userId)
+        UserEntity liker = userQueries.findById(userId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST));
 
         // a post of someone on either side of a block answers like a post that is gone
@@ -52,7 +52,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
         try {
             if (!likeRepository.existsByUserIdAndPostId(userId, postId)) {
                 LikeEntity likeEntity = new LikeEntity();
-                likeEntity.setUser(userRepository.getReferenceById(userId));
+                likeEntity.setUser(userQueries.getReferenceById(userId));
                 likeEntity.setPost(postCrudRepository.getReferenceById(postId));
                 likeEntity.setCreatedAt(LocalDateTime.now());
                 // the like and its engagement event are one transaction: both exist or neither does. A duplicate

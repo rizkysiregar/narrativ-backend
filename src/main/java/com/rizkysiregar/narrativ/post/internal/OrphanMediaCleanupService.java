@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.post.internal;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup;
 import com.rizkysiregar.narrativ.storage.StoredObject;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -39,20 +39,20 @@ public class OrphanMediaCleanupService {
 
     private final FileStorageService fileStorageService;
     private final PostMediaRepository postMediaRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final Duration grace;
     private final boolean dryRun;
     private final int maxDeletesPerRun;
 
     public OrphanMediaCleanupService(FileStorageService fileStorageService,
                                      PostMediaRepository postMediaRepository,
-                                     UserRepository userRepository,
+                                     UserQueries userQueries,
                                      @Value("${app.storage.orphan-cleanup.grace:PT24H}") Duration grace,
                                      @Value("${app.storage.orphan-cleanup.dry-run:true}") boolean dryRun,
                                      @Value("${app.storage.orphan-cleanup.max-deletes-per-run:1000}") int maxDeletesPerRun) {
         this.fileStorageService = fileStorageService;
         this.postMediaRepository = postMediaRepository;
-        this.userRepository = userRepository;
+        this.userQueries = userQueries;
         this.grace = grace;
         this.dryRun = dryRun;
         this.maxDeletesPerRun = maxDeletesPerRun;
@@ -96,7 +96,7 @@ public class OrphanMediaCleanupService {
     private int handle(List<String> candidates, int budget) {
         Set<String> used = new HashSet<>(postMediaRepository.findReferencedMediaKeys(candidates));
         used.addAll(postMediaRepository.findReferencedThumbnailKeys(candidates));
-        used.addAll(userRepository.findReferencedProfileImages(candidates));
+        used.addAll(userQueries.findReferencedProfileImages(candidates));
         int handled = 0;
         for (String key : candidates) {
             if (used.contains(key)) {

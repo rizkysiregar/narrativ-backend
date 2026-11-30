@@ -13,7 +13,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.EntityNotFoundException;
@@ -55,7 +55,7 @@ class CommentServiceImplTest {
     @Mock
     private PostCrudRepository postCrudRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
 
     @Mock
     private CommentEventPublisher commentEventPublisher;
@@ -160,7 +160,7 @@ class CommentServiceImplTest {
         CommentEntity root = comment(post, author, null);
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
-        when(userRepository.findById(replier.getId())).thenReturn(Optional.of(replier));
+        when(userQueries.findById(replier.getId())).thenReturn(Optional.of(replier));
 
         commentService.addComment(post.getId(), replier.getId(), "setuju", root.getId());
 
@@ -179,7 +179,7 @@ class CommentServiceImplTest {
         CommentEntity replyOfBudi = comment(post, budi, root);
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(replyOfBudi.getId())).thenReturn(Optional.of(replyOfBudi));
-        when(userRepository.findById(citra.getId())).thenReturn(Optional.of(citra));
+        when(userQueries.findById(citra.getId())).thenReturn(Optional.of(citra));
 
         commentService.addComment(post.getId(), citra.getId(), "kok bisa?", replyOfBudi.getId());
 
@@ -202,7 +202,7 @@ class CommentServiceImplTest {
         CommentEntity root = comment(post, ani, null);
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
         when(commentRepository.findById(root.getId())).thenReturn(Optional.of(root));
-        when(userRepository.findById(ani.getId())).thenReturn(Optional.of(ani));
+        when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "tambahan", root.getId());
 
@@ -218,7 +218,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UserEntity ani = user("ani");
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
-        when(userRepository.findById(ani.getId())).thenReturn(Optional.of(ani));
+        when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "halo", null);
 
@@ -235,7 +235,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         UserEntity ani = user("ani");
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
-        when(userRepository.findById(ani.getId())).thenReturn(Optional.of(ani));
+        when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "halo", null);
 
@@ -247,7 +247,7 @@ class CommentServiceImplTest {
         UserEntity owner = user("owner");
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(owner).build();
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
-        when(userRepository.findById(owner.getId())).thenReturn(Optional.of(owner));
+        when(userQueries.findById(owner.getId())).thenReturn(Optional.of(owner));
 
         commentService.addComment(post.getId(), owner.getId(), "update", null);
 
@@ -396,7 +396,7 @@ class CommentServiceImplTest {
         PostEntity post = PostEntity.builder().id(UUID.randomUUID()).user(user("owner")).build();
         UserEntity ani = user("ani");
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
-        when(userRepository.findById(ani.getId())).thenReturn(Optional.of(ani));
+        when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "  halo  ", null);
 
@@ -447,7 +447,7 @@ class CommentServiceImplTest {
                 .caption("Hari itu hujan turun pelan sekali.").build();
         UserEntity ani = user("ani");
         when(postCrudRepository.findInteractableById(post.getId())).thenReturn(Optional.of(post));
-        when(userRepository.findById(ani.getId())).thenReturn(Optional.of(ani));
+        when(userQueries.findById(ani.getId())).thenReturn(Optional.of(ani));
 
         commentService.addComment(post.getId(), ani.getId(), "indah", null, "  hujan turun pelan ");
 

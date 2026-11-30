@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 class PostLikeConsumerTest {
 
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private FirebaseNotificationService notificationService;
     @Mock
@@ -75,7 +75,7 @@ class PostLikeConsumerTest {
 
     @Test
     void pushesToThePostOwnerWithThePostData() {
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
         reserve(true);
 
         consumer.handlePostLiked(event);
@@ -89,7 +89,7 @@ class PostLikeConsumerTest {
 
     @Test
     void doesNotPushAgainForTheSameLikerAndPost() {
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
         reserve(false);
 
         consumer.handlePostLiked(event);
@@ -103,13 +103,13 @@ class PostLikeConsumerTest {
 
         consumer.handlePostLiked(event);
 
-        verifyNoInteractions(userRepository, deduplicator, notificationService);
+        verifyNoInteractions(userQueries, deduplicator, notificationService);
     }
 
     @Test
     void skipsABannedOwnerWithoutUsingUpTheReservation() {
         owner.setStatus(UserStatus.BANNED);
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
 
         consumer.handlePostLiked(event);
 
@@ -118,7 +118,7 @@ class PostLikeConsumerTest {
 
     @Test
     void releasesTheReservationAndRethrowsWhenThePushFails() {
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
         reserve(true);
         doThrow(new IllegalStateException("fcm down")).when(notificationService)
                 .sendNotificationToUserDevices(eq(ownerId), any(), any());
@@ -133,12 +133,12 @@ class PostLikeConsumerTest {
         consumer.handlePostLiked(PostLikedEvent.builder().postId(postId).build());
 
         verify(notificationService, never()).sendNotificationToUserDevices(any(), any(), any());
-        verifyNoInteractions(userRepository);
+        verifyNoInteractions(userQueries);
     }
 
     @Test
     void theInboxKeepsTheLikeEvenWhenThePushWasAlreadySent() {
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
         reserve(false);
 
         consumer.handlePostLiked(event);
@@ -149,7 +149,7 @@ class PostLikeConsumerTest {
 
     @Test
     void aLikeUndoneBeforeTheEventArrivedTellsNobody() {
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(userQueries.findById(ownerId)).thenReturn(Optional.of(owner));
         when(likeRepository.existsByUserIdAndPostId(likerId, postId)).thenReturn(false);
 
         consumer.handlePostLiked(event);

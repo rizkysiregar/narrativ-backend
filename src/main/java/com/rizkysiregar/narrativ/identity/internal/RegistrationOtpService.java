@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.identity.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
@@ -33,13 +33,13 @@ public class RegistrationOtpService implements IRegistrationOtpService {
     private static final String TOKEN_KEY_PREFIX = "register_token:";
 
     private final IEmailService emailService;
-    private final UserRepository userRepository;
+    private final UserAccounts userAccounts;
     private final RedisUtil redisUtil;
     private final OtpChallenge challenge;
     private final boolean verificationEnabled;
 
     public RegistrationOtpService(IEmailService emailService,
-                                  UserRepository userRepository,
+                                  UserAccounts userAccounts,
                                   RedisUtil redisUtil,
                                   Environment environment,
                                   @Value("${app.registration.email-verification.enabled}") boolean verificationEnabled) {
@@ -49,7 +49,7 @@ public class RegistrationOtpService implements IRegistrationOtpService {
                     "app.registration.email-verification.enabled must be true in the prod profile");
         }
         this.emailService = emailService;
-        this.userRepository = userRepository;
+        this.userAccounts = userAccounts;
         this.redisUtil = redisUtil;
         this.challenge = new OtpChallenge(redisUtil, "register_otp", OTP_TTL_SECONDS);
         this.verificationEnabled = verificationEnabled;
@@ -67,7 +67,7 @@ public class RegistrationOtpService implements IRegistrationOtpService {
         }
 
         // register answers the same, so this does not tell more about which emails have an account
-        if (userRepository.findByEmail(email).isPresent()) {
+        if (userAccounts.findByEmail(email).isPresent()) {
             throw new BusinessException(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST);
         }
 

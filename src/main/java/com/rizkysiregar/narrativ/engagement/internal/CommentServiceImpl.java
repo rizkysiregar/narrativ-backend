@@ -12,7 +12,7 @@ import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -40,7 +40,7 @@ public class CommentServiceImpl implements CommentService {
     private final CommentRepository commentRepository;
     private final UserBlockRepository userBlockRepository;
     private final PostCrudRepository postCrudRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final CommentEventPublisher commentEventPublisher;
     private final ProfileImageUrlResolver profileImageUrlResolver;
     private final ActivityEventPublisher activityEventPublisher;
@@ -93,7 +93,7 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
         }
 
-        UserEntity user = userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found"));
+        UserEntity user = userQueries.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found"));
         CommentEntity comment = CommentEntity.builder()
                 .post(post)
                 .user(user)

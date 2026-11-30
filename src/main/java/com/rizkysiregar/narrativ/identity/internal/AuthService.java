@@ -10,7 +10,7 @@ import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.user.BanMessages;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import com.rizkysiregar.narrativ.common.util.EmailNormalizer;
@@ -52,7 +52,7 @@ public class AuthService {
     // set when all of a user's sessions are revoked, so a retry window opened just before cannot bring one back
     static final String REFRESH_REVOKED_PREFIX = "refresh_revoked:";
 
-    final UserRepository userRepository;
+    final UserAccounts userAccounts;
     final AuthenticationManager authManager;
     final JWTService jwtService;
     private final RedisUtil redisUtil;
@@ -63,7 +63,7 @@ public class AuthService {
     private final IRegistrationOtpService registrationOtpService;
     private final LoginAttemptGuard loginAttemptGuard;
 
-    public AuthService(UserRepository userRepository,
+    public AuthService(UserAccounts userAccounts,
                        AuthenticationManager authManager,
                        JWTService jwtService,
                        RedisUtil redisUtil,
@@ -73,7 +73,7 @@ public class AuthService {
                        IRegistrationOtpService registrationOtpService,
                        LoginAttemptGuard loginAttemptGuard
     ) {
-        this.userRepository = userRepository;
+        this.userAccounts = userAccounts;
         this.authManager = authManager;
         this.jwtService = jwtService;
         this.redisUtil = redisUtil;
@@ -104,7 +104,7 @@ public class AuthService {
         UserEntity entity = newAccount(registerUserRequest.getUsername(), registerUserRequest.getPassword(), email,
                 registerUserRequest.getFirstName(), registerUserRequest.getLastName(), role);
 
-        UserEntity saved = userRepository.save(entity);
+        UserEntity saved = userAccounts.save(entity);
 
         if (isAdmin) {
             auditLogService.record(AdminAuditAction.ADMIN_REGISTER, AuditTargetType.USER,
@@ -126,7 +126,7 @@ public class AuthService {
         UserEntity entity = newAccount(request.username(), request.password(), email,
                 request.firstName().trim(), request.lastName().trim(), Role.USER);
         entity.setSeeded(true);
-        UserEntity saved = userRepository.save(entity);
+        UserEntity saved = userAccounts.save(entity);
 
         auditLogService.record(AdminAuditAction.USER_CREATE, AuditTargetType.USER, saved.getId().toString(), null,
                 AuditLogService.metadata("username", saved.getUsername(), "seeded", true));
@@ -136,10 +136,10 @@ public class AuthService {
 
     private void assertAvailable(String username, String normalizedEmail) {
         // case-insensitive: "Alice" next to "alice" would be an impersonation waiting to happen
-        if (userRepository.findByUsername(username).isPresent()) {
+        if (userAccounts.findByUsername(username).isPresent()) {
             throw new BusinessException(GlobalMessage.USERNAME_ALREADY_TAKEN, HttpStatus.BAD_REQUEST);
         }
-        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
+        if (userAccounts.findByEmail(normalizedEmail).isPresent()) {
             throw new BusinessException(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST);
         }
     }
@@ -188,7 +188,7 @@ public class AuthService {
             throw new BadCredentialsException("Bad Credentials!");
         }
 
-        Optional<UserEntity> userEntity = userRepository.findByUsername(userLoginRequest.getUsername());
+        Optional<UserEntity> userEntity = userAccounts.findByUsername(userLoginRequest.getUsername());
 
         if (userEntity.isEmpty()) {
             throw new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
@@ -220,12 +220,12 @@ public class AuthService {
         GoogleUserInfo googleUser = googleTokenVerifierService.verifyToken(request.getIdToken());
 
         // the linked account first: its email may have been changed since it was linked. Then by email, or a new one
-        UserEntity user = userRepository.findByGoogleId(googleUser.getGoogleId())
-                .or(() -> userRepository.findByEmail(googleUser.getEmail()))
+        UserEntity user = userAccounts.findByGoogleId(googleUser.getGoogleId())
+                .or(() -> userAccounts.findByEmail(googleUser.getEmail()))
                 .map(existing -> {
                     if (existing.getGoogleId() == null) {
                         existing.setGoogleId(googleUser.getGoogleId());
-                        return userRepository.save(existing);
+                        return userAccounts.save(existing);
                     }
 
                     return existing;
@@ -233,7 +233,7 @@ public class AuthService {
                 .orElseGet(() -> createGoogleUser(googleUser));
 
         assertNotBanned(user);
-        userRepository.save(user);
+        userAccounts.save(user);
         return issueSession(user);
     }
 
@@ -254,7 +254,7 @@ public class AuthService {
 
         UserEntity user;
         try {
-            user = userRepository.findById(UUID.fromString(storedUserId.toString()))
+            user = userAccounts.findById(UUID.fromString(storedUserId.toString()))
                     .filter(found -> !found.isDeleted())
                     .orElse(null);
         } catch (IllegalArgumentException e) {
@@ -391,7 +391,7 @@ public class AuthService {
             throw new BusinessException(GlobalMessage.INVALID_RESET_TOKEN, HttpStatus.BAD_REQUEST);
         }
 
-        UserEntity user = userRepository.findByEmail(email)
+        UserEntity user = userAccounts.findByEmail(email)
                 .filter(found -> !found.isDeleted())
                 .orElse(null);
 
@@ -404,7 +404,7 @@ public class AuthService {
 
         log.info("AUTH.PASSWORD.RESET email={}", EmailMasking.maskEmail(user.getEmail()));
         user.setPassword(encoder.encode(resetPasswordRequest.getNewPassword()));
-        userRepository.save(user);
+        userAccounts.save(user);
 
         // whoever knew the old password (or stole a session) must not stay logged in after the reset
         revokeRefreshTokens(user.getId());

@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -33,7 +33,7 @@ class ChatDirectMessageServiceTest {
     private static final UUID OTHER = UUID.fromString("0193a000-0000-7000-8000-000000000002");
 
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private UserBlockRepository userBlockRepository;
     @Mock
@@ -43,7 +43,7 @@ class ChatDirectMessageServiceTest {
             "https://marpokat.example.com", "mpk_key", "mps_secret-secret-secret-secret-secret-1234", Duration.ofHours(1));
 
     private ChatDirectMessageService service(MarpokatProperties properties) {
-        return new ChatDirectMessageService(properties, marpokat, userRepository, userBlockRepository);
+        return new ChatDirectMessageService(properties, marpokat, userQueries, userBlockRepository);
     }
 
     private static UserEntity user(UUID id, String username) {
@@ -55,8 +55,8 @@ class ChatDirectMessageServiceTest {
     }
 
     private void bothUsersExist() {
-        when(userRepository.findActiveById(ME)).thenReturn(Optional.of(user(ME, "me")));
-        when(userRepository.findActiveById(OTHER)).thenReturn(Optional.of(user(OTHER, "other")));
+        when(userQueries.findActiveById(ME)).thenReturn(Optional.of(user(ME, "me")));
+        when(userQueries.findActiveById(OTHER)).thenReturn(Optional.of(user(OTHER, "other")));
     }
 
     @Test
@@ -79,7 +79,7 @@ class ChatDirectMessageServiceTest {
         assertThatThrownBy(() -> service(enabled).open(ME, ME))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
-        verifyNoInteractions(marpokat, userRepository);
+        verifyNoInteractions(marpokat, userQueries);
     }
 
     @Test
@@ -97,8 +97,8 @@ class ChatDirectMessageServiceTest {
 
     @Test
     void open_UnknownOrDeletedTarget_Is404() {
-        when(userRepository.findActiveById(ME)).thenReturn(Optional.of(user(ME, "me")));
-        when(userRepository.findActiveById(OTHER)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(ME)).thenReturn(Optional.of(user(ME, "me")));
+        when(userQueries.findActiveById(OTHER)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service(enabled).open(ME, OTHER))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -115,7 +115,7 @@ class ChatDirectMessageServiceTest {
                     assertThat(e.getGlobalMessage()).isEqualTo(GlobalMessage.CHAT_UNAVAILABLE);
                     assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                 });
-        verifyNoInteractions(marpokat, userRepository);
+        verifyNoInteractions(marpokat, userQueries);
     }
 
     @Test

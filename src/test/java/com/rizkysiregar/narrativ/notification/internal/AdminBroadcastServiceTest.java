@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.support.SpecificationProbe;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -56,7 +56,7 @@ class AdminBroadcastServiceTest {
     @Mock
     private NotificationBroadcastRepository broadcastRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private AuditLogService auditLogService;
     @Mock
@@ -70,7 +70,7 @@ class AdminBroadcastServiceTest {
     @BeforeEach
     @SuppressWarnings({"unchecked", "rawtypes"})
     void setUp() {
-        service = new AdminBroadcastService(firebaseNotificationService, broadcastRepository, userRepository, auditLogService, transactionTemplate, eventPublisher);
+        service = new AdminBroadcastService(firebaseNotificationService, broadcastRepository, userQueries, auditLogService, transactionTemplate, eventPublisher);
         // run the transaction callback straight away, there is no database here
         org.mockito.Mockito.lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
                 ((TransactionCallback) invocation.getArgument(0)).doInTransaction(null));
@@ -245,7 +245,7 @@ class AdminBroadcastServiceTest {
         admin.setUsername("boss");
         when(broadcastRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(sent), PageRequest.of(0, 1), 4));
-        when(userRepository.findAllById(Set.of(adminId))).thenReturn(List.of(admin));
+        when(userQueries.findAllById(Set.of(adminId))).thenReturn(List.of(admin));
 
         PaginatedResponse<AdminBroadcastDTO> result = service.search(null, null, null, null, null, PageRequest.of(0, 1));
 
@@ -284,7 +284,7 @@ class AdminBroadcastServiceTest {
         UserEntity admin = new UserEntity();
         admin.setId(adminId);
         admin.setUsername("admin1");
-        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userQueries.findById(adminId)).thenReturn(Optional.of(admin));
         NotificationBroadcastEntity entity = NotificationBroadcastEntity.builder().id(UUID.randomUUID()).adminId(adminId)
                 .topic("global").title("t").body("b").status(BroadcastStatus.SENT).createdAt(Instant.now()).build();
 
@@ -301,6 +301,6 @@ class AdminBroadcastServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
         verify(broadcastRepository, never()).findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class));
-        verifyNoInteractions(userRepository);
+        verifyNoInteractions(userQueries);
     }
 }

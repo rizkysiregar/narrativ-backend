@@ -1,13 +1,13 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,17 +29,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.rizkysiregar.narrativ.user.PublicUserDTO;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Root;
-import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatchers;
 
 @ExtendWith(MockitoExtension.class)
 class PublicUserServiceTest {
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private UserBlockRepository userBlockRepository;
     @Mock
@@ -61,7 +55,7 @@ class PublicUserServiceTest {
         user.setPhoneNumber("123");
         user.setProfileImage("img.png");
 
-        when(userRepository.findActiveById(id)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveById(id)).thenReturn(Optional.of(user));
         when(profileImageUrlResolver.resolve("img.png")).thenReturn("https://cdn/img.png");
 
         // Act
@@ -79,7 +73,7 @@ class PublicUserServiceTest {
     void testGetUserById_NotFound() {
         // Arrange
         UUID id = UUID.randomUUID();
-        when(userRepository.findActiveById(id)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(id)).thenReturn(Optional.empty());
 
         // Act & Assert
         BusinessException ex = assertThrows(BusinessException.class, () -> publicUserService.getUserById(id.toString(), UUID.randomUUID()));
@@ -94,7 +88,7 @@ class PublicUserServiceTest {
         user.setUsername("john");
         user.setFirstName("John");
         user.setLastName("Doe");
-        when(userRepository.findActiveByUsername("John")).thenReturn(Optional.of(user));
+        when(userQueries.findActiveByUsername("John")).thenReturn(Optional.of(user));
 
         PublicUserDTO dto = publicUserService.getUserByUsername("John", UUID.randomUUID());
 
@@ -108,8 +102,8 @@ class PublicUserServiceTest {
         UserEntity blocked = new UserEntity();
         blocked.setId(UUID.randomUUID());
         blocked.setUsername("blocked");
-        when(userRepository.findActiveByUsername("ghost")).thenReturn(Optional.empty());
-        when(userRepository.findActiveByUsername("blocked")).thenReturn(Optional.of(blocked));
+        when(userQueries.findActiveByUsername("ghost")).thenReturn(Optional.empty());
+        when(userQueries.findActiveByUsername("blocked")).thenReturn(Optional.of(blocked));
         when(userBlockRepository.existsBetween(viewer, blocked.getId())).thenReturn(true);
 
         BusinessException missing = assertThrows(BusinessException.class, () -> publicUserService.getUserByUsername("ghost", viewer));
@@ -139,7 +133,7 @@ class PublicUserServiceTest {
         user.setLastName("Doe");
 
         PageImpl<UserEntity> page = new PageImpl<>(java.util.List.of(user), pageable, 1);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable))).thenReturn(page);
+        when(userQueries.findActive(eq("john"), any(), eq(pageable))).thenReturn(page);
 
         // Act
         PaginatedResponse<PublicUserDTO> result = publicUserService.search(request, UUID.randomUUID(), pageable);
@@ -151,51 +145,32 @@ class PublicUserServiceTest {
     }
 
     @Test
+    void search_leavesOutTheUsersBlockedEitherWay() {
+        UUID viewer = UUID.randomUUID();
+        UUID blocked = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 10);
+        UserEntity user = new UserEntity();
+        user.setId(UUID.randomUUID());
+        user.setUsername("ani");
+        when(userBlockRepository.findRelatedUserIds(viewer)).thenReturn(java.util.List.of(blocked));
+        when(userQueries.findActive("a", java.util.List.of(blocked), pageable))
+                .thenReturn(new PageImpl<>(java.util.List.of(user), pageable, 1));
+
+        PaginatedResponse<PublicUserDTO> result = publicUserService.search(new UserSearchRequest("a"), viewer, pageable);
+
+        assertEquals("ani", result.getContent().get(0).username());
+    }
+
+    @Test
     void testSearch_NotFound() {
         // Arrange
         UserSearchRequest request = new UserSearchRequest("someone");
         Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable))).thenReturn(Page.empty(pageable));
+        when(userQueries.findActive(eq("someone"), any(), eq(pageable))).thenReturn(Page.empty(pageable));
 
         // Act & Assert
         BusinessException ex = assertThrows(BusinessException.class, () -> publicUserService.search(request, UUID.randomUUID(), pageable));
         assertEquals("Oops, the data you are looking for was not found.", ex.getMessage());
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void testSearch_matchesPercentAndUnderscoreLiterally() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable)))
-                .thenReturn(Page.empty(pageable));
-        assertThrows(BusinessException.class, () -> publicUserService.search(new UserSearchRequest("50%_Off"), UUID.randomUUID(), pageable));
-
-        ArgumentCaptor<org.springframework.data.jpa.domain.Specification<UserEntity>> captor =
-                ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
-        verify(userRepository).findAll(captor.capture(), eq(pageable));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
-        Root<UserEntity> root = mock(Root.class, RETURNS_DEEP_STUBS);
-        captor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
-
-        verify(cb).like(ArgumentMatchers.<Expression<String>>any(), eq("%50\\%\\_off%"), eq('\\'));
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void testSearch_withoutAUsernameDoesNotFilterOnIt() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(userRepository.findAll((org.springframework.data.jpa.domain.Specification<UserEntity>) any(), eq(pageable)))
-                .thenReturn(Page.empty(pageable));
-        assertThrows(BusinessException.class, () -> publicUserService.search(new UserSearchRequest("  "), UUID.randomUUID(), pageable));
-
-        ArgumentCaptor<org.springframework.data.jpa.domain.Specification<UserEntity>> captor =
-                ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
-        verify(userRepository).findAll(captor.capture(), eq(pageable));
-        CriteriaBuilder cb = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
-        Root<UserEntity> root = mock(Root.class, RETURNS_DEEP_STUBS);
-        captor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
-
-        verify(cb, never()).like(ArgumentMatchers.<Expression<String>>any(), anyString(), anyChar());
     }
 
     @Test
@@ -206,7 +181,7 @@ class PublicUserServiceTest {
         user.setUsername("rizkysiregar");
         user.setFirstName("Rizky");
         user.setLastName("Siregar");
-        when(userRepository.searchActive("rizky_s", "%rizky!_s%", "rizky!_s%", viewerId, PageRequest.of(1, 5)))
+        when(userQueries.searchActive("rizky_s", "%rizky!_s%", "rizky!_s%", viewerId, PageRequest.of(1, 5)))
                 .thenReturn(new PageImpl<>(java.util.List.of(user), PageRequest.of(1, 5), 6));
 
         PaginatedResponse<PublicUserDTO> result = publicUserService.searchUsers(" Rizky_S ", viewerId, 1, 5);
@@ -219,7 +194,7 @@ class PublicUserServiceTest {
     @Test
     void searchUsers_noMatchIsAnEmptyPageNotA404() {
         UUID viewerId = UUID.randomUUID();
-        when(userRepository.searchActive(eq("nobody"), anyString(), anyString(), eq(viewerId), any()))
+        when(userQueries.searchActive(eq("nobody"), anyString(), anyString(), eq(viewerId), any()))
                 .thenReturn(Page.empty(PageRequest.of(0, 20)));
 
         PaginatedResponse<PublicUserDTO> result = publicUserService.searchUsers("nobody", viewerId, 0, 20);
@@ -233,6 +208,6 @@ class PublicUserServiceTest {
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> publicUserService.searchUsers("r", UUID.randomUUID(), 0, 20));
         assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, ex.getHttpStatus());
-        verify(userRepository, never()).searchActive(any(), any(), any(), any(), any());
+        verify(userQueries, never()).searchActive(any(), any(), any(), any(), any());
     }
 }

@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -48,7 +48,7 @@ public class PostFeedServiceTest {
     @Mock
     private CommentRepository commentRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private LikeRepository likeRepository;
     @Mock
@@ -384,7 +384,7 @@ public class PostFeedServiceTest {
         List<PostEntity> posts = List.of(p1);
         Page<PostEntity> postPage = new PageImpl<>(posts, PageRequest.of(page, size), posts.size());
 
-        when(userRepository.findActiveByUsername(username)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveByUsername(username)).thenReturn(Optional.of(user));
         when(postPaginationRepository.findAllActivePostsByUserId(any(Pageable.class), eq(userId), eq(false), any()))
                 .thenReturn(postPage);
         when(likeRepository.findLikedPostIds(viewerId, List.of(p1.getId())))
@@ -397,7 +397,7 @@ public class PostFeedServiceTest {
         assertNotNull(response);
         assertEquals(username, response.getContent().get(0).getUsername());
         assertTrue(response.getContent().get(0).isLiked());
-        verify(userRepository).findActiveByUsername(username);
+        verify(userQueries).findActiveByUsername(username);
         verify(postPaginationRepository).findAllActivePostsByUserId(any(Pageable.class), eq(userId), eq(false), any());
     }
 
@@ -405,7 +405,7 @@ public class PostFeedServiceTest {
     void testGetAllPostByUserId_UserNotFound_ThrowsBusinessException() {
         // Arrange
         String username = "nouser";
-        when(userRepository.findActiveByUsername(username)).thenReturn(Optional.empty());
+        when(userQueries.findActiveByUsername(username)).thenReturn(Optional.empty());
 
         // Act & Assert
         BusinessException ex = assertThrows(BusinessException.class,
@@ -419,7 +419,7 @@ public class PostFeedServiceTest {
         UserEntity user = new UserEntity();
         user.setId(UUID.randomUUID());
         user.setUsername("author");
-        when(userRepository.findActiveByUsername("author")).thenReturn(Optional.of(user));
+        when(userQueries.findActiveByUsername("author")).thenReturn(Optional.of(user));
         when(rankedFeedService.start(RankedFeedService.Feed.EXPLORE, viewerId, true, 0, 10))
                 .thenReturn(Optional.of(new RankedFeedService.Slice(List.of(), null, WINDOW_START)));
         when(postPaginationRepository.findAllActivePostsByUserId(any(Pageable.class), eq(user.getId()), eq(true), any()))
@@ -480,7 +480,7 @@ public class PostFeedServiceTest {
                 .thenReturn(List.of(media(post.getId(), 0, "media.jpg", MediaType.VIDEO, "thumb.jpg")));
         when(postPaginationRepository.findAllActivePostsByUserId(any(Pageable.class), eq(author.getId()), eq(false), any()))
                 .thenReturn(new PageImpl<>(List.of(post), PageRequest.of(0, 10), 1));
-        when(userRepository.findActiveByUsername("author")).thenReturn(Optional.of(author));
+        when(userQueries.findActiveByUsername("author")).thenReturn(Optional.of(author));
         when(fileStorageService.getPresignUrl("media.jpg")).thenReturn("signed-media");
         when(fileStorageService.getPresignUrl("thumb.jpg")).thenReturn("signed-thumb");
 
@@ -524,7 +524,7 @@ public class PostFeedServiceTest {
         assertThrows(BusinessException.class, () -> postFeedService.getFollowingPosts(0, 51, userId));
         assertThrows(BusinessException.class, () -> postFeedService.getAllPostByUserId(-1, 10, "someone", userId, false));
         assertThrows(BusinessException.class, () -> postFeedService.getAllPostByUserId(0, 100000, "someone", userId, false));
-        verifyNoInteractions(postPaginationRepository, userRepository, rankedFeedService);
+        verifyNoInteractions(postPaginationRepository, userQueries, rankedFeedService);
     }
 
     @Test

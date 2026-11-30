@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,7 +39,7 @@ class NotificationInboxServiceTest {
     @Mock
     private UserNotificationRepository notificationRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private PostMediaRepository postMediaRepository;
     @Mock
@@ -56,7 +56,7 @@ class NotificationInboxServiceTest {
 
     @BeforeEach
     void setUp() {
-        inboxService = new NotificationInboxService(notificationRepository, userRepository, postMediaRepository,
+        inboxService = new NotificationInboxService(notificationRepository, userQueries, postMediaRepository,
                 fileStorageService, profileImageUrlResolver, Clock.fixed(now, ZoneId.of("Asia/Jakarta")));
     }
 
@@ -68,7 +68,7 @@ class NotificationInboxServiceTest {
 
     @Test
     void aLikeIsGroupedWithTheOtherLikesOfThePostThatDay() {
-        when(userRepository.getReferenceById(actorId)).thenReturn(new UserEntity());
+        when(userQueries.getReferenceById(actorId)).thenReturn(new UserEntity());
 
         inboxService.recordLike(recipientId, actorId, postId);
 
@@ -82,7 +82,7 @@ class NotificationInboxServiceTest {
     @Test
     void aCommentIsItsOwnEntryWithAShortPreview() {
         UUID commentId = UUID.randomUUID();
-        when(userRepository.getReferenceById(actorId)).thenReturn(new UserEntity());
+        when(userQueries.getReferenceById(actorId)).thenReturn(new UserEntity());
 
         inboxService.recordComment(recipientId, NotificationType.POST_COMMENTED, actorId, postId, commentId, "x".repeat(300));
 
@@ -110,7 +110,7 @@ class NotificationInboxServiceTest {
 
     @Test
     void aRowWrittenMeanwhileIsNotAnError() {
-        when(userRepository.getReferenceById(actorId)).thenReturn(new UserEntity());
+        when(userQueries.getReferenceById(actorId)).thenReturn(new UserEntity());
         when(notificationRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         inboxService.recordFollow(recipientId, actorId);

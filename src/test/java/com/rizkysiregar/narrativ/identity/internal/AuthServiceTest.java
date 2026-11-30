@@ -9,7 +9,7 @@ import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.user.UsernameGenerator;
@@ -40,7 +40,7 @@ import org.mockito.ArgumentCaptor;
 public class AuthServiceTest {
 
     @Mock
-    private UserRepository userRepository;
+    private UserAccounts userAccounts;
 
     @Mock
     private AuthenticationManager authenticationManager;
@@ -115,7 +115,7 @@ public class AuthServiceTest {
         request.setFirstName("John");
         request.setLastName("Doe");
 
-        when(userRepository.save(any(UserEntity.class)))
+        when(userAccounts.save(any(UserEntity.class)))
                 .thenReturn(userEntity);
 
         // Act
@@ -124,7 +124,7 @@ public class AuthServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals(Operation.CREATED, result);
-        verify(userRepository, times(1))
+        verify(userAccounts, times(1))
                 .save(any(UserEntity.class));
         verifyNoInteractions(auditLogService);
     }
@@ -132,13 +132,13 @@ public class AuthServiceTest {
     @Test
     void testRegister_VerificationOn_ConsumesTheTokenBeforeSaving() {
         when(registrationOtpService.isVerificationRequired()).thenReturn(true);
-        when(userRepository.save(any(UserEntity.class))).thenReturn(new UserEntity());
+        when(userAccounts.save(any(UserEntity.class))).thenReturn(new UserEntity());
 
         assertEquals(Operation.CREATED, authService.register(registerRequest("token-1"), false));
 
-        var order = inOrder(registrationOtpService, userRepository);
+        var order = inOrder(registrationOtpService, userAccounts);
         order.verify(registrationOtpService).consumeRegistrationToken("test@mail.com", "token-1");
-        order.verify(userRepository).save(any(UserEntity.class));
+        order.verify(userAccounts).save(any(UserEntity.class));
     }
 
     @Test
@@ -149,13 +149,13 @@ public class AuthServiceTest {
 
         assertThrows(BusinessException.class, () -> authService.register(registerRequest(null), false));
 
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
     }
 
     @Test
     void testRegister_VerificationOn_TakenUsernameKeepsTheToken() {
         lenient().when(registrationOtpService.isVerificationRequired()).thenReturn(true);
-        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(new UserEntity()));
+        when(userAccounts.findByUsername("testuser")).thenReturn(Optional.of(new UserEntity()));
 
         assertThrows(BusinessException.class, () -> authService.register(registerRequest("token-1"), false));
 
@@ -166,7 +166,7 @@ public class AuthServiceTest {
     @Test
     void testRegister_VerificationOff_NeedsNoToken() {
         when(registrationOtpService.isVerificationRequired()).thenReturn(false);
-        when(userRepository.save(any(UserEntity.class))).thenReturn(new UserEntity());
+        when(userAccounts.save(any(UserEntity.class))).thenReturn(new UserEntity());
 
         assertEquals(Operation.CREATED, authService.register(registerRequest(null), false));
 
@@ -178,7 +178,7 @@ public class AuthServiceTest {
         lenient().when(registrationOtpService.isVerificationRequired()).thenReturn(true);
         UserEntity saved = new UserEntity();
         saved.setId(UUID.randomUUID());
-        when(userRepository.save(any(UserEntity.class))).thenReturn(saved);
+        when(userAccounts.save(any(UserEntity.class))).thenReturn(saved);
 
         authService.register(registerRequest(null), true);
 
@@ -191,7 +191,7 @@ public class AuthServiceTest {
         UserEntity saved = new UserEntity();
         saved.setId(newAdminId);
         saved.setUsername("newadmin");
-        when(userRepository.save(any(UserEntity.class))).thenReturn(saved);
+        when(userAccounts.save(any(UserEntity.class))).thenReturn(saved);
 
         RegisterUserRequest request = new RegisterUserRequest();
         request.setUsername("newadmin");
@@ -227,7 +227,7 @@ public class AuthServiceTest {
         userEntity.setId(userId);
         userEntity.setUsername("testuser");
 
-        when(userRepository.findByUsername("testuser"))
+        when(userAccounts.findByUsername("testuser"))
                 .thenReturn(Optional.of(userEntity));
 
         when(jwtService.generateToken(anyString(), any(UUID.class), any(Role.class))).thenReturn("mockedToken");
@@ -242,7 +242,7 @@ public class AuthServiceTest {
         assertEquals(userId.toString(), result.getUserId());
 
         verify(authenticationManager).authenticate(any());
-        verify(userRepository).findByUsername("testuser");
+        verify(userAccounts).findByUsername("testuser");
     }
 
     @Test
@@ -257,7 +257,7 @@ public class AuthServiceTest {
         user.setId(UUID.randomUUID());
         user.setUsername("testuser");
         user.setRole(Role.USER);
-        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(user));
+        when(userAccounts.findByUsername("testuser")).thenReturn(Optional.of(user));
 
         BusinessException e = assertThrows(BusinessException.class, () -> authService.adminLogin(loginRequest));
 
@@ -284,7 +284,7 @@ public class AuthServiceTest {
         request.setEmail("  Test@Mail.COM ");
         request.setFirstName("John");
         request.setLastName("Doe");
-        when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> {
+        when(userAccounts.save(any(UserEntity.class))).thenAnswer(inv -> {
             UserEntity saved = inv.getArgument(0);
             saved.setId(UUID.randomUUID());
             return saved;
@@ -292,9 +292,9 @@ public class AuthServiceTest {
 
         authService.register(request, false);
 
-        verify(userRepository).findByEmail("test@mail.com");
+        verify(userAccounts).findByEmail("test@mail.com");
         ArgumentCaptor<UserEntity> saved = ArgumentCaptor.forClass(UserEntity.class);
-        verify(userRepository).save(saved.capture());
+        verify(userAccounts).save(saved.capture());
         assertEquals("test@mail.com", saved.getValue().getEmail());
         assertNull(saved.getValue().getProfileImage());
     }
@@ -339,7 +339,7 @@ public class AuthServiceTest {
         userEntity.setId(UUID.randomUUID());
         userEntity.setUsername("testuser");
         userEntity.setRole(Role.USER);
-        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(userEntity));
+        when(userAccounts.findByUsername("testuser")).thenReturn(Optional.of(userEntity));
         when(jwtService.generateToken(anyString(), any(UUID.class), any(Role.class))).thenReturn("token");
 
         authService.login(loginRequest);
@@ -359,7 +359,7 @@ public class AuthServiceTest {
         user.setEmail("user@example.com");
         user.setPassword("old");
 
-        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(userAccounts.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(redisUtil.get("reset_token:".concat("user@example.com"))).thenReturn("token-123");
 
         // Act
@@ -368,7 +368,7 @@ public class AuthServiceTest {
         // Assert
         assertEquals(Operation.UPDATED, result);
         assertNotEquals("old", user.getPassword());
-        verify(userRepository).save(user);
+        verify(userAccounts).save(user);
         // one time use
         verify(redisUtil).delete("reset_token:user@example.com");
         // proven through the email: a pause from wrong passwords ends
@@ -385,8 +385,8 @@ public class AuthServiceTest {
 
         BusinessException ex = assertThrows(BusinessException.class, () -> authService.confirmResetPassword(request));
         assertEquals(INVALID_RESET_TOKEN_MESSAGE, ex.getMessage());
-        verify(userRepository, never()).findByEmail(any());
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).findByEmail(any());
+        verify(userAccounts, never()).save(any());
     }
 
     @Test
@@ -396,7 +396,7 @@ public class AuthServiceTest {
 
         BusinessException ex = assertThrows(BusinessException.class, () -> authService.confirmResetPassword(request));
         assertEquals(INVALID_RESET_TOKEN_MESSAGE, ex.getMessage());
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
     }
 
     @Test
@@ -406,7 +406,7 @@ public class AuthServiceTest {
 
         BusinessException ex = assertThrows(BusinessException.class, () -> authService.confirmResetPassword(request));
         assertEquals(INVALID_RESET_TOKEN_MESSAGE, ex.getMessage());
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
         // a wrong guess must not burn the token of the real owner
         verify(redisUtil, never()).delete("reset_token:user@example.com");
     }
@@ -419,11 +419,11 @@ public class AuthServiceTest {
         user.setEmail("gone@example.com");
         user.setDeleted(true);
         when(redisUtil.get("reset_token:gone@example.com")).thenReturn("token-123");
-        when(userRepository.findByEmail("gone@example.com")).thenReturn(Optional.of(user));
+        when(userAccounts.findByEmail("gone@example.com")).thenReturn(Optional.of(user));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> authService.confirmResetPassword(request));
         assertEquals(INVALID_RESET_TOKEN_MESSAGE, ex.getMessage());
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
         verify(redisUtil).delete("reset_token:gone@example.com");
     }
 
@@ -449,8 +449,8 @@ public class AuthServiceTest {
         existingUser.setGoogleId("google-id-123");
 
         when(googleTokenVerifierService.verifyToken("valid-id-token")).thenReturn(googleUserInfo);
-        when(userRepository.findByEmail("test@mail.com")).thenReturn(Optional.of(existingUser));
-        when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
+        when(userAccounts.findByEmail("test@mail.com")).thenReturn(Optional.of(existingUser));
+        when(userAccounts.save(any(UserEntity.class))).thenReturn(existingUser);
         when(jwtService.generateToken(anyString(), any(), any(Role.class))).thenReturn("mock-jwt-token");
 
         // Act
@@ -460,7 +460,7 @@ public class AuthServiceTest {
         assertNotNull(result);
         assertEquals("mock-jwt-token", result.getToken());
         assertEquals("testuser", result.getUsername());
-        verify(userRepository).save(any(UserEntity.class));
+        verify(userAccounts).save(any(UserEntity.class));
     }
 
     @Test
@@ -475,13 +475,13 @@ public class AuthServiceTest {
         linked.setEmail("new@mail.com");
         linked.setGoogleId("google-id-1");
         linked.setRole(Role.USER);
-        when(userRepository.findByGoogleId("google-id-1")).thenReturn(Optional.of(linked));
+        when(userAccounts.findByGoogleId("google-id-1")).thenReturn(Optional.of(linked));
         when(jwtService.generateToken(anyString(), any(), any(Role.class))).thenReturn("mock-jwt-token");
 
         LoginResponse result = authService.googleLogin(request);
 
         assertEquals("rizky", result.getUsername());
-        verify(userRepository, never()).findByEmail(anyString());
+        verify(userAccounts, never()).findByEmail(anyString());
     }
 
     @Test
@@ -505,9 +505,9 @@ public class AuthServiceTest {
         newUser.setRole(Role.USER);
 
         when(googleTokenVerifierService.verifyToken("valid-id-token")).thenReturn(googleUserInfo);
-        when(userRepository.findByEmail("new@mail.com")).thenReturn(Optional.empty());
+        when(userAccounts.findByEmail("new@mail.com")).thenReturn(Optional.empty());
         when(usernameGenerator.generateFromEmail("new@mail.com")).thenReturn("newuser");
-        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> {
+        when(userAccounts.save(any(UserEntity.class))).thenAnswer(invocation -> {
             UserEntity u = invocation.getArgument(0);
             if (u.getId() == null) u.setId(UUID.randomUUID());
             return u;
@@ -521,7 +521,7 @@ public class AuthServiceTest {
         assertNotNull(result);
         assertEquals("mock-jwt-token", result.getToken());
         assertEquals("newuser", result.getUsername());
-        verify(userRepository).save(any(UserEntity.class));
+        verify(userAccounts).save(any(UserEntity.class));
     }
 
     @Test
@@ -533,7 +533,7 @@ public class AuthServiceTest {
         user.setRole(Role.USER);
 
         when(redisUtil.get("refresh_token:" + AuthService.hashToken("old-token"))).thenReturn(userId.toString());
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userAccounts.findById(userId)).thenReturn(Optional.of(user));
         when(jwtService.generateToken("testuser", userId, Role.USER)).thenReturn("newAccess");
 
         LoginResponse result = authService.refreshToken("old-token");
@@ -561,7 +561,7 @@ public class AuthServiceTest {
         String hash = AuthService.hashToken("old-token");
         when(redisUtil.get("refresh_token:" + hash)).thenReturn(null);
         when(redisUtil.getAndDelete("refresh_token_retry:" + hash)).thenReturn(userId.toString()).thenReturn(null);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userAccounts.findById(userId)).thenReturn(Optional.of(user));
         when(jwtService.generateToken("testuser", userId, Role.USER)).thenReturn("newAccess");
 
         LoginResponse retried = authService.refreshToken("old-token");
@@ -661,7 +661,7 @@ public class AuthServiceTest {
     void testRefreshToken_UserDeleted() {
         UUID userId = UUID.randomUUID();
         when(redisUtil.get("refresh_token:" + AuthService.hashToken("tok"))).thenReturn(userId.toString());
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+        when(userAccounts.findById(userId)).thenReturn(Optional.empty());
 
         assertThrows(BusinessException.class, () -> authService.refreshToken("tok"));
         verify(redisUtil).delete("refresh_token:" + AuthService.hashToken("tok"));
@@ -674,7 +674,7 @@ public class AuthServiceTest {
         deleted.setId(userId);
         deleted.setDeleted(true);
         when(redisUtil.get("refresh_token:" + AuthService.hashToken("tok"))).thenReturn(userId.toString());
-        when(userRepository.findById(userId)).thenReturn(Optional.of(deleted));
+        when(userAccounts.findById(userId)).thenReturn(Optional.of(deleted));
 
         BusinessException exception = assertThrows(BusinessException.class, () -> authService.refreshToken("tok"));
 
@@ -690,7 +690,7 @@ public class AuthServiceTest {
         banned.setStatus(UserStatus.BANNED);
         banned.setBanReason("posting spam");
         when(redisUtil.get("refresh_token:" + AuthService.hashToken("tok"))).thenReturn(userId.toString());
-        when(userRepository.findById(userId)).thenReturn(Optional.of(banned));
+        when(userAccounts.findById(userId)).thenReturn(Optional.of(banned));
 
         for (int attempt = 0; attempt < 2; attempt++) {
             BusinessException exception = assertThrows(BusinessException.class, () -> authService.refreshToken("tok"));
@@ -728,7 +728,7 @@ public class AuthServiceTest {
         banned.setUsername("banned");
         banned.setStatus(UserStatus.BANNED);
         banned.setBanReason("posting spam");
-        when(userRepository.findByUsername("banned")).thenReturn(Optional.of(banned));
+        when(userAccounts.findByUsername("banned")).thenReturn(Optional.of(banned));
 
         BusinessException exception = assertThrows(BusinessException.class, () -> authService.login(loginRequest));
 
@@ -748,17 +748,17 @@ public class AuthServiceTest {
         banned.setId(UUID.randomUUID());
         banned.setGoogleId("g-1");
         banned.setStatus(UserStatus.BANNED);
-        when(userRepository.findByEmail("banned@mail.com")).thenReturn(Optional.of(banned));
+        when(userAccounts.findByEmail("banned@mail.com")).thenReturn(Optional.of(banned));
 
         assertThrows(BusinessException.class, () -> authService.googleLogin(request));
 
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
         verifyNoInteractions(jwtService);
     }
 
     @Test
     void createSeededUser_SavesASeededUserWithoutOtpAndAudits() {
-        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> {
+        when(userAccounts.save(any(UserEntity.class))).thenAnswer(invocation -> {
             UserEntity saved = invocation.getArgument(0);
             saved.setId(java.util.UUID.fromString("0193a000-0000-7000-8000-0000000000aa"));
             return saved;
@@ -783,23 +783,23 @@ public class AuthServiceTest {
 
     @Test
     void createSeededUser_TakenUsernameOrEmail_CreatesNothing() {
-        when(userRepository.findByUsername("sari")).thenReturn(Optional.of(new UserEntity()));
+        when(userAccounts.findByUsername("sari")).thenReturn(Optional.of(new UserEntity()));
         BusinessException taken = assertThrows(BusinessException.class, () -> authService.createSeededUser(createRequest()));
         assertEquals(GlobalMessage.USERNAME_ALREADY_TAKEN.name(), taken.getErrorCode());
 
-        when(userRepository.findByUsername("sari")).thenReturn(Optional.empty());
-        when(userRepository.findByEmail("sari@mail.com")).thenReturn(Optional.of(new UserEntity()));
+        when(userAccounts.findByUsername("sari")).thenReturn(Optional.empty());
+        when(userAccounts.findByEmail("sari@mail.com")).thenReturn(Optional.of(new UserEntity()));
         BusinessException emailTaken = assertThrows(BusinessException.class, () -> authService.createSeededUser(createRequest()));
         assertEquals(GlobalMessage.EMAIL_ALREADY_TAKEN.name(), emailTaken.getErrorCode());
 
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
         verifyNoInteractions(auditLogService);
     }
 
     @Test
     void testRegister_SelfSignUpIsNeverSeeded() {
         ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
-        when(userRepository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userAccounts.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
 
         authService.register(registerRequest("token-1"), false);
 

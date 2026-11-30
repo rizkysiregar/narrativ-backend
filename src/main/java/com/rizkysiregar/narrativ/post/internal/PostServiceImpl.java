@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.post.internal;
 
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -35,7 +35,7 @@ public class PostServiceImpl implements PostService {
     private final MediaCleanupService mediaCleanupService;
     private final PostCrudRepository postCrudRepository;
     private final PostMediaRepository postMediaRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final FileStorageService fileStorageService;
     private final PostEventPublisher postEventPublisher;
 
@@ -59,7 +59,7 @@ public class PostServiceImpl implements PostService {
     public CreatePostUploadUrlResponse createUploadUrl(UUID userId, CreatePostUploadUrlRequest request) {
         log.debug("POST.UPLOAD.URL.REQUESTED userId={}", userId);
 
-        UserEntity user = userRepository.findActiveById(userId)
+        UserEntity user = userQueries.findActiveById(userId)
                 .orElseThrow(() -> {
                     log.warn("POST.UPLOAD.URL.REJECTED reason=user_not_active userId={}", userId);
                     return new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
@@ -105,7 +105,7 @@ public class PostServiceImpl implements PostService {
     public CreatePostResponse addNewPost(UUID userId, AddPostRequest request) {
         log.debug("POST.CREATE.START userId={}", userId);
 
-        UserEntity user = userRepository.findActiveById(userId)
+        UserEntity user = userQueries.findActiveById(userId)
                 .orElseThrow(() -> {
                     log.warn("POST.CREATE.REJECTED reason=user_not_active userId={}", userId);
                     return new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);

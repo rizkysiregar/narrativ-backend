@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.post.internal;
 
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -38,7 +38,7 @@ public class PostServiceTest {
     @Mock
     private PostMediaRepository postMediaRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private FileStorageService fileStorageService;
     @Mock
@@ -81,7 +81,7 @@ public class PostServiceTest {
     void addNewPost_isRefusedWhenTheSizeCannotBeChecked() {
         UUID userId = UUID.randomUUID();
         String objectKey = userId + "/POST_FEED/" + UUID.randomUUID() + ".jpg";
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
         when(fileStorageService.statObject(objectKey))
                 .thenThrow(new BusinessException(GlobalMessage.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR));
 
@@ -101,7 +101,7 @@ public class PostServiceTest {
         user.setId(userId);
         user.setUsername("testuser");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
         when(fileStorageService.getPresignUploadUrl(anyString(), eq("video/mp4")))
                 .thenReturn("http://minio/presigned-url");
@@ -124,7 +124,7 @@ public class PostServiceTest {
     @Test
     void createUploadUrl_capsAnImageAtFiveMegabytes() throws Exception {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
 
         CreatePostUploadUrlResponse response = postService.createUploadUrl(
                 userId, CreatePostUploadUrlRequest.builder().contentType("image/webp").build());
@@ -140,7 +140,7 @@ public class PostServiceTest {
         user.setId(userId);
         user.setUsername("testuser");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
 
         // Act & Assert
@@ -163,7 +163,7 @@ public class PostServiceTest {
         user.setUsername("testuser");
         user.setEmail("test@mail.com");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
         when(fileStorageService.statObject(objectKey))
                 .thenReturn(ObjectStat.builder().size(1024L).contentType("image/jpeg").build());
@@ -185,7 +185,7 @@ public class PostServiceTest {
         assertNotNull(result);
         assertEquals(GlobalMessage.CREATED.getMessage(), result.getStatus());
         verify(fileStorageService, times(1)).statObject(objectKey);
-        verify(userRepository).findActiveById(userId);
+        verify(userQueries).findActiveById(userId);
         verify(postCrudRepository, times(1))
                 .save(any(PostEntity.class));
         ArgumentCaptor<PostCreatedEvent> event = ArgumentCaptor.forClass(PostCreatedEvent.class);
@@ -198,7 +198,7 @@ public class PostServiceTest {
     void addNewPost_captionOnly_savesPostWithoutMedia() {
         UUID userId = UUID.randomUUID();
         UserEntity user = author(userId);
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(user));
         when(postCrudRepository.save(any(PostEntity.class))).thenReturn(PostEntity.builder()
                 .id(UUID.randomUUID()).caption("just words").user(user).createdAt(LocalDateTime.now()).build());
 
@@ -219,7 +219,7 @@ public class PostServiceTest {
         String photo = userId + "/POST_FEED/a.jpg";
         String clip1 = userId + "/POST_FEED/b.mp4";
         String clip2 = userId + "/POST_FEED/c.mov";
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(user));
         when(fileStorageService.statObject(anyString()))
                 .thenReturn(ObjectStat.builder().size(1024L).contentType("x").build());
         when(postCrudRepository.save(any(PostEntity.class))).thenReturn(PostEntity.builder()
@@ -249,7 +249,7 @@ public class PostServiceTest {
     @Test
     void addNewPost_noCaptionAndNoMedia_isRejected() {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
 
         for (AddPostRequest bad : List.of(new AddPostRequest(), request("   "))) {
             BusinessException ex = assertThrows(BusinessException.class, () -> postService.addNewPost(userId, bad));
@@ -261,7 +261,7 @@ public class PostServiceTest {
     @Test
     void addNewPost_moreThanFiveMedia_isRejected() {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
         String[] keys = new String[6];
         for (int i = 0; i < keys.length; i++) {
             keys[i] = userId + "/POST_FEED/" + i + ".jpg";
@@ -278,7 +278,7 @@ public class PostServiceTest {
     @Test
     void addNewPost_duplicateMediaKey_isRejected() {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
 
         assertThrows(BusinessException.class, () -> postService.addNewPost(userId,
                 request("caption", userId + "/POST_FEED/a.jpg", userId + "/POST_FEED/a.jpg")));
@@ -288,7 +288,7 @@ public class PostServiceTest {
     @Test
     void addNewPost_captionOver500Chars_isRejected() {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
 
         assertThrows(BusinessException.class,
                 () -> postService.addNewPost(userId, request("a".repeat(501))));
@@ -304,7 +304,7 @@ public class PostServiceTest {
     @Test
     void addNewPost_secondMediaOwnedByOtherUser_savesNothing() {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
         when(fileStorageService.statObject(userId + "/POST_FEED/a.jpg"))
                 .thenReturn(ObjectStat.builder().size(1024L).contentType("image/jpeg").build());
 
@@ -324,7 +324,7 @@ public class PostServiceTest {
         user.setUsername("testuser");
         String objectKey = userId + "/POST_FEED/clip.mp4";
         AddPostRequest request = request("clip", objectKey);
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(user));
         when(fileStorageService.statObject(objectKey))
                 .thenReturn(ObjectStat.builder().size(1024L).contentType("video/mp4").build());
         PostEntity saved = PostEntity.builder().id(UUID.randomUUID()).caption("clip")
@@ -354,7 +354,7 @@ public class PostServiceTest {
         user.setUsername("testuser");
         String objectKey = userId + "/POST_FEED/photo.jpg";
         AddPostRequest request = request(null, objectKey);
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(user));
         when(fileStorageService.statObject(objectKey))
                 .thenReturn(ObjectStat.builder().size(1024L).contentType("image/jpeg").build());
         when(postCrudRepository.save(any(PostEntity.class))).thenReturn(PostEntity.builder()
@@ -372,7 +372,7 @@ public class PostServiceTest {
         UUID userId = UUID.randomUUID();
         AddPostRequest request = request("caption", userId + "/POST_FEED/x.jpg");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.empty());
 
         // Act & Assert
@@ -389,7 +389,7 @@ public class PostServiceTest {
         UUID userId = UUID.randomUUID();
         AddPostRequest request = request("caption", " ");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(new UserEntity()));
 
         // Act & Assert
@@ -410,7 +410,7 @@ public class PostServiceTest {
         user.setId(userId);
         user.setUsername("testuser");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
 
         // Act & Assert
@@ -426,7 +426,7 @@ public class PostServiceTest {
         // media is filed under the user id; a key under a username may belong to whoever held that username before
         UUID userId = UUID.randomUUID();
         UserEntity user = author(userId);
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(user));
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 postService.addNewPost(userId, request("caption", "testuser/POST_FEED/" + UUID.randomUUID() + ".jpg")));
@@ -445,7 +445,7 @@ public class PostServiceTest {
         user.setId(userId);
         user.setUsername("testuser");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
         when(fileStorageService.statObject(objectKey))
                 .thenReturn(ObjectStat.builder()
@@ -471,7 +471,7 @@ public class PostServiceTest {
         user.setId(userId);
         user.setUsername("testuser");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
         when(fileStorageService.statObject(objectKey))
                 .thenReturn(ObjectStat.builder()
@@ -497,7 +497,7 @@ public class PostServiceTest {
         user.setId(userId);
         user.setUsername("testuser");
 
-        when(userRepository.findActiveById(userId))
+        when(userQueries.findActiveById(userId))
                 .thenReturn(Optional.of(user));
 
         // Act & Assert

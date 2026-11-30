@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ public class OtpServiceTest {
     @Mock
     private IEmailService emailService;
     @Mock
-    private UserRepository userRepository;
+    private UserAccounts userAccounts;
     @Mock
     private RedisUtil redisUtil;
     @Mock
@@ -51,7 +51,7 @@ public class OtpServiceTest {
         UserEntity userEntity = new UserEntity();
         userEntity.setEmail(email);
 
-        when(userRepository.findByEmail(email)).thenReturn(Optional.of(userEntity));
+        when(userAccounts.findByEmail(email)).thenReturn(Optional.of(userEntity));
         when(redisUtil.hasKey("otp:" + email)).thenReturn(false);
         when(emailService.sendOtpEmail(eq(email), anyString())).thenReturn(true);
 
@@ -77,7 +77,7 @@ public class OtpServiceTest {
     @Test
     void sendOtp_UnknownEmail_AnswersLikeARegisteredOneButSendsNothing() {
         String email = "notfound@mail.com";
-        when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
+        when(userAccounts.findByEmail(email)).thenReturn(Optional.empty());
 
         SentOtpDTO result = otpService.sendOtp(email);
 
@@ -95,7 +95,7 @@ public class OtpServiceTest {
         UserEntity deleted = new UserEntity();
         deleted.setEmail(email);
         deleted.setDeleted(true);
-        when(userRepository.findByEmail(email)).thenReturn(Optional.of(deleted));
+        when(userAccounts.findByEmail(email)).thenReturn(Optional.of(deleted));
 
         otpService.sendOtp(email);
 
@@ -105,7 +105,7 @@ public class OtpServiceTest {
     @Test
     void sendOtp_UnknownEmail_SecondRequestIsRateLimitedLikeForARegisteredEmail() {
         String email = "notfound@mail.com";
-        when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
+        when(userAccounts.findByEmail(email)).thenReturn(Optional.empty());
         when(redisUtil.hasKey("otp:" + email)).thenReturn(false, true);
 
         otpService.sendOtp(email);
@@ -125,7 +125,7 @@ public class OtpServiceTest {
         verify(emailService, never()).sendOtpEmail(anyString(), anyString());
         verify(redisUtil, never()).set(anyString(), any(), anyInt());
         // decided before the user is looked up, so it is the same for every email
-        verifyNoInteractions(userRepository);
+        verifyNoInteractions(userAccounts);
     }
 
     @Test
@@ -133,7 +133,7 @@ public class OtpServiceTest {
         String email = "test@mail.com";
         UserEntity userEntity = new UserEntity();
         userEntity.setEmail(email);
-        when(userRepository.findByEmail(email)).thenReturn(Optional.of(userEntity));
+        when(userAccounts.findByEmail(email)).thenReturn(Optional.of(userEntity));
         when(redisUtil.hasKey("otp:" + email)).thenReturn(false);
         when(emailService.sendOtpEmail(eq(email), anyString())).thenReturn(false);
 

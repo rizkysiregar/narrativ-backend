@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
@@ -40,15 +40,15 @@ public class EmailChangeService {
     // the app is Indonesian first, so the notice shows Jakarta time with its zone spelled out
     private static final DateTimeFormatter CHANGED_AT = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm z", Locale.ENGLISH);
 
-    private final UserRepository userRepository;
+    private final UserAccounts userAccounts;
     private final AuthService authService;
     private final IEmailService emailService;
     private final RedisUtil redisUtil;
     private final OtpChallenge challenge;
 
-    public EmailChangeService(UserRepository userRepository, AuthService authService, IEmailService emailService,
+    public EmailChangeService(UserAccounts userAccounts, AuthService authService, IEmailService emailService,
                               RedisUtil redisUtil) {
-        this.userRepository = userRepository;
+        this.userAccounts = userAccounts;
         this.authService = authService;
         this.emailService = emailService;
         this.redisUtil = redisUtil;
@@ -99,7 +99,7 @@ public class EmailChangeService {
 
         String previous = user.getEmail();
         user.setEmail(email);
-        userRepository.save(user);
+        userAccounts.save(user);
         log.info("EMAIL.CHANGED userId={} from={} to={}", userId, EmailMasking.maskEmail(previous), EmailMasking.maskEmail(email));
 
         // whoever else held a session (maybe the reason for the change) is signed out, this device carries on
@@ -120,13 +120,13 @@ public class EmailChangeService {
         if (email.equals(EmailNormalizer.normalize(user.getEmail()))) {
             throw new BusinessException(GlobalMessage.EMAIL_UNCHANGED, HttpStatus.BAD_REQUEST);
         }
-        if (userRepository.existsByEmailAndIdNot(email, user.getId())) {
+        if (userAccounts.existsByEmailAndIdNot(email, user.getId())) {
             throw new BusinessException(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST);
         }
     }
 
     private UserEntity findActiveUser(UUID userId) {
-        return userRepository.findActiveById(userId)
+        return userAccounts.findActiveById(userId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
     }
 

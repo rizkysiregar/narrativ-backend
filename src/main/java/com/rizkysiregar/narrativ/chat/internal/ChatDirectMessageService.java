@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -23,7 +23,7 @@ public class ChatDirectMessageService {
 
     private final MarpokatProperties properties;
     private final MarpokatClient marpokat;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final UserBlockRepository userBlockRepository;
 
     public DirectMessageResponse open(UUID currentUserId, UUID targetUserId) {
@@ -34,9 +34,9 @@ public class ChatDirectMessageService {
             log.warn("CHAT.DM.DISABLED reason=app.marpokat.* not configured");
             throw new BusinessException(GlobalMessage.CHAT_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE);
         }
-        UserEntity me = userRepository.findActiveById(currentUserId)
+        UserEntity me = userQueries.findActiveById(currentUserId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
-        UserEntity target = userRepository.findActiveById(targetUserId)
+        UserEntity target = userQueries.findActiveById(targetUserId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
         // a user on either side of a block does not exist for the other, here as everywhere else in the app
         if (userBlockRepository.existsBetween(currentUserId, targetUserId)) {

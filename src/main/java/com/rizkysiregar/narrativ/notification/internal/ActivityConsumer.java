@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ActivityConsumer {
 
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final FollowRepository followRepository;
     private final PostCrudRepository postCrudRepository;
     private final NotificationInboxService inboxService;
@@ -48,7 +48,7 @@ public class ActivityConsumer {
             log.warn("ACTIVITY.SKIPPED reason=missing_or_self type={}", event.getType());
             return;
         }
-        UserEntity recipient = userRepository.findById(event.getRecipientId()).orElse(null);
+        UserEntity recipient = userQueries.findById(event.getRecipientId()).orElse(null);
         if (recipient == null || recipient.isDeleted() || recipient.getStatus() != UserStatus.ACTIVE) {
             log.debug("ACTIVITY.SKIPPED reason=recipient_unavailable recipientId={}", event.getRecipientId());
             return;

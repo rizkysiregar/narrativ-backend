@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +36,7 @@ class EmailChangeServiceTest {
 
     private static final String NEW_EMAIL = "new@mail.com";
 
-    @Mock private UserRepository userRepository;
+    @Mock private UserAccounts userAccounts;
     @Mock private AuthService authService;
     @Mock private IEmailService emailService;
     @Mock private RedisUtil redisUtil;
@@ -47,13 +47,13 @@ class EmailChangeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EmailChangeService(userRepository, authService, emailService, redisUtil);
+        service = new EmailChangeService(userAccounts, authService, emailService, redisUtil);
         user = new UserEntity();
         user.setId(userId);
         user.setUsername("rizky");
         user.setEmail("old@mail.com");
         user.setRole(Role.USER);
-        when(userRepository.findActiveById(userId)).thenReturn(Optional.of(user));
+        when(userAccounts.findActiveById(userId)).thenReturn(Optional.of(user));
     }
 
     private String otpKey() {
@@ -88,7 +88,7 @@ class EmailChangeServiceTest {
     void sendOtp_refusesTheCurrentAndATakenAddress() {
         assertFails(GlobalMessage.EMAIL_UNCHANGED, HttpStatus.BAD_REQUEST, () -> service.sendOtp(userId, "OLD@mail.com"));
 
-        when(userRepository.existsByEmailAndIdNot(NEW_EMAIL, userId)).thenReturn(true);
+        when(userAccounts.existsByEmailAndIdNot(NEW_EMAIL, userId)).thenReturn(true);
         assertFails(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST, () -> service.sendOtp(userId, NEW_EMAIL));
 
         verifyNoInteractions(emailService);
@@ -114,8 +114,8 @@ class EmailChangeServiceTest {
 
         assertSame(session, result);
         assertEquals(NEW_EMAIL, user.getEmail());
-        var order = inOrder(userRepository, authService);
-        order.verify(userRepository).save(user);
+        var order = inOrder(userAccounts, authService);
+        order.verify(userAccounts).save(user);
         order.verify(authService).revokeRefreshTokens(userId);
         order.verify(authService).startSession(user);
         // no transaction in a unit test, so the notice to the old address goes out right away
@@ -133,7 +133,7 @@ class EmailChangeServiceTest {
         assertFails(GlobalMessage.CONFIRMATION_FAILED, HttpStatus.FORBIDDEN, () -> service.confirm(userId, confirmation("123456")));
 
         verify(redisUtil, never()).get(anyString());
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
         verify(authService, never()).revokeRefreshTokens(any());
     }
 
@@ -146,7 +146,7 @@ class EmailChangeServiceTest {
         assertFails(GlobalMessage.INVALID_OTP, HttpStatus.BAD_REQUEST, () -> service.confirm(userId, confirmation("000000")));
 
         assertEquals("old@mail.com", user.getEmail());
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
     }
 
     @Test
@@ -154,9 +154,9 @@ class EmailChangeServiceTest {
         when(authService.confirmsIdentity(user, "secret123", null)).thenReturn(true);
         when(redisUtil.get(otpKey())).thenReturn("123456");
         when(redisUtil.increment("email_change_otp_attempts:" + userId + ":" + NEW_EMAIL)).thenReturn(1L);
-        when(userRepository.existsByEmailAndIdNot(NEW_EMAIL, userId)).thenReturn(true);
+        when(userAccounts.existsByEmailAndIdNot(NEW_EMAIL, userId)).thenReturn(true);
 
         assertFails(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST, () -> service.confirm(userId, confirmation("123456")));
-        verify(userRepository, never()).save(any());
+        verify(userAccounts, never()).save(any());
     }
 }

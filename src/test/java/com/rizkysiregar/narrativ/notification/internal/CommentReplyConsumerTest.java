@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 class CommentReplyConsumerTest {
 
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private UserDeviceService userDeviceService;
     @Mock
@@ -79,7 +79,7 @@ class CommentReplyConsumerTest {
         user.setUsername("u-" + id);
         user.setEmail(id + "@mail.com");
         user.setStatus(status);
-        when(userRepository.findById(id)).thenReturn(Optional.of(user));
+        when(userQueries.findById(id)).thenReturn(Optional.of(user));
         return user;
     }
 
@@ -141,7 +141,7 @@ class CommentReplyConsumerTest {
 
         consumer.handleCommentReplied(event);
 
-        verifyNoInteractions(userRepository, notificationService, emailService);
+        verifyNoInteractions(userQueries, notificationService, emailService);
     }
 
     @Test
