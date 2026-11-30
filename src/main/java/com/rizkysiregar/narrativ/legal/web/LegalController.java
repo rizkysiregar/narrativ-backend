@@ -1,8 +1,8 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.legal.web;
 
 import com.rizkysiregar.narrativ.common.web.IgnoreResponseBinding;
-import com.rizkysiregar.narrativ.service.LegalPageService;
-import com.rizkysiregar.narrativ.service.LegalPageService.Document;
+import com.rizkysiregar.narrativ.legal.internal.LegalPageService;
+import com.rizkysiregar.narrativ.legal.internal.LegalPageService.Document;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
