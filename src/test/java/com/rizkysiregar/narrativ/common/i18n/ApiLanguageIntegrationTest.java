@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.common.i18n;
 
+import com.rizkysiregar.narrativ.support.ModulithEventRegistry;
 import com.rizkysiregar.narrativ.common.web.RestErrorHandlerControllerAdviser;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -36,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 "management.zipkin.tracing.export.enabled=false",
                 "spring.autoconfigure.exclude="
                         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+                        + ModulithEventRegistry.EXCLUDES + ","
                         + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
                         + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
                         + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration,"
