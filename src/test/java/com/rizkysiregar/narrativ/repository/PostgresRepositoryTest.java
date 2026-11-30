@@ -31,6 +31,9 @@ import java.net.Socket;
 @Testcontainers(disabledWithoutDocker = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = {
+        // do not load application.yml: it needs the deployment env vars (SPRING_PROFILES_ACTIVE and more), which come from
+        // a .env file that a fresh checkout or CI does not have; the context then failed in 0.3 s before any container started
+        "spring.config.name=repository-test",
         "spring.flyway.enabled=true",
         "spring.flyway.locations=classpath:db/migration",
         "spring.flyway.baseline-on-migrate=false",
