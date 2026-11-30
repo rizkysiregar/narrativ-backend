@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.post.PostCountDTO;
 import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
-import com.rizkysiregar.narrativ.engagement.internal.CommentResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

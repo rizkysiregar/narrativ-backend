@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.post.internal;
 
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.storage.StoredObject;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

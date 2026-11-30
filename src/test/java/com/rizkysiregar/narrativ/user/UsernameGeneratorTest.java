@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.user;
 
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.UsernameRules;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.user;
 
-import com.rizkysiregar.narrativ.user.UsernameRules;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.NotificationTemplateEntity;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;

@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.identity.internal;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.identity.internal.GoogleUserInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;

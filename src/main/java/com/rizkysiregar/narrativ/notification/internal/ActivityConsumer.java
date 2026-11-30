@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.common.constant.Constants;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
@@ -10,9 +9,7 @@ import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
-import com.rizkysiregar.narrativ.notification.internal.PushTextResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;

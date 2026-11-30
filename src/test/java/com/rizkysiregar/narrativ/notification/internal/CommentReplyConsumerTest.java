@@ -1,18 +1,13 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceService;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
-import com.rizkysiregar.narrativ.notification.internal.PushTextResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

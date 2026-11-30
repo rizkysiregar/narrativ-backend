@@ -1,10 +1,8 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.chat.internal.ChatTokenResponse;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

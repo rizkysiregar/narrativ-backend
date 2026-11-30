@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.audit.internal;
 
-import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;

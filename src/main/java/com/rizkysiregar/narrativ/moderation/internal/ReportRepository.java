@@ -1,9 +1,6 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
-import com.rizkysiregar.narrativ.moderation.internal.ReportEntity;
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
 import com.rizkysiregar.narrativ.moderation.ReportStatus;
-import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;

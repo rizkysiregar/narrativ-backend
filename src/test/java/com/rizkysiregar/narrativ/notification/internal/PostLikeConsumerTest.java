@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
 import static org.mockito.Mockito.lenient;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
@@ -10,7 +9,6 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
-import com.rizkysiregar.narrativ.notification.internal.PushTextResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

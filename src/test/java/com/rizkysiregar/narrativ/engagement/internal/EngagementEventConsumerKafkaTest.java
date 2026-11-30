@@ -1,9 +1,6 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.KafkaConfig;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementEvent;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.engagement.internal.PostStatsProjector;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.KafkaProducer;

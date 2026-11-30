@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.identity.internal;
 
 import com.rizkysiregar.narrativ.legal.web.LegalController;
 import com.rizkysiregar.narrativ.common.security.AppCheckFilter;
-import com.rizkysiregar.narrativ.identity.internal.JwtFilter;
 import com.rizkysiregar.narrativ.common.security.RateLimitFilter;
 import com.rizkysiregar.narrativ.legal.internal.LegalPageService;
 import jakarta.servlet.FilterChain;

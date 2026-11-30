@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.feed.internal.RankingCandidate;
-
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;

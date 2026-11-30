@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRepository;
-import com.rizkysiregar.narrativ.engagement.internal.PostStatsRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -5,7 +5,6 @@ import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import org.junit.jupiter.api.BeforeEach;

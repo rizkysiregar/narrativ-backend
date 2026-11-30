@@ -6,8 +6,6 @@ import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.identity.internal.JWTService;
-import com.rizkysiregar.narrativ.identity.internal.UserDetailsServiceImpl;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

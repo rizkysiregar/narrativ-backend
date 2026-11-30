@@ -1,14 +1,9 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.notification.internal.JobExecutionLog;
-import com.rizkysiregar.narrativ.notification.internal.NotificationTemplateEntity;
-import com.rizkysiregar.narrativ.notification.internal.JobExecutionLogRepository;
-import com.rizkysiregar.narrativ.notification.internal.NotificationTemplateRepository;
 import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

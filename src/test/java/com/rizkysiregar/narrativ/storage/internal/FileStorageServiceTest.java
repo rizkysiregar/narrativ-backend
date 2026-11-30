@@ -4,7 +4,6 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.storage.ImageObject;
 import com.rizkysiregar.narrativ.storage.ObjectStat;
-import com.rizkysiregar.narrativ.storage.internal.FileStorageServiceImpl;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import io.minio.credentials.Credentials;

@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.TemplateCategory;
-import com.rizkysiregar.narrativ.notification.internal.TemplateMode;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 

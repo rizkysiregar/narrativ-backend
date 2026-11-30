@@ -1,8 +1,6 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxEntity;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutboxRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;

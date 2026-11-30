@@ -1,12 +1,9 @@
 package com.rizkysiregar.narrativ.feed.internal;
 
-import com.rizkysiregar.narrativ.feed.internal.RankingCandidate;
 import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.parameter.internal.ParameterRepository;
-import com.rizkysiregar.narrativ.feed.internal.PostPaginationRepository;
-import com.rizkysiregar.narrativ.feed.internal.RankedCursor;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

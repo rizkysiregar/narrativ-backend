@@ -1,9 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.NotificationBroadcastEntity;
-import com.rizkysiregar.narrativ.notification.internal.BroadcastAudience;
-import com.rizkysiregar.narrativ.notification.internal.BroadcastStatus;
-
 import java.time.Instant;
 
 public record AdminBroadcastDTO(

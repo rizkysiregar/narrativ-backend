@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.common.web;
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.common.web.BaseResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 

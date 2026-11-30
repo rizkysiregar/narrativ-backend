@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.social.internal.FollowEntity;
-import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;

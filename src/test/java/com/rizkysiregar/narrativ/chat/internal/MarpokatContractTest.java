@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
-import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;

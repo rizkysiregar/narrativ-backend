@@ -1,8 +1,5 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceEntity;
-import com.rizkysiregar.narrativ.notification.internal.RegisterDeviceRequest;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

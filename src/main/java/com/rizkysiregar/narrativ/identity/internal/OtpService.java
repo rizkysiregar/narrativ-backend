@@ -3,8 +3,6 @@ package com.rizkysiregar.narrativ.identity.internal;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.identity.internal.ResetTokenDTO;
-import com.rizkysiregar.narrativ.identity.internal.SentOtpDTO;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;

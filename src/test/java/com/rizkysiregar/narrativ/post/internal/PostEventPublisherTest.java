@@ -3,7 +3,6 @@ package com.rizkysiregar.narrativ.post.internal;
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
-import com.rizkysiregar.narrativ.post.internal.VideoThumbnailRequestedEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

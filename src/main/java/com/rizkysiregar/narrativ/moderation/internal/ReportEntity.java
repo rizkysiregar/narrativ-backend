@@ -1,9 +1,6 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
-import com.rizkysiregar.narrativ.moderation.internal.ReportReason;
 import com.rizkysiregar.narrativ.moderation.ReportStatus;
-import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

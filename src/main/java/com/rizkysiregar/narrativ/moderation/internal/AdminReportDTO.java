@@ -1,10 +1,6 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
-import com.rizkysiregar.narrativ.moderation.internal.ReportEntity;
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
-import com.rizkysiregar.narrativ.moderation.internal.ReportReason;
 import com.rizkysiregar.narrativ.moderation.ReportStatus;
-import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 
 import java.time.Instant;
 import java.util.List;

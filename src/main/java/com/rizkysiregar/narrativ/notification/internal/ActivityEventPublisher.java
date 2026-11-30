@@ -1,7 +1,6 @@
 package com.rizkysiregar.narrativ.notification.internal;
 
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;

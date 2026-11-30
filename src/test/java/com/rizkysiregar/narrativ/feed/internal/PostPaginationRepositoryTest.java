@@ -4,7 +4,6 @@ import com.rizkysiregar.narrativ.engagement.internal.PostStatsRepository;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
-import com.rizkysiregar.narrativ.feed.internal.RankingCandidate;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import org.junit.jupiter.api.BeforeEach;

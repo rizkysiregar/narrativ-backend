@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.moderation.internal;
 
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
