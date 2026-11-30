@@ -2,7 +2,6 @@ package com.rizkysiregar.narrativ.post.internal;
 
 import com.rizkysiregar.narrativ.common.config.RabbitMQConfig;
 import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
-import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
@@ -39,24 +38,6 @@ public class PostEventPublisher {
             );
         } catch (Exception e) {
             log.error("EVENT.PUBLISH.FAILED type=PostCreated id={} postId={} reason={}",
-                    eventId, event.getPostId(), e.getMessage());
-        }
-    }
-
-    /** Same fire-and-forget semantics as {@link #publishPostCreatedEvent}: the like is already saved. */
-    @Async("postEventExecutor")
-    public void publishPostLiked(PostLikedEvent event) {
-        String eventId = UUID.randomUUID().toString();
-        log.debug("EVENT.PUBLISH type=PostLiked id={} postId={}", eventId, event.getPostId());
-        try {
-            rabbitTemplate.convertAndSend(
-                    RabbitMQConfig.POST_EXCHANGE,
-                    RabbitMQConfig.POST_LIKED_ROUTING_KEY,
-                    event,
-                    new CorrelationData(eventId)
-            );
-        } catch (Exception e) {
-            log.error("EVENT.PUBLISH.FAILED type=PostLiked id={} postId={} reason={}",
                     eventId, event.getPostId(), e.getMessage());
         }
     }

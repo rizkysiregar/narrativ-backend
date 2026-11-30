@@ -9,7 +9,6 @@ import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
-import com.rizkysiregar.narrativ.post.internal.PostEventPublisher;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
@@ -49,7 +48,7 @@ class LikeDislikeServiceImplTest {
     @Mock
     private UserBlockRepository userBlockRepository;
     @Mock
-    private PostEventPublisher postEventPublisher;
+    private PostLikedEventPublisher postLikedEventPublisher;
     @Mock
     private NotificationInboxService inboxService;
     @Mock
@@ -102,7 +101,7 @@ class LikeDislikeServiceImplTest {
         service.likePost(postId, liker);
 
         ArgumentCaptor<PostLikedEvent> event = ArgumentCaptor.forClass(PostLikedEvent.class);
-        verify(postEventPublisher).publishPostLiked(event.capture());
+        verify(postLikedEventPublisher).publishPostLiked(event.capture());
         assertEquals(postId, event.getValue().getPostId());
         assertEquals(owner.getId(), event.getValue().getPostOwnerId());
         assertEquals(liker, event.getValue().getLikerId());
@@ -136,7 +135,7 @@ class LikeDislikeServiceImplTest {
 
         assertEquals(Operation.LIKED, service.likePost(postId, liker));
 
-        verifyNoInteractions(postEventPublisher);
+        verifyNoInteractions(postLikedEventPublisher);
     }
 
     @Test
@@ -149,7 +148,7 @@ class LikeDislikeServiceImplTest {
         assertEquals(Operation.LIKED, service.likePost(postId, liker));
 
         verify(likeRepository, never()).saveAndFlush(any());
-        verifyNoInteractions(postEventPublisher, engagementOutbox);
+        verifyNoInteractions(postLikedEventPublisher, engagementOutbox);
     }
 
     @Test
@@ -176,7 +175,7 @@ class LikeDislikeServiceImplTest {
 
         assertThrows(BusinessException.class, () -> service.likePost(postId, liker));
 
-        verifyNoInteractions(postEventPublisher);
+        verifyNoInteractions(postLikedEventPublisher);
     }
 
     @Test

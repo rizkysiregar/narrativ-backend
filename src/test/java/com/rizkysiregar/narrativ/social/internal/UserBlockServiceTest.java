@@ -54,7 +54,7 @@ class UserBlockServiceTest {
         verify(userBlockRepository).insertIfAbsent(any(UUID.class), eq(blockerId), eq(targetId));
         verify(followRepository).deleteByFollowerIdAndFollowedId(blockerId, targetId);
         verify(followRepository).deleteByFollowerIdAndFollowedId(targetId, blockerId);
-        verify(events).publishEvent(new com.rizkysiregar.narrativ.chat.internal.ChatBlockSync.BlockChanged(blockerId, targetId));
+        verify(events).publishEvent(new com.rizkysiregar.narrativ.social.events.BlockChanged(blockerId, targetId));
     }
 
     @Test
