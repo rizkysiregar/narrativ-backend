@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.support;
 
 import com.rizkysiregar.narrativ.support.DockerTestsCondition;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,7 +39,7 @@ import java.net.Socket;
         "spring.flyway.baseline-on-migrate=false",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
-abstract class PostgresRepositoryTest {
+public abstract class PostgresRepositoryTest {
 
     private static PostgreSQLContainer postgres;
 

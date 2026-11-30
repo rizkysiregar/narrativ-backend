@@ -1,16 +1,16 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.metrics.internal;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.dto.AdminGrowthDTO;
-import com.rizkysiregar.narrativ.model.dto.AdminOverviewDTO;
-import com.rizkysiregar.narrativ.model.enums.GrowthRange;
-import com.rizkysiregar.narrativ.model.enums.GrowthSource;
-import com.rizkysiregar.narrativ.model.enums.MetricGranularity;
+import com.rizkysiregar.narrativ.metrics.internal.AdminGrowthDTO;
+import com.rizkysiregar.narrativ.metrics.internal.AdminOverviewDTO;
+import com.rizkysiregar.narrativ.metrics.internal.GrowthRange;
+import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
+import com.rizkysiregar.narrativ.metrics.internal.MetricGranularity;
 import com.rizkysiregar.narrativ.model.enums.ReportStatus;
-import com.rizkysiregar.narrativ.repository.AdminMetricsRepository;
+import com.rizkysiregar.narrativ.metrics.internal.AdminMetricsRepository;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.repository.ReportRepository;
 import com.rizkysiregar.narrativ.common.util.AdminDates;

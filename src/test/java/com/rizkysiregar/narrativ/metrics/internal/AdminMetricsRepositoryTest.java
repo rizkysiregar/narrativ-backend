@@ -1,9 +1,11 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.metrics.internal;
 
+import com.rizkysiregar.narrativ.support.RepositoryTestData;
+import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.GrowthSource;
+import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
 import org.junit.jupiter.api.BeforeEach;

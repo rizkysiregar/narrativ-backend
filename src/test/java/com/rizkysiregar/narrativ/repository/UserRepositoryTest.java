@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.support.RepositoryTestData;
+import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.common.util.SearchTerm;

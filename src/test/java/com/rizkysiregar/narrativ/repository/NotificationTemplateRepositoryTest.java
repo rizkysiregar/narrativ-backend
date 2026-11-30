@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

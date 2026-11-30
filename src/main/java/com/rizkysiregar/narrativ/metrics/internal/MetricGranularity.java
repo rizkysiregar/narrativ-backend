@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.enums;
+package com.rizkysiregar.narrativ.metrics.internal;
 
 public enum MetricGranularity {
     DAY("day"),

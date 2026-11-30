@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.support.RepositoryTestData;
+import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
 import com.rizkysiregar.narrativ.model.dto.PostCountDTO;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
