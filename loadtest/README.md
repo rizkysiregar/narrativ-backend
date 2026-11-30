@@ -37,7 +37,7 @@ export BASE_URL=http://<ingress or service>/api/v1
 # 1. once: the test data (admin credentials of dev)
 k6 run -e ADMIN_USERNAME=... -e ADMIN_PASSWORD=... loadtest/k6/seed.js
 
-# 2. a short run to see that everything works
+# 2. a short run to see that everything works (setup logs the 200 users in first: a minute or more, then the load starts)
 k6 run -e PROFILE=soak -e SOAK_RATE=5 -e SOAK_DURATION=1m loadtest/k6/mixed.js
 
 # 3. find where the service gives in: 7 steps up to PEAK_RATE iterations per second, 2 minutes each
