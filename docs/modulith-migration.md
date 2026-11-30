@@ -285,7 +285,7 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D14 | This document and ADR 0002 are written in **English**, like the rest of `docs/`. | accepted 2026-11-30 |
 | D15 | `FileController` (`GET /files/presign-url`, uses only `FileStorageService` + `FileAccessPolicy`) goes to `storage`. | accepted 2026-11-30 |
 | D16 | Break `user ↔ identity` with **dependency inversion + events**. `user` defines a port in its API (working name `CredentialsPort`: verify identity by password or Google id token, produce an unusable password hash, encode a password for admin-created/seeded users); `identity` implements it. Refresh-token revocation is no longer called by `user`: `identity` listens to `UserBanned` / `UserDeleted` (and any password change event) with a synchronous after-commit listener. Result: `identity → user` only. Done in Phase 3. | accepted 2026-11-30 |
-| D17 | `UserPrincipal` becomes a **thin principal** in `common.security`: it holds primitive fields (id, username, password hash, role, status, ban reason) instead of a `UserEntity`. `identity` (`UserDetailsServiceImpl`) builds it from the user. Public getters stay the same, so controllers, `JwtFilter`, `RateLimitFilter`, `FileAccessPolicy` keep working unchanged (no caller reads the wrapped entity, checked 2026-11-30). `Role` and `UserStatus` move with it to `common` if the principal needs them, otherwise to `user`. Done in Phase 2. | accepted 2026-11-30 |
+| D17 | `UserPrincipal` becomes a **thin principal** in `common.security`: it holds primitive fields (id, username, password hash, role, status, ban reason) instead of a `UserEntity`. `identity` (`UserDetailsServiceImpl`) builds it from the user. Public getters stay the same, so controllers, `JwtFilter`, `RateLimitFilter`, `FileAccessPolicy` keep working unchanged (no caller reads the wrapped entity, checked 2026-11-30). `Role` and `UserStatus` move with it to `common` if the principal needs them, otherwise to `user`. Done in Phase 2. | accepted 2026-11-30, implemented `d6391aa` (`Role`/`UserStatus` stay in `user`: the principal keeps the role name as a string) |
 | D18 | `audit` is a **leaf** module: it depends on no other module, so every module may write audit entries. The admin usernames shown in the audit list are resolved by a read-only query on `users` inside `audit` (read-side exception like D3). No schema change. Done in Phase 2. | accepted 2026-11-30 |
 | D19 | `notification` may depend on `user`, `social`, `post`, `engagement`, `parameter`, `email`, `audit` (listening to events counts as a dependency). Follower fan-out and block checks ask `social` at send time (data must be current, so it cannot be carried in the event); the pinned-post check asks `post`. No module that `notification` depends on may call `notification`. | accepted 2026-11-30 (technical default) |
 | D20 | `engagement` exposes a small API to record engagement facts from other modules (working name `EngagementRecorder`, wraps `EngagementOutbox.record`) for `moderation`'s `REPORTED` / `REPORT_CLOSED`. It writes in the caller's transaction, so ADR 0001 guarantees stay. The `UNLIKED` rows on account deletion are written by `engagement`'s own synchronous `UserDeleted` listener (D4). | accepted 2026-11-30 (technical default) |
@@ -362,7 +362,7 @@ ratchet active.
       (`BlockQueries.isBlockedEitherWay`, `FollowQueries`).
 - [ ] Repositories and implementations go to `internal`; other modules use only the API.
 - [x] Expose `entity` named interfaces only where D2 requires it (`user.entity`, `post.entity`, `engagement.entity`), and the `events` named interfaces of `post`, `engagement` (`0435255`).
-- [ ] D17: thin `UserPrincipal` in `common.security`.
+- [x] D17: thin `UserPrincipal` in `common.security`.
 - [ ] D18: `audit` as a leaf (read-only username lookup, no `UserRepository`).
 - [ ] D21: viewer-relative user views and `UserSearchController` to `social`.
 - [ ] D20: `EngagementRecorder` API; `moderation` uses it instead of `EngagementOutbox`.
@@ -411,7 +411,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2, D17 (thin `UserPrincipal` in `common.security`), then D18, D23, D21, then the module APIs (`user` first).
+**Next task:** Phase 2, D18 (`audit` as a leaf), then D23, D21, then the module APIs (`user` first).
 
 ### Phase 1 module checklist
 
@@ -503,6 +503,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 | 2026-11-30 | Phase 2, D22: `BlockChanged` moves from `chat`'s `ChatBlockSync` to `social.events` (new `events` named interface; social publishes, chat listens); `publishPostLiked` moves from `post`'s `PostEventPublisher` to `engagement.internal.PostLikedEventPublisher` (same `@Async` executor, exchange, routing key; test moved, plus a test that a failing publish does not propagate). `post` imports nothing from `engagement`/`feed` any more; `social` nothing from `chat`. `./mvnw clean test`: 1168 run, 0 failed. Violations 504 → 481. | `2087269` |
+| 2026-11-30 | Phase 2, D17: `UserPrincipal` holds plain values (id, username, password hash, role name, deleted, banned, ban reason) instead of `UserEntity`; `identity.internal.UserPrincipals.from(UserEntity)` builds it (`UserDetailsServiceImpl`, tests). Public getters unchanged; not a record so the hash never reaches a `toString`. `common` imports nothing from `user` any more. `UserPrincipalsTest` (4 tests) added. `./mvnw clean test`: 1172 run, 0 failed. Violations unchanged at 481 (`common → user` had stopped counting with the `entity` named interface; now the dependency itself is gone). | `d6391aa` |
 
 ---
 
