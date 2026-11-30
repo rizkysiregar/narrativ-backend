@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.common.web;
 
+import com.rizkysiregar.narrativ.NarrativApplication;
 import com.rizkysiregar.narrativ.common.web.IgnoreResponseBinding;
 import com.rizkysiregar.narrativ.common.web.BaseController;
 import com.rizkysiregar.narrativ.common.web.BaseResponse;
@@ -19,12 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-@RestControllerAdvice(basePackages = {CustomResponseAdvise.CONTROLLER_PACKAGE})
+@RestControllerAdvice(basePackageClasses = NarrativApplication.class)
 @Slf4j
 public class CustomResponseAdvise extends BaseController implements ResponseBodyAdvice<Object> {
 
-    // ResponseEnvelopeCustomizer shows the same wrapping in the OpenAPI document, keep the two in step
-    public static final String CONTROLLER_PACKAGE = "com.rizkysiregar.narrativ.controller";
+    // Every controller of the application, in whatever module package it lives (not a fixed controller package: the
+    // modules keep their controllers in <module>.web). ResponseEnvelopeCustomizer shows the same wrapping in the
+    // OpenAPI document, keep the two in step.
+    public static final String APPLICATION_PACKAGE = NarrativApplication.class.getPackageName();
 
     @Override
     public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
