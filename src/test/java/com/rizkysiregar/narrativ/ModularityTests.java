@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ModularityTests {
 
-    /** Violations at the end of Phase 1 (2026-11-30), lowered as Phases 2 and 3 remove them. */
-    static final int BASELINE = 1061;
+    /** Violations allowed now: 1061 at the end of Phase 1, lowered as Phases 2 and 3 remove them (history in §7). */
+    static final int BASELINE = 504;
 
     private final ApplicationModules modules = ApplicationModules.of(NarrativApplication.class);
 
