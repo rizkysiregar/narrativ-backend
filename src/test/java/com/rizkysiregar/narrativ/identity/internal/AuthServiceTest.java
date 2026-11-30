@@ -96,8 +96,8 @@ public class AuthServiceTest {
 
     // ---- accounts an admin creates (POST /admin/users)
 
-    private static com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest createRequest() {
-        return new com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest(
+    private static com.rizkysiregar.narrativ.user.AdminCreateUserRequest createRequest() {
+        return new com.rizkysiregar.narrativ.user.AdminCreateUserRequest(
                 "sari", "password123", " Sari@Mail.com ", " Sari ", "Wulandari ");
     }
 

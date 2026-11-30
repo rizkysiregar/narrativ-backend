@@ -1,7 +1,5 @@
 package com.rizkysiregar.narrativ.user;
 
-import com.rizkysiregar.narrativ.moderation.internal.ReportClosingService;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -10,18 +8,17 @@ import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
-import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 import com.rizkysiregar.narrativ.user.internal.AdminUpdateUserRequest;
 import com.rizkysiregar.narrativ.user.internal.AdminUserSearchRequest;
 import com.rizkysiregar.narrativ.user.internal.UnbanUserRequest;
 import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
+import com.rizkysiregar.narrativ.user.events.UserBanned;
+import com.rizkysiregar.narrativ.user.events.UserUnbanned;
+import com.rizkysiregar.narrativ.user.internal.UserActivityCountsRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
@@ -70,15 +67,11 @@ class UserManagementServiceTest {
     @Mock
     private AuditLogService auditLogService;
     @Mock
-    private AuthService authService;
+    private CredentialsPort credentialsPort;
     @Mock
-    private PostCrudRepository postCrudRepository;
+    private ApplicationEventPublisher events;
     @Mock
-    private CommentRepository commentRepository;
-    @Mock
-    private FollowRepository followRepository;
-    @Mock
-    private ReportClosingService reportClosingService;
+    private UserActivityCountsRepository activityCounts;
     @Mock
     private ProfileImageUrlResolver profileImageUrlResolver;
 
@@ -206,12 +199,13 @@ class UserManagementServiceTest {
         assertEquals("spam account", result.banReason());
         assertEquals(adminId.toString(), result.bannedBy());
 
-        InOrder order = inOrder(userRepository, reportClosingService, auditLogService);
+        // the reports on the user are closed by moderation's listener of this event, in the same transaction
+        InOrder order = inOrder(userRepository, events, auditLogService);
         order.verify(userRepository).save(target);
-        order.verify(reportClosingService).closeOpenReports(ReportTargetType.USER, id, adminId, ReportAction.BAN);
+        order.verify(events).publishEvent(new UserBanned(id, adminId));
         order.verify(auditLogService).record(AdminAuditAction.USER_BAN, AuditTargetType.USER, id.toString(),
                 "spam account", null);
-        verifyNoInteractions(authService);
+        verifyNoInteractions(credentialsPort);
     }
 
     @Test
@@ -245,7 +239,7 @@ class UserManagementServiceTest {
                 userManagementService.banUserForAdmin(bannedId.toString(), new BanUserRequest("some reason"), adminId));
 
         verify(userRepository, never()).save(any());
-        verifyNoInteractions(auditLogService, authService, reportClosingService);
+        verifyNoInteractions(auditLogService, credentialsPort, events);
     }
 
     @Test
@@ -281,8 +275,9 @@ class UserManagementServiceTest {
         assertEquals(UserStatus.ACTIVE, result.status());
         verify(auditLogService).record(AdminAuditAction.USER_UNBAN, AuditTargetType.USER, id.toString(),
                 "appeal accepted", null);
-        // sessions from before the ban must not silently come back
-        verify(authService).revokeRefreshTokens(id);
+        // identity revokes the sessions in the same transaction: those from before the ban must not silently come back
+        verify(events).publishEvent(new UserUnbanned(id));
+        verifyNoInteractions(credentialsPort);
     }
 
     @Test
@@ -308,7 +303,8 @@ class UserManagementServiceTest {
 
         userManagementService.forceLogoutForAdmin(id.toString());
 
-        verify(authService).revokeRefreshTokens(id);
+        verify(credentialsPort).revokeSessions(id);
+        verifyNoInteractions(events);
         verify(auditLogService).record(AdminAuditAction.USER_FORCE_LOGOUT, AuditTargetType.USER, id.toString(), null, null);
     }
 
@@ -318,10 +314,7 @@ class UserManagementServiceTest {
     void getUserByIdForAdmin_includesRawCounts() {
         UUID id = UUID.randomUUID();
         when(userRepository.findById(id)).thenReturn(Optional.of(user(id, Role.USER)));
-        when(postCrudRepository.countByUserIdAndIsDeletedFalse(id)).thenReturn(3L);
-        when(commentRepository.countByUserId(id)).thenReturn(5L);
-        when(followRepository.countByFollowedId(id)).thenReturn(7L);
-        when(followRepository.countByFollowerId(id)).thenReturn(11L);
+        when(activityCounts.countsOf(id)).thenReturn(new UserActivityCountsRepository.Counts(3L, 5L, 7L, 11L));
 
         AdminUserDetailDTO result = userManagementService.getUserByIdForAdmin(id.toString());
 
@@ -526,9 +519,9 @@ class UserManagementServiceTest {
         UUID id = UUID.randomUUID();
         UserEntity created = user(id, Role.USER);
         created.setSeeded(true);
-        var request = new com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest(
+        var request = new com.rizkysiregar.narrativ.user.AdminCreateUserRequest(
                 "sari", "password123", "sari@mail.com", "Sari", "Wulandari");
-        when(authService.createSeededUser(request)).thenReturn(created);
+        when(credentialsPort.createSeededUser(request)).thenReturn(created);
 
         AdminUserDetailDTO result = userManagementService.createUserForAdmin(request);
 

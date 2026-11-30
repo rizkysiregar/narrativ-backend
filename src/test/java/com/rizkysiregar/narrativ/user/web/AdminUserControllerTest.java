@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.user.web;
 import com.rizkysiregar.narrativ.user.internal.AdminUserDetailDTO;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
-import com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest;
+import com.rizkysiregar.narrativ.user.AdminCreateUserRequest;
 import com.rizkysiregar.narrativ.user.internal.AdminUpdateUserRequest;
 import com.rizkysiregar.narrativ.user.internal.AdminUserSearchRequest;
 import com.rizkysiregar.narrativ.user.BanUserRequest;

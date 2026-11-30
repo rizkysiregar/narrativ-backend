@@ -1,9 +1,5 @@
 package com.rizkysiregar.narrativ.user;
 
-import com.rizkysiregar.narrativ.post.internal.MediaCleanupService;
-import com.rizkysiregar.narrativ.moderation.internal.ReportClosingService;
-import com.rizkysiregar.narrativ.identity.internal.AuthService;
-import com.rizkysiregar.narrativ.notification.internal.UserDeviceService;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
@@ -11,33 +7,26 @@ import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.internal.AdminUserDetailDTO;
 import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
-import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
-import com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest;
 import com.rizkysiregar.narrativ.user.internal.AdminUpdateUserRequest;
 import com.rizkysiregar.narrativ.user.internal.AdminUserSearchRequest;
 import com.rizkysiregar.narrativ.user.internal.UnbanUserRequest;
 import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
-import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
-import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
-import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
-import com.rizkysiregar.narrativ.social.internal.FollowRepository;
-import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
+import com.rizkysiregar.narrativ.user.events.UserBanned;
+import com.rizkysiregar.narrativ.user.events.UserDeleted;
+import com.rizkysiregar.narrativ.user.events.UserUnbanned;
+import com.rizkysiregar.narrativ.user.internal.UserActivityCountsRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
-import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.common.util.EmailNormalizer;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -57,21 +46,11 @@ public class UserManagementService {
 
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
-    private final AuthService authService;
-    private final PostCrudRepository postCrudRepository;
-    private final CommentRepository commentRepository;
-    private final FollowRepository followRepository;
-    private final ReportClosingService reportClosingService;
+    private final CredentialsPort credentialsPort;
+    private final ApplicationEventPublisher events;
+    private final UserActivityCountsRepository activityCounts;
     private final ProfileImageUrlResolver profileImageUrlResolver;
-    private final UserDeviceService userDeviceService;
     private final ProfileImageService profileImageService;
-    private final LikeRepository likeRepository;
-    private final UserBlockRepository userBlockRepository;
-    private final PostMediaRepository postMediaRepository;
-    private final MediaCleanupService mediaCleanupService;
-    private final EngagementOutbox engagementOutbox;
-
-    private static final String DELETED_COMMENT_TEXT = "[deleted]";
 
     public UserDetailDTO getMyProfile(UUID currentUserId) {
         UserEntity user = findActiveUserOrThrow(currentUserId);
@@ -118,23 +97,11 @@ public class UserManagementService {
         if (user.getRole() == Role.ADMIN) {
             throw new BusinessException(GlobalMessage.CANNOT_DELETE_ADMIN, HttpStatus.FORBIDDEN);
         }
-        if (!authService.confirmsIdentity(user, request.password(), request.idToken())) {
+        if (!credentialsPort.confirmsIdentity(user, request.password(), request.idToken())) {
             throw new BusinessException(GlobalMessage.CONFIRMATION_FAILED, HttpStatus.FORBIDDEN);
         }
 
-        // cut the sessions first: whatever fails later, nobody can keep using the account
-        authService.revokeRefreshTokens(currentUserId);
-        userDeviceService.removeAllDevices(currentUserId);
-
         profileImageService.deleteProfileImage(currentUserId);
-        deleteOwnPosts(currentUserId);
-        commentRepository.overwriteContentByUserId(currentUserId, DELETED_COMMENT_TEXT);
-        // the likes this account gave to other people's posts disappear, so each is an unlike for post_stats
-        likeRepository.findPostsLikedOfOthers(currentUserId).forEach(liked ->
-                engagementOutbox.record(EngagementType.UNLIKED, liked.postId(), liked.authorId(), currentUserId));
-        likeRepository.deleteAllByUserId(currentUserId);
-        followRepository.deleteAllByUserId(currentUserId);
-        userBlockRepository.deleteAllByUserId(currentUserId);
 
         String tag = currentUserId.toString().replace("-", "");
         user.setUsername("del_" + tag.substring(0, 12));
@@ -144,29 +111,16 @@ public class UserManagementService {
         user.setPhoneNumber(null);
         user.setGoogleId(null);
         user.setProfileImage(null);
-        user.setPassword(authService.unusablePasswordHash());
+        user.setPassword(credentialsPort.unusablePasswordHash());
         user.setDeleted(true);
         userRepository.save(user);
 
+        // every module removes what it holds about the user, in this transaction (sessions, devices, posts, comments,
+        // likes, follows, blocks; D4, §4.1 of docs/modulith-migration.md)
+        events.publishEvent(new UserDeleted(currentUserId));
+
         log.info("USER.ACCOUNT.DELETED userId={}", currentUserId);
         return Operation.DELETED;
-    }
-
-    /**
-     * Every post of the user is deleted in a few statements, however many there are. The files go afterwards in
-     * the background: the rows that point at them are already gone, so a file that is not removed is an orphan
-     * that the cleanup job finds, never a leftover that stays linked to the account.
-     */
-    private void deleteOwnPosts(UUID userId) {
-        List<String> keys = new ArrayList<>(postMediaRepository.findMediaKeysOfLivePosts(userId));
-        keys.addAll(postMediaRepository.findThumbnailKeysOfLivePosts(userId));
-
-        postMediaRepository.deleteAllOfLivePosts(userId);
-        postCrudRepository.softDeleteAllByUserId(userId);
-
-        if (!keys.isEmpty()) {
-            AfterCommit.run("delete media of account " + userId, () -> mediaCleanupService.deleteObjects(keys));
-        }
     }
 
     public PaginatedResponse<AdminUserDetailDTO> searchUsersForAdmin(AdminUserSearchRequest request, Pageable pageable) {
@@ -239,7 +193,7 @@ public class UserManagementService {
     /** Creates a seeded user account (no OTP) and returns it as the admin detail, with zero counts. */
     @Transactional
     public AdminUserDetailDTO createUserForAdmin(AdminCreateUserRequest request) {
-        UserEntity user = authService.createSeededUser(request);
+        UserEntity user = credentialsPort.createSeededUser(request);
         return toAdminDetail(AdminUserDetailDTO.from(user, new AdminUserDetailDTO.Stats(0, 0, 0, 0)), user);
     }
 
@@ -247,12 +201,9 @@ public class UserManagementService {
     public AdminUserDetailDTO getUserByIdForAdmin(String userId) {
         UserEntity user = findUserOrThrow(parseUserId(userId));
 
+        UserActivityCountsRepository.Counts counts = activityCounts.countsOf(user.getId());
         AdminUserDetailDTO.Stats stats = new AdminUserDetailDTO.Stats(
-                postCrudRepository.countByUserIdAndIsDeletedFalse(user.getId()),
-                commentRepository.countByUserId(user.getId()),
-                followRepository.countByFollowedId(user.getId()),
-                followRepository.countByFollowerId(user.getId())
-        );
+                counts.posts(), counts.comments(), counts.followers(), counts.following());
         return toAdminDetail(AdminUserDetailDTO.from(user, stats), user);
     }
 
@@ -314,7 +265,7 @@ public class UserManagementService {
         user.setBanReason(reason);
         UserEntity savedUser = userRepository.save(user);
 
-        reportClosingService.closeOpenReports(ReportTargetType.USER, savedUser.getId(), adminId, ReportAction.BAN);
+        events.publishEvent(new UserBanned(savedUser.getId(), adminId));
         auditLogService.record(AdminAuditAction.USER_BAN, AuditTargetType.USER, savedUser.getId().toString(),
                 reason, null);
 
@@ -343,7 +294,8 @@ public class UserManagementService {
         auditLogService.record(AdminAuditAction.USER_UNBAN, AuditTargetType.USER, savedUser.getId().toString(),
                 reason, null);
 
-        authService.revokeRefreshTokens(savedUser.getId());
+        // identity ends the sessions in this transaction, so a session from before the ban cannot silently come back
+        events.publishEvent(new UserUnbanned(savedUser.getId()));
 
         return toAdminDetail(AdminUserDetailDTO.from(savedUser), savedUser);
     }
@@ -352,7 +304,7 @@ public class UserManagementService {
     public Operation forceLogoutForAdmin(String userId) {
         UserEntity user = findUserOrThrow(parseUserId(userId));
 
-        authService.revokeRefreshTokens(user.getId());
+        credentialsPort.revokeSessions(user.getId());
         auditLogService.record(AdminAuditAction.USER_FORCE_LOGOUT, AuditTargetType.USER, user.getId().toString(),
                 null, null);
 
@@ -392,7 +344,6 @@ public class UserManagementService {
         return userRepository.findActiveById(currentUserId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND));
     }
-
 
     private UserDetailDTO toUserDetail(UserEntity user) {
         return UserDetailDTO.from(user).withProfileImageUrl(profileImageUrlResolver.resolve(user.getProfileImage()));
