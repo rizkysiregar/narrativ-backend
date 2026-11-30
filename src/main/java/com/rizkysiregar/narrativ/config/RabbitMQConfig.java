@@ -28,6 +28,7 @@ public class RabbitMQConfig {
     public static final String ACTIVITY_QUEUE = "activity.queue";
     public static final String VIDEO_THUMBNAIL_REQUEST_QUEUE = "video.thumbnail.request.queue";
     public static final String VIDEO_THUMBNAIL_RESULT_QUEUE = "video.thumbnail.result.queue";
+    public static final String BROADCAST_QUEUE = "broadcast.queue";
 
     // --- Dead letter queues ---
     public static final String NOTIFICATION_DLQ = "notification.dlq";
@@ -37,6 +38,7 @@ public class RabbitMQConfig {
     public static final String ACTIVITY_DLQ = "activity.dlq";
     public static final String VIDEO_THUMBNAIL_REQUEST_DLQ = "video.thumbnail.request.dlq";
     public static final String VIDEO_THUMBNAIL_RESULT_DLQ = "video.thumbnail.result.dlq";
+    public static final String BROADCAST_DLQ = "broadcast.dlq";
 
     // --- Routing keys ---
     public static final String POST_CREATED_ROUTING_KEY = "post.created";
@@ -45,6 +47,7 @@ public class RabbitMQConfig {
     public static final String ACTIVITY_ROUTING_KEY = "activity.created";
     public static final String VIDEO_THUMBNAIL_REQUESTED_ROUTING_KEY = "video.thumbnail.requested";
     public static final String VIDEO_THUMBNAIL_GENERATED_ROUTING_KEY = "video.thumbnail.generated";
+    public static final String BROADCAST_ROUTING_KEY = "broadcast.requested";
 
     // --- Consumer identities (used to build idempotency keys) ---
     public static final String NOTIFICATION_CONSUMER = "notification";
@@ -306,6 +309,36 @@ public class RabbitMQConfig {
                 .bind(videoThumbnailResultDlq())
                 .to(deadLetterExchange())
                 .with(VIDEO_THUMBNAIL_RESULT_DLQ);
+    }
+
+    // --- Admin broadcast ---
+    @Bean
+    public Queue broadcastQueue() {
+        return QueueBuilder.durable(BROADCAST_QUEUE)
+                .withArgument("x-dead-letter-exchange", DEAD_LETTER_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", BROADCAST_DLQ)
+                .build();
+    }
+
+    @Bean
+    public Binding broadcastBinding() {
+        return BindingBuilder
+                .bind(broadcastQueue())
+                .to(postExchange())
+                .with(BROADCAST_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue broadcastDlq() {
+        return QueueBuilder.durable(BROADCAST_DLQ).build();
+    }
+
+    @Bean
+    public Binding broadcastDlqBinding() {
+        return BindingBuilder
+                .bind(broadcastDlq())
+                .to(deadLetterExchange())
+                .with(BROADCAST_DLQ);
     }
 
     @Bean

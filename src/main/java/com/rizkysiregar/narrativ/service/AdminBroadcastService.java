@@ -8,6 +8,8 @@ import com.rizkysiregar.narrativ.model.entity.NotificationBroadcastEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.messaging.publisher.BroadcastEventPublisher;
+import com.rizkysiregar.narrativ.model.enums.BroadcastAudience;
 import com.rizkysiregar.narrativ.model.enums.BroadcastStatus;
 import com.rizkysiregar.narrativ.model.request.BroadcastNotificationRequest;
 import com.rizkysiregar.narrativ.model.response.PaginatedResponse;
@@ -53,9 +55,60 @@ public class AdminBroadcastService {
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final TransactionTemplate transactionTemplate;
+    private final BroadcastEventPublisher eventPublisher;
+
+    /**
+     * Audience broadcasts (and the old topic "global") are saved as QUEUED and pushed in the background to the
+     * devices in user_device; any other topic is still sent to FCM at once. */
+    public NotificationBroadcastEntity broadcast(BroadcastNotificationRequest request, UUID adminId) {
+        BroadcastAudience audience = audienceOf(request);
+        if (audience != null) {
+            return queue(request, audience, adminId);
+        }
+        return sendToTopic(request, adminId);
+    }
+
+    static BroadcastAudience audienceOf(BroadcastNotificationRequest request) {
+        if (request.getAudience() != null) {
+            return request.getAudience();
+        }
+        if (request.getTopic() == null || request.getTopic().isBlank()) {
+            throw new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
+        }
+        return Constants.FIREBASE_TOPIC_GLOBAL.equals(request.getTopic().trim()) ? BroadcastAudience.ALL : null;
+    }
+
+    private NotificationBroadcastEntity queue(BroadcastNotificationRequest request, BroadcastAudience audience, UUID adminId) {
+        NotificationBroadcastEntity saved = transactionTemplate.execute(transaction -> {
+            NotificationBroadcastEntity entity = broadcastRepository.save(NotificationBroadcastEntity.builder()
+                    .adminId(adminId)
+                    .topic("audience:" + audience.name())
+                    .audience(audience)
+                    .title(request.getTitle())
+                    .body(request.getBody())
+                    .status(BroadcastStatus.QUEUED)
+                    .build());
+            auditLogService.record(AdminAuditAction.BROADCAST_SEND, AuditTargetType.BROADCAST, entity.getId().toString(),
+                    null, AuditLogService.metadata("audience", audience.name(), "title", request.getTitle(),
+                            "status", BroadcastStatus.QUEUED.name()));
+            return entity;
+        });
+        try {
+            eventPublisher.publish(saved.getId());
+        } catch (Exception e) {
+            log.error("ADMIN.BROADCAST.QUEUE.FAILED broadcastId={} reason={}", saved.getId(), e.getMessage());
+            transactionTemplate.executeWithoutResult(transaction -> {
+                saved.setStatus(BroadcastStatus.FAILED);
+                saved.setError(truncate(e.getMessage()));
+                broadcastRepository.save(saved);
+            });
+            throw new BusinessException(GlobalMessage.BROADCAST_FAILED, HttpStatus.BAD_GATEWAY);
+        }
+        return saved;
+    }
 
     /** @return the Firebase answer, which the old /notifications/broadcast endpoint returns as it always did */
-    public NotificationBroadcastEntity broadcast(BroadcastNotificationRequest request, UUID adminId) {
+    private NotificationBroadcastEntity sendToTopic(BroadcastNotificationRequest request, UUID adminId) {
         String response;
         try {
             response = firebaseNotificationService

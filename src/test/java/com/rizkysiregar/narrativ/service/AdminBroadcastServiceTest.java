@@ -9,6 +9,8 @@ import com.rizkysiregar.narrativ.model.entity.NotificationBroadcastEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
 import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.messaging.publisher.BroadcastEventPublisher;
+import com.rizkysiregar.narrativ.model.enums.BroadcastAudience;
 import com.rizkysiregar.narrativ.model.enums.BroadcastStatus;
 import com.rizkysiregar.narrativ.model.request.BroadcastNotificationRequest;
 import com.rizkysiregar.narrativ.repository.NotificationBroadcastRepository;
@@ -65,6 +67,8 @@ class AdminBroadcastServiceTest {
     private AuditLogService auditLogService;
     @Mock
     private TransactionTemplate transactionTemplate;
+    @Mock
+    private BroadcastEventPublisher eventPublisher;
 
     private AdminBroadcastService service;
     private final UUID adminId = UUID.randomUUID();
@@ -72,10 +76,14 @@ class AdminBroadcastServiceTest {
     @BeforeEach
     @SuppressWarnings({"unchecked", "rawtypes"})
     void setUp() {
-        service = new AdminBroadcastService(firebaseNotificationService, broadcastRepository, userRepository, auditLogService, transactionTemplate);
+        service = new AdminBroadcastService(firebaseNotificationService, broadcastRepository, userRepository, auditLogService, transactionTemplate, eventPublisher);
         // run the transaction callback straight away, there is no database here
         org.mockito.Mockito.lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
                 ((TransactionCallback) invocation.getArgument(0)).doInTransaction(null));
+        org.mockito.Mockito.lenient().doAnswer(invocation -> {
+            ((java.util.function.Consumer) invocation.getArgument(0)).accept(null);
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
         org.mockito.Mockito.lenient().when(broadcastRepository.save(any(NotificationBroadcastEntity.class))).thenAnswer(invocation -> {
             NotificationBroadcastEntity saved = invocation.getArgument(0);
             saved.setId(UUID.randomUUID());
@@ -85,7 +93,7 @@ class AdminBroadcastServiceTest {
 
     private BroadcastNotificationRequest request() {
         BroadcastNotificationRequest request = new BroadcastNotificationRequest();
-        request.setTopic("global");
+        request.setTopic("promo");
         request.setTitle("Halo semua");
         request.setBody("Ada fitur baru");
         return request;
@@ -94,7 +102,7 @@ class AdminBroadcastServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void broadcast_sendsFirstThenRecordsTheHistoryAndTheAudit() {
-        when(firebaseNotificationService.sendNotificationToTopic("global", "Halo semua", "Ada fitur baru"))
+        when(firebaseNotificationService.sendNotificationToTopic("promo", "Halo semua", "Ada fitur baru"))
                 .thenReturn(Mono.just("{\"name\":\"projects/narrativ/messages/1\"}"));
 
         NotificationBroadcastEntity result = service.broadcast(request(), adminId);
@@ -102,16 +110,16 @@ class AdminBroadcastServiceTest {
         assertEquals(BroadcastStatus.SENT, result.getStatus());
         assertEquals("{\"name\":\"projects/narrativ/messages/1\"}", result.getFcmResponse());
         assertEquals(adminId, result.getAdminId());
-        assertEquals("global", result.getTopic());
+        assertEquals("promo", result.getTopic());
         assertNull(result.getError());
         InOrder order = inOrder(firebaseNotificationService, broadcastRepository, auditLogService);
-        order.verify(firebaseNotificationService).sendNotificationToTopic("global", "Halo semua", "Ada fitur baru");
+        order.verify(firebaseNotificationService).sendNotificationToTopic("promo", "Halo semua", "Ada fitur baru");
         order.verify(broadcastRepository).save(any(NotificationBroadcastEntity.class));
         ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
         order.verify(auditLogService).record(eq(AdminAuditAction.BROADCAST_SEND), eq(AuditTargetType.BROADCAST),
                 eq(result.getId().toString()), isNull(), metadata.capture());
         assertEquals("SENT", metadata.getValue().get("status"));
-        assertEquals("global", metadata.getValue().get("topic"));
+        assertEquals("promo", metadata.getValue().get("topic"));
         assertEquals("Halo semua", metadata.getValue().get("title"));
     }
 
@@ -158,6 +166,68 @@ class AdminBroadcastServiceTest {
         verify(broadcastRepository).save(saved.capture());
         assertEquals(BroadcastStatus.FAILED, saved.getValue().getStatus());
         assertNull(saved.getValue().getError());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void broadcast_anAudienceIsQueuedAndPublishedAfterTheCommitWithoutCallingFirebase() {
+        BroadcastNotificationRequest request = request();
+        request.setTopic(null);
+        request.setAudience(BroadcastAudience.ANDROID);
+
+        NotificationBroadcastEntity result = service.broadcast(request, adminId);
+
+        assertEquals(BroadcastStatus.QUEUED, result.getStatus());
+        assertEquals(BroadcastAudience.ANDROID, result.getAudience());
+        assertEquals("audience:ANDROID", result.getTopic());
+        InOrder order = inOrder(broadcastRepository, auditLogService, eventPublisher);
+        order.verify(broadcastRepository).save(any(NotificationBroadcastEntity.class));
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        order.verify(auditLogService).record(eq(AdminAuditAction.BROADCAST_SEND), eq(AuditTargetType.BROADCAST),
+                eq(result.getId().toString()), isNull(), metadata.capture());
+        order.verify(eventPublisher).publish(result.getId());
+        assertEquals("QUEUED", metadata.getValue().get("status"));
+        assertEquals("ANDROID", metadata.getValue().get("audience"));
+        verifyNoInteractions(firebaseNotificationService);
+    }
+
+    @Test
+    void broadcast_theOldTopicGlobalNowMeansEverybodyAndGoesThroughTheDevices() {
+        BroadcastNotificationRequest request = request();
+        request.setTopic("global");
+
+        NotificationBroadcastEntity result = service.broadcast(request, adminId);
+
+        assertEquals(BroadcastAudience.ALL, result.getAudience());
+        assertEquals(BroadcastStatus.QUEUED, result.getStatus());
+        verify(eventPublisher).publish(result.getId());
+        verifyNoInteractions(firebaseNotificationService);
+    }
+
+    @Test
+    void broadcast_withoutAudienceAndTopicIsABadRequest() {
+        BroadcastNotificationRequest request = request();
+        request.setTopic(" ");
+
+        BusinessException exception = assertThrows(BusinessException.class, () -> service.broadcast(request, adminId));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        verifyNoInteractions(broadcastRepository, eventPublisher, firebaseNotificationService);
+    }
+
+    @Test
+    void broadcast_whenTheQueueIsDownTheRowIsMarkedFailedAndTheAdminGets502() {
+        BroadcastNotificationRequest request = request();
+        request.setAudience(BroadcastAudience.ALL);
+        org.mockito.Mockito.doThrow(new IllegalStateException("broker down")).when(eventPublisher).publish(any());
+
+        BusinessException exception = assertThrows(BusinessException.class, () -> service.broadcast(request, adminId));
+
+        assertEquals(HttpStatus.BAD_GATEWAY, exception.getHttpStatus());
+        ArgumentCaptor<NotificationBroadcastEntity> saved = ArgumentCaptor.forClass(NotificationBroadcastEntity.class);
+        verify(broadcastRepository, org.mockito.Mockito.times(2)).save(saved.capture());
+        assertEquals(BroadcastStatus.FAILED, saved.getValue().getStatus());
+        assertEquals("broker down", saved.getValue().getError());
     }
 
     @SuppressWarnings("unchecked")
