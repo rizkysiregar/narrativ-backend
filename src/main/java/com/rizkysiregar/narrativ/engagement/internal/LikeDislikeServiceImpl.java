@@ -1,7 +1,8 @@
 package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.post.PostQueries;
-import com.rizkysiregar.narrativ.notification.internal.NotificationInboxService;
+import com.rizkysiregar.narrativ.engagement.events.PostUnliked;
+import org.springframework.context.ApplicationEventPublisher;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
@@ -33,7 +34,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     private final PostQueries postQueries;
     private final BlockQueries blockQueries;
     private final PostLikedEventPublisher postLikedEventPublisher;
-    private final NotificationInboxService inboxService;
+    private final ApplicationEventPublisher events;
     private final EngagementOutbox engagementOutbox;
     private final TransactionTemplate transactionTemplate;
 
@@ -90,8 +91,8 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
         if (deletedCount == 0) {
             throw new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
         }
-        // an unliked post no longer says so in the owner's inbox
-        inboxService.removeLike(postId, userId);
+        // an unliked post no longer says so in the owner's inbox: the notification module drops that row
+        events.publishEvent(new PostUnliked(postId, userId));
         postQueries.findAuthorIdById(postId)
                 .ifPresent(authorId -> engagementOutbox.record(EngagementType.UNLIKED, postId, authorId, userId));
         return Operation.DISLIKED;

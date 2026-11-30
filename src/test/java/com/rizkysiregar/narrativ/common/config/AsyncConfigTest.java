@@ -22,6 +22,18 @@ class AsyncConfigTest {
         assertQueuedTasksFinishOnShutdown((ThreadPoolTaskExecutor) config.mediaCleanupExecutor());
     }
 
+    @Test
+    void queuedModuleListenersStillRunWhenTheAppStops() throws Exception {
+        assertQueuedTasksFinishOnShutdown((ThreadPoolTaskExecutor) config.moduleListenerExecutor());
+    }
+
+    @Test
+    void theModuleListenerExecutorIsTheDefaultOfAsyncWithoutAName() throws NoSuchMethodException {
+        // @ApplicationModuleListener is @Async without a qualifier: Spring finds the executor bean named taskExecutor
+        assertEquals("taskExecutor", AsyncConfig.class.getMethod("moduleListenerExecutor")
+                .getAnnotation(org.springframework.context.annotation.Bean.class).name()[0]);
+    }
+
     private static void assertQueuedTasksFinishOnShutdown(ThreadPoolTaskExecutor executor) throws Exception {
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger done = new AtomicInteger();

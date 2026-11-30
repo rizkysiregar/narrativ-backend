@@ -2,10 +2,9 @@ package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.post.PostCommands;
 import com.rizkysiregar.narrativ.post.PostQueries;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEvent;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
-import com.rizkysiregar.narrativ.notification.internal.ActivityEventPublisher;
-import com.rizkysiregar.narrativ.notification.internal.NotificationType;
+import com.rizkysiregar.narrativ.engagement.events.CommentPinned;
+import org.springframework.context.ApplicationEventPublisher;
 import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
 import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
@@ -45,7 +44,7 @@ public class CommentServiceImpl implements CommentService {
     private final UserQueries userQueries;
     private final CommentEventPublisher commentEventPublisher;
     private final ProfileImageUrlResolver profileImageUrlResolver;
-    private final ActivityEventPublisher activityEventPublisher;
+    private final ApplicationEventPublisher events;
     private final EngagementOutbox engagementOutbox;
 
     private static final int NOTIFICATION_PREVIEW_LENGTH = 100;
@@ -226,16 +225,9 @@ public class CommentServiceImpl implements CommentService {
         log.info("COMMENT.PINNED postId={} commentId={}", postId, commentId);
         UUID commenterId = comment.getUser().getId();
         if (!commenterId.equals(requesterId)) {
-            ActivityEvent event = ActivityEvent.builder()
-                    .type(NotificationType.COMMENT_PINNED)
-                    .recipientId(commenterId)
-                    .actorId(requesterId)
-                    .actorUsername(post.getUser().getUsername())
-                    .postId(postId)
-                    .commentId(commentId)
-                    .preview(preview(comment.getContent()))
-                    .build();
-            AfterCommit.run("pin activity " + commentId, () -> activityEventPublisher.publish(event));
+            // the notification module tells the commenter, after the commit
+            events.publishEvent(new CommentPinned(postId, commentId, commenterId, requesterId,
+                    post.getUser().getUsername(), preview(comment.getContent())));
         }
         return Operation.UPDATED;
     }

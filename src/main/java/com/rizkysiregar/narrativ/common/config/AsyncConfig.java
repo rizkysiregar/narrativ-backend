@@ -47,6 +47,24 @@ public class AsyncConfig {
     }
 
     /**
+     * The executor of the module event listeners (@ApplicationModuleListener runs @Async without a name, so this is
+     * the default). A listener whose event has not completed stays in the event publication registry and is handed
+     * over again after a restart (D33), so a queue that is cut off on shutdown loses nothing.
+     */
+    @Bean(name = "taskExecutor")
+    public Executor moduleListenerExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("module-listener-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(AWAIT_TERMINATION_SECONDS);
+        executor.initialize();
+        return executor;
+    }
+
+    /**
      * Publishes the RabbitMQ events (notifications, video thumbnail requests) after the request returned. A video
      * whose thumbnail request is dropped keeps no thumbnail, so a pending publish is waited for on shutdown.
      */
