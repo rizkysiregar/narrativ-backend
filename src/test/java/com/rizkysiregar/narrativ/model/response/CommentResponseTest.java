@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.model.response;
 
-import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

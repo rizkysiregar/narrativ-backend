@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.model.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
 import lombok.Data;
 
 import java.time.Instant;

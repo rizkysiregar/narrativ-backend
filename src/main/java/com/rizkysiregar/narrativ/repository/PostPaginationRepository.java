@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.repository;
 
 import com.rizkysiregar.narrativ.model.dto.PostSearchHit;
 import com.rizkysiregar.narrativ.model.dto.RankingCandidate;
-import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -74,7 +74,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
             WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
-              AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN
+              AND p.moderationStatus <> com.rizkysiregar.narrativ.post.ModerationStatus.TAKEN_DOWN
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
               AND (:mediaOnly = false OR EXISTS (SELECT m.id FROM PostMediaEntity m WHERE m.postId = p.id))
               AND (p.createdAt < :cursorAt OR (p.createdAt = :cursorAt AND p.id < :cursorId))
@@ -128,7 +128,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
             FROM PostEntity p JOIN p.user author LEFT JOIN PostStatsEntity s ON s.postId = p.id
             WHERE p.createdAt >= :since
               AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
-              AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN
+              AND p.moderationStatus <> com.rizkysiregar.narrativ.post.ModerationStatus.TAKEN_DOWN
               AND (:onlyUnknown = false OR (author.id <> :viewerId
                   AND NOT EXISTS (SELECT f.id FROM FollowEntity f WHERE f.follower.id = :viewerId AND f.followed.id = author.id)))
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
@@ -146,7 +146,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
             WHERE p.id IN :postIds AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
-              AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN
+              AND p.moderationStatus <> com.rizkysiregar.narrativ.post.ModerationStatus.TAKEN_DOWN
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
             """)
     List<PostEntity> findRankedVisibleByIds(@Param("postIds") List<UUID> postIds, @Param("viewerId") UUID viewerId);

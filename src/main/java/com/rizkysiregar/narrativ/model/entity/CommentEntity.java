@@ -1,11 +1,12 @@
 package com.rizkysiregar.narrativ.model.entity;
 
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
-import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;

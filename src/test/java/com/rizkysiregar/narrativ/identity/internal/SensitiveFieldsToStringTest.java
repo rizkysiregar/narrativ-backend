@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;
+import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;

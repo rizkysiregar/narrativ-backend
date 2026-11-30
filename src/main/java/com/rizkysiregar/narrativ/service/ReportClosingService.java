@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.model.enums.ReportAction;
 import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
-import com.rizkysiregar.narrativ.repository.PostCrudRepository;
+import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.ReportRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

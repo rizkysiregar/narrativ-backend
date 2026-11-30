@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.controller;
 
-import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.model.response.CommentResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.CommentService;

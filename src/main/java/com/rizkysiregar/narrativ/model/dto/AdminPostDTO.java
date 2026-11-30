@@ -1,8 +1,8 @@
 package com.rizkysiregar.narrativ.model.dto;
 
-import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.enums.MediaType;
-import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.MediaType;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.user.UserStatus;
 
 import java.time.Instant;

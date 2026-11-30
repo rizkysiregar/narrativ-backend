@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
 import java.util.Optional;
-import com.rizkysiregar.narrativ.repository.PostCrudRepository;
+import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.model.enums.ReportAction;

@@ -1,12 +1,12 @@
 package com.rizkysiregar.narrativ.user;
 
-import com.rizkysiregar.narrativ.service.MediaCleanupService;
+import com.rizkysiregar.narrativ.post.internal.MediaCleanupService;
 import com.rizkysiregar.narrativ.service.ReportClosingService;
 import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.service.UserDeviceService;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
-import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
+import com.rizkysiregar.narrativ.post.PostAuthorRef;
 import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;
 import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
@@ -17,8 +17,8 @@ import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.repository.LikeRepository;
-import com.rizkysiregar.narrativ.repository.PostCrudRepository;
-import com.rizkysiregar.narrativ.repository.PostMediaRepository;
+import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
+import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.util.Operation;

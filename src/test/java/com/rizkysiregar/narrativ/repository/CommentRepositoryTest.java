@@ -2,9 +2,9 @@ package com.rizkysiregar.narrativ.repository;
 
 import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
-import com.rizkysiregar.narrativ.model.dto.PostCountDTO;
+import com.rizkysiregar.narrativ.post.PostCountDTO;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
-import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.response.CommentResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -196,7 +196,7 @@ class CommentRepositoryTest extends PostgresRepositoryTest {
         comment(ben, post, "reply", parent, parent, 50);
 
         PostEntity taken = em.find(PostEntity.class, post.getId());
-        taken.setModerationStatus(com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN);
+        taken.setModerationStatus(com.rizkysiregar.narrativ.post.ModerationStatus.TAKEN_DOWN);
         em.persistAndFlush(taken);
         em.clear();
 

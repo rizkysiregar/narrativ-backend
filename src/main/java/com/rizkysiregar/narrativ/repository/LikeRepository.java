@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.repository;
 
-import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
-import com.rizkysiregar.narrativ.model.dto.PostCountDTO;
+import com.rizkysiregar.narrativ.post.PostAuthorRef;
+import com.rizkysiregar.narrativ.post.PostCountDTO;
 import com.rizkysiregar.narrativ.model.entity.LikeEntity;
-import com.rizkysiregar.narrativ.model.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -22,7 +22,7 @@ public interface LikeRepository extends JpaRepository<LikeEntity, UUID> {
     long countByPostId(UUID postId);
 
     @Query("""
-            SELECT new com.rizkysiregar.narrativ.model.dto.PostCountDTO(l.post.id, COUNT(l))
+            SELECT new com.rizkysiregar.narrativ.post.PostCountDTO(l.post.id, COUNT(l))
             FROM LikeEntity l WHERE l.post.id IN :postIds GROUP BY l.post.id
             """)
     List<PostCountDTO> countByPostIds(@Param("postIds") List<UUID> postIds);
@@ -41,7 +41,7 @@ public interface LikeRepository extends JpaRepository<LikeEntity, UUID> {
 
     // the posts of other users this user liked: the likes that count in post_stats and go away with the account
     @Query("""
-            SELECT new com.rizkysiregar.narrativ.model.dto.PostAuthorRef(l.post.id, l.post.user.id)
+            SELECT new com.rizkysiregar.narrativ.post.PostAuthorRef(l.post.id, l.post.user.id)
             FROM LikeEntity l WHERE l.user.id = :userId AND l.post.user.id <> :userId
             """)
     List<PostAuthorRef> findPostsLikedOfOthers(@Param("userId") UUID userId);

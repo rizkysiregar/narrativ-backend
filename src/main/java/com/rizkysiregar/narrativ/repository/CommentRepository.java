@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.repository;
 
-import com.rizkysiregar.narrativ.model.dto.PostCountDTO;
+import com.rizkysiregar.narrativ.post.PostCountDTO;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.model.response.CommentResponse;
 import org.springframework.data.domain.Page;
@@ -36,7 +36,7 @@ public interface CommentRepository extends JpaRepository<CommentEntity, UUID>, J
     Page<CommentResponse> findTopLevelCommentResponses(@Param("postId") UUID postId, @Param("viewerId") UUID viewerId, Pageable pageable);
 
     @Query("""
-            SELECT new com.rizkysiregar.narrativ.model.dto.PostCountDTO(c.post.id, COUNT(c))
+            SELECT new com.rizkysiregar.narrativ.post.PostCountDTO(c.post.id, COUNT(c))
             FROM CommentEntity c WHERE c.post.id IN :postIds AND c.user.isDeleted = false AND c.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = c.user.id) OR (b.blockerId = c.user.id AND b.blockedId = :viewerId)) GROUP BY c.post.id
             """)
     List<PostCountDTO> countByPostIds(@Param("postIds") List<UUID> postIds, @Param("viewerId") UUID viewerId);
@@ -50,7 +50,7 @@ public interface CommentRepository extends JpaRepository<CommentEntity, UUID>, J
             FROM CommentEntity c LEFT JOIN c.replyTo rt LEFT JOIN rt.user ru
             WHERE c.parent.id = :parentId AND c.user.isDeleted = false AND c.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = c.user.id) OR (b.blockerId = c.user.id AND b.blockedId = :viewerId))
               AND c.post.isDeleted = false AND c.post.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
-              AND c.post.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE
+              AND c.post.moderationStatus = com.rizkysiregar.narrativ.post.ModerationStatus.ACTIVE
             ORDER BY c.createdAt ASC
             """)
     List<CommentResponse> findReplyResponses(@Param("parentId") UUID parentId, @Param("viewerId") UUID viewerId);
@@ -64,13 +64,13 @@ public interface CommentRepository extends JpaRepository<CommentEntity, UUID>, J
             FROM CommentEntity c LEFT JOIN c.replyTo rt LEFT JOIN rt.user ru
             WHERE c.parent.id = :parentId AND c.user.isDeleted = false AND c.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = c.user.id) OR (b.blockerId = c.user.id AND b.blockedId = :viewerId))
               AND c.post.isDeleted = false AND c.post.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
-              AND c.post.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE
+              AND c.post.moderationStatus = com.rizkysiregar.narrativ.post.ModerationStatus.ACTIVE
             ORDER BY c.createdAt ASC, c.id ASC
             """, countQuery = """
             SELECT COUNT(c) FROM CommentEntity c
             WHERE c.parent.id = :parentId AND c.user.isDeleted = false AND c.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = c.user.id) OR (b.blockerId = c.user.id AND b.blockedId = :viewerId))
               AND c.post.isDeleted = false AND c.post.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
-              AND c.post.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE
+              AND c.post.moderationStatus = com.rizkysiregar.narrativ.post.ModerationStatus.ACTIVE
             """)
     Page<CommentResponse> findReplyResponsePage(@Param("parentId") UUID parentId, @Param("viewerId") UUID viewerId, Pageable pageable);
 

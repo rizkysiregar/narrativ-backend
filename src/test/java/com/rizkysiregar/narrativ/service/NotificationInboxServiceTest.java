@@ -2,14 +2,14 @@ package com.rizkysiregar.narrativ.service;
 
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
-import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
+import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.entity.UserNotificationEntity;
-import com.rizkysiregar.narrativ.model.enums.MediaType;
+import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.model.enums.NotificationType;
 import com.rizkysiregar.narrativ.model.response.NotificationResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.repository.PostMediaRepository;
+import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
 import com.rizkysiregar.narrativ.repository.UserNotificationRepository;
 import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.util.InboxCursor;
