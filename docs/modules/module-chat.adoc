@@ -1,0 +1,11 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.chat`
+|Bean references
+|* `c.r.n.s.BlockQueries` (in Social)
+* `c.r.n.u.UserQueries` (in User)
+* `c.r.n.p.FeatureFlagService` (in Parameters)
+|Events listened to
+|* `c.r.n.s.events.BlockChanged` (async) 
+|===

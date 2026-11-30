@@ -1,0 +1,27 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.notification`
+|Spring components
+|_Services_
+
+* `c.r.n.n.FirebaseNotificationService`
+|Bean references
+|* `c.r.n.u.UserQueries` (in User)
+* `c.r.n.s.FollowQueries` (in Social)
+* `c.r.n.p.PostQueries` (in Post)
+* `c.r.n.c.messaging.EventDeduplicator` (in Common)
+* `c.r.n.a.AuditLogService` (in Audit)
+* `c.r.n.e.IEmailService` (in E-mail)
+* `c.r.n.p.FeatureFlagService` (in Parameters)
+* `c.r.n.s.BlockQueries` (in Social)
+* `c.r.n.s.FileStorageService` (in Object storage)
+* `c.r.n.u.ProfileImageUrlResolver` (in User)
+* `c.r.n.e.EngagementQueries` (in Engagement)
+|Events listened to
+|* `c.r.n.e.events.CommentPinned` (async) 
+* `c.r.n.s.events.UserFollowed` (async) 
+* `c.r.n.s.events.UserUnfollowed` 
+* `c.r.n.e.events.PostUnliked` 
+* `c.r.n.u.events.UserDeleted` 
+|===

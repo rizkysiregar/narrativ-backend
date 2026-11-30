@@ -1,0 +1,39 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.common`
+|Spring components
+|_Services_
+
+* `c.r.n.c.security.RateLimiterService`
+
+_Configuration properties_
+
+* `c.r.n.c.security.AppCheckProperties`
+
+_Others_
+
+* `c.r.n.c.config.AsyncConfig`
+* `c.r.n.c.config.ClockConfig`
+* `c.r.n.c.config.JacksonConfig`
+* `c.r.n.c.config.RabbitMQConfig`
+* `c.r.n.c.config.RedisConfig`
+* `c.r.n.c.config.SwaggerConfig`
+* `c.r.n.c.config.WebClientConfig`
+* `c.r.n.c.i18n.I18nConfig`
+* `c.r.n.c.i18n.LocaleFilter`
+* `c.r.n.c.messaging.EventDeduplicator`
+* `c.r.n.c.security.AppCheckConfig`
+* `c.r.n.c.security.AppCheckFilter`
+* `c.r.n.c.security.AppCheckTokenVerifier`
+* `c.r.n.c.security.RateLimitFilter`
+* `c.r.n.c.util.BeanMapper`
+* `c.r.n.c.util.ClientIpResolver`
+* `c.r.n.c.util.RedisUtil`
+* `c.r.n.c.validation.MaxUtf8BytesValidator`
+* `c.r.n.c.web.BaseController`
+* `c.r.n.c.web.CustomResponseAdvise`
+* `c.r.n.c.web.RequestTraceFilter`
+* `c.r.n.c.web.ResponseEnvelopeCustomizer`
+* `c.r.n.c.web.RestErrorHandlerControllerAdviser`
+|===

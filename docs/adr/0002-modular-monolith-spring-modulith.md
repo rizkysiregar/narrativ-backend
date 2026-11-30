@@ -38,8 +38,8 @@ Restructure the code into a **modular monolith** and let **Spring Modulith** ver
      from the persisted event publication registry (D4, D5);
    - `user` reaches credentials through a port it defines and `identity` implements (D16);
    - notifications are created by `notification` listening to other modules' events (D19).
-5. **Read-side exceptions are explicit:** `feed`, `metrics` and the audit log list may query tables of other modules
-   read-only (D3, D18). Writes always go through the owning module.
+5. **Read-side exceptions are explicit:** `feed`, `metrics`, the audit log list and the counts of the admin user
+   detail may query tables of other modules read-only (D3, D18, D34). Writes always go through the owning module.
 6. **Out of scope:** microservices, per-module schemas, changes to HTTP or message contracts, replacing the Kafka
    outbox of ADR 0001 (D7).
 7. **Enforcement in steps:** informational test (Phase 0) → violation ratchet that may only go down (end of Phase 1)

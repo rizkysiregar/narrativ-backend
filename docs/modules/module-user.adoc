@@ -1,0 +1,20 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.user`
+|Spring components
+|_Services_
+
+* `c.r.n.u.UserManagementService`
+* `c.r.n.u.UserAccounts` (via `c.r.n.u.internal.UserAccountsImpl`)
+
+_Others_
+
+* `c.r.n.u.ProfileImageUrlResolver`
+* `c.r.n.u.UsernameGenerator`
+|Bean references
+|* `c.r.n.s.FileStorageService` (in Object storage)
+* `c.r.n.a.AuditLogService` (in Audit)
+|Aggregate roots
+|* `c.r.n.u.entity.UserEntity`
+|===

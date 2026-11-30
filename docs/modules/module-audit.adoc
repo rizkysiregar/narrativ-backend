@@ -1,0 +1,11 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.audit`
+|Spring components
+|_Services_
+
+* `c.r.n.a.AuditLogService`
+|Bean references
+|* `c.r.n.c.util.ClientIpResolver` (in Common)
+|===

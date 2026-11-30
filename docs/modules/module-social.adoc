@@ -1,0 +1,14 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.social`
+|Spring components
+|_Services_
+
+* `c.r.n.s.BlockQueries`, `c.r.n.s.FollowQueries` (via `c.r.n.s.internal.SocialQueriesImpl`)
+|Bean references
+|* `c.r.n.u.UserQueries` (in User)
+* `c.r.n.u.ProfileImageUrlResolver` (in User)
+|Events listened to
+|* `c.r.n.u.events.UserDeleted` 
+|===
