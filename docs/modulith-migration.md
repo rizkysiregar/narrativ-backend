@@ -344,9 +344,9 @@ Per module:
 - [ ] Add the commit hash to `.git-blame-ignore-revs`; tick the module in §7.
 
 At the end of Phase 1:
-- [ ] Delete `scripts/modulith/` (the moves files stay in git history).
-- [ ] Record the violation count of `ApplicationModules.detectViolations()` as the ratchet baseline in §7 and switch
-      `ModularityTests` to the ratchet (D9).
+- [x] Delete `scripts/modulith/` (the moves files stay in git history; removed in `13a7d8c`).
+- [x] Record the violation count of `ApplicationModules.detectViolations()` as the ratchet baseline in §7 and switch
+      `ModularityTests` to the ratchet (D9). Baseline **1061** (`a083b9b`); the test also pins the set of 16 modules.
 
 Exit: the old layer packages (`controller`, `service`, `repository`, `model`, `messaging`, ...) no longer exist;
 ratchet active.
@@ -406,8 +406,8 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 
 ## 7. Progress
 
-**Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** close Phase 1 (end-of-phase checklist in §6: ratchet baseline, delete `scripts/modulith/`), on branch `refactor/modulith-phase1-close`.
+**Active phase:** 2 – Module APIs
+**Next task:** Phase 2, first step: publish the `entity` named interfaces of `user`, `post`, `engagement` (D2) and the `events` named interfaces of `post`, `engagement` (they account for about half of the remaining violations, see the Phase 1 breakdown below), then lower the ratchet.
 
 ### Phase 1 module checklist
 
@@ -434,7 +434,31 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 
 | Date | Commit | Violations | Note |
 |---|---|---|---|
-| | | | baseline (end of Phase 1, D9) |
+| 2026-11-30 | `a083b9b` | 1061 | baseline (end of Phase 1, D9) |
+
+### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
+
+946 are "depends on non-exposed type", 100 are cycles, 15 involve nested types. Largest module pairs (count, main
+types):
+
+| From → to | # | Main types | Removed by |
+|---|---|---|---|
+| moderation → post | 123 | `PostEntity` 80, `PostCrudRepository` 20, `PostMediaEntity` 13, `PostMediaRepository` 10 | D2 (`entity`), post API |
+| identity → user | 119 | `UserEntity` 73, `UserRepository` 38, `AdminCreateUserRequest` 8 | D2, user API, D16 |
+| moderation → engagement | 75 | `CommentEntity` 46, `CommentRepository` 15, `EngagementOutbox` 9 | D2, D20 |
+| engagement → post | 60 | `PostEntity` 41, `PostCrudRepository` 15, `PostEventPublisher` 4 | D2, post API, D22 |
+| notification → engagement | 60 | `CommentRepliedEvent` 30, `PostLikedEvent` 26 | `events` named interface |
+| feed → post | 53 | `PostEntity` 44 | D2 |
+| notification → user / post / social | 50 / 37 / 13 | `UserEntity`, `PostCreatedEvent`, `FollowRepository` | D2, `events`, D19 |
+| engagement / moderation / post / social / chat / feed → user | 48 / 42 / 28 / 22 / 20 / 12 | `UserEntity`, `UserRepository` | D2, user API |
+| user → identity, social → identity | 27, 7 | `AuthService`, e-mail change classes | D16, D21, D23 |
+| user → post / engagement / social / moderation / notification | 15 / 14 / 10 / 6 / 4 | deletion/ban orchestration | D4 |
+| engagement → notification, social → notification | 10, 10 | `NotificationInboxService`, `ActivityEventPublisher` | Phase 3 events |
+| common → user | 10 | `UserEntity` in `UserPrincipal` | D17 |
+| audit → user | 6 | `UserRepository` | D18 |
+| feed → parameter, metrics → engagement / moderation | 6, 4 / 4 | repositories | parameter API, D3 read queries |
+
+Every pair matches §3.5; no unexpected edge appeared.
 
 ### Log
 
@@ -465,6 +489,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 1, `feed`, D12 split (logic change, own commit): `feed.internal.PostFeedService` (+`Impl`) takes the 5 read methods of `PostService(Impl)` with their 9 dependencies; `feed.web.PostFeedController` takes the 6 `GET` endpoints of `FeedPostController` (same `/posts` paths; `@Tag(name = "feed-post-controller")` keeps the OpenAPI tag the endpoints had). `post` keeps create/delete/upload-url with 6 dependencies and no longer depends on `feed` or reads likes/comments; its last `engagement` reference is `PostEventPublisher.publishPostLiked` (D22). Tests split by the method they exercise: `PostServiceTest` 65 = 23 (write) + 42 (`PostFeedServiceTest`), `FeedPostControllerTest` 10 = 4 + 6 (`PostFeedControllerTest`); mocks match each implementation's constructor. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 1791 → 1717. | `ba4b10c` |
 | 2026-11-30 | Phase 1, `notification`: API: `FirebaseNotificationService` (`moderation` sends pushes). Everything else → `notification.internal` (inbox, devices, broadcasts, templates, scheduler, retention, the six RabbitMQ consumers incl. `EmailConsumer` (D22), `ActivityEvent`/`BroadcastRequestedEvent` + publishers, entities, repositories, DTOs/requests/responses/enums, `WebPushProperties`, `InboxCursor`); 5 controllers → `notification.web`. Outside users left: `NotificationInboxService`, `ActivityEvent*`, `NotificationType` (engagement/social) and `UserDeviceService` (user) – Phase 3 events. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 1717 → 1337. | `c7b5733` |
 | 2026-11-30 | Phase 1, `moderation`: API: `ReportStatus` (read by `metrics`). Everything else → `moderation.internal` (reports, report closing, takedown/restore, moderation notices, entity, repository, admin DTOs/requests, other report enums); 4 controllers → `moderation.web`. With the last classes gone, the old `repository`, `model.dto`, `model.request` packages no longer exist, so three leftover wildcard imports of them were removed (import lines only). Outside users left: `UserManagementService` (D4), `AdminMetricsService` → `ReportRepository` (D3, Phase 2). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped, 136 repository tests ran. Modulith now sees exactly the 16 planned modules; violations 1337 → 1061. | `ac600e3` |
+| 2026-11-30 | **Phase 1 closed.** `OpenApiResponseEnvelopeTest` (last test in a layer package) → `common.web` (`bb5f884`); `ModularityTests` is now the ratchet at **1061** and pins the 16 modules (`a083b9b`; verified it fails at 1060); `scripts/modulith/` removed (`13a7d8c`). No layer package is left in `src/main` or `src/test`. `./mvnw clean test`: 1167 run (one more modularity test), 0 failed, 1 skipped. | `bb5f884`, `a083b9b`, `13a7d8c` |
 | 2026-11-30 | Test support: `PostgresRepositoryTest` names `NarrativApplication` (`@ContextConfiguration`) instead of discovering it; discovery picked `EngagementEventConsumerKafkaTest.TestApp` once both tests were in `engagement.internal` (38 repository test errors). | `d6229e9` |
 | 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |

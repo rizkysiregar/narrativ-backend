@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.common.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
