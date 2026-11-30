@@ -325,6 +325,12 @@ Order: `common` first (everything depends on it), then leaves, then the core:
 `common`, `legal`, `email`, `storage`, `audit`, `parameter`, `chat`, `metrics`, `social`, `user`, `identity`,
 `post`, `engagement`, `feed`, `notification`, `moderation`.
 
+Workflow (D10): one branch per module, `refactor/modulith-<module>` from `refactor/spring-modulith`, PR back into it.
+Moves are done with `scripts/modulith/move_classes.py <moves-file>`; each module's moves file is kept in
+`scripts/modulith/moves/` (e.g. `01-common.txt`) as the record of what moved where. After a move: `find src -type d
+-empty -delete`, check the diff only touches `package`/`import` lines and inline fully qualified names, and run
+`./mvnw clean test` (without `clean`, stale surefire reports of the old packages inflate the test count).
+
 Per module:
 - [ ] Move classes per §3.4 straight into the final layout: `<module>/` (API), `<module>/web`, `<module>/internal`
       (no code changes besides package and imports; widen visibility to `public` only if a move requires it).
@@ -333,6 +339,7 @@ Per module:
 - [ ] Add the commit hash to `.git-blame-ignore-revs`; tick the module in §7.
 
 At the end of Phase 1:
+- [ ] Delete `scripts/modulith/` (the moves files stay in git history).
 - [ ] Record the violation count of `ApplicationModules.detectViolations()` as the ratchet baseline in §7 and switch
       `ModularityTests` to the ratchet (D9).
 
@@ -395,13 +402,13 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** move module `common` (first in the Phase 1 order).
+**Next task:** move module `legal` (next in the Phase 1 order), on branch `refactor/modulith-legal`.
 
 ### Phase 1 module checklist
 
 | Module | Moved | Tests moved | Commit |
 |---|---|---|---|
-| common | ☐ | ☐ | |
+| common | ☑ | ☑ | `6ce6db8` (move), `a92e86c` (open module) |
 | legal | ☐ | ☐ | |
 | email | ☐ | ☐ | |
 | storage | ☐ | ☐ | |
@@ -434,7 +441,8 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 0: dead code removed (D13); test baseline with Docker: 1162 run, 0 failed, 1 skipped, ~51 s. | `e25dcef` |
 | 2026-11-30 | Phase 0: D24 verified (Kafka already name-independent), `RabbitMessageTypeTest` added; D1 fixed to Modulith 2.0.10. | `7867478` |
 | 2026-11-30 | Phase 0: Modulith dependencies + informational `ModularityTests`. ArchUnit reads the Java 25 classes. Modulith sees the 13 layer packages as modules (`adviser`, `annotation`, `config`, `constant`, `controller`, `exception`, `filter`, `i18n`, `messaging`, `model`, `repository`, `service`, `util`) and reports **2534 violations** (informational; not the ratchet baseline). Full suite: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. | `28805f4` |
-| 2026-11-30 | Phase 0 done: ADR 0002, `.git-blame-ignore-revs`, README notes. Exit criterion met (`./mvnw test` green with `ModularityTests` printing the model). | (Phase 0 closing commit) |
+| 2026-11-30 | Phase 0 done: ADR 0002, `.git-blame-ignore-revs`, README notes. Exit criterion met (`./mvnw test` green with `ModularityTests` printing the model). | `a12b75b` |
+| 2026-11-30 | Phase 1, `common`: 45 main classes + 18 tests moved into `common/{web,exception,constant,i18n,config,security,messaging,validation,util}` (layout per §3.4 + D22; `UserPrincipal` moved whole, its thinning is D17). `common` declared `OPEN`. `./mvnw clean test`: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. Modulith: 2534 → 3391 after the move (expected, D9) → **2344** after `OPEN`. The only `common → other module` violations left are 12 references of `UserPrincipal` to `UserEntity`/`UserStatus`/`Role` (D17, §3.5). | `6ce6db8`, `a92e86c` |
 
 ---
 
