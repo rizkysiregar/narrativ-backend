@@ -1,8 +1,9 @@
 package com.rizkysiregar.narrativ.service;
 
 
+import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import com.rizkysiregar.narrativ.model.dto.GoogleUserInfo;

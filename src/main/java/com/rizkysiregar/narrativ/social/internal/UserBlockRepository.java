@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.model.entity.UserBlockEntity;
-import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
+import com.rizkysiregar.narrativ.social.internal.UserBlockEntity;
+import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -48,7 +48,7 @@ public interface UserBlockRepository extends JpaRepository<UserBlockEntity, UUID
 
     /** The users {@code blockerId} blocked, most recent first; deleted and banned accounts are left out. */
     @Query(value = """
-            SELECT new com.rizkysiregar.narrativ.model.response.FollowUserResponse(
+            SELECT new com.rizkysiregar.narrativ.social.internal.FollowUserResponse(
                 u.id, u.username, u.firstName, u.lastName, u.profileImage)
             FROM UserBlockEntity b JOIN users u ON u.id = b.blockedId
             WHERE b.blockerId = :blockerId AND u.isDeleted = false

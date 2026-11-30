@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.chat.internal;
 
 import com.rizkysiregar.narrativ.chat.internal.MarpokatProperties;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;

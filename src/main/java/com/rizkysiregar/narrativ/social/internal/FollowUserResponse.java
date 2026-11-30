@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.response;
+package com.rizkysiregar.narrativ.social.internal;
 
 import java.util.UUID;
 

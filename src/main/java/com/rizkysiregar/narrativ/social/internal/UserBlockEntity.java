@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.entity;
+package com.rizkysiregar.narrativ.social.internal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
