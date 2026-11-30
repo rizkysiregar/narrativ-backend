@@ -413,7 +413,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | legal | ☑ | ☑ | `12f331f` |
 | email | ☑ | ☑ | `a154328` |
 | storage | ☑ | ☑ | `6eaa1df` |
-| audit | ☐ | ☐ | |
+| audit | ☑ | ☑ | `c2d8723` |
 | parameter | ☐ | ☐ | |
 | chat | ☐ | ☐ | |
 | metrics | ☐ | ☐ | |
@@ -447,6 +447,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 1, `legal`: `LegalController` → `legal.web`, `LegalPageService` (+ test) → `legal.internal`. `LegalPagesSecurityTest` stays with `SecurityConfig` (moves with `identity`). `./mvnw clean test`: 1164 run, 0 failed, 1 skipped. Modulith violations unchanged at 2344. | `12f331f` |
 | 2026-11-30 | Phase 1, `email`: `IEmailService` → `email` (API), `EmailService` + tests → `email.internal`; `EmailConsumer` stays for `notification` (D22). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2344 → 2336. | `a154328` |
 | 2026-11-30 | Phase 1, `storage`: API in `storage`: `FileStorageService` and the types in its signatures (`UploadedObjectStats`, `ObjectStorageTypeGroup`, `ObjectStat`, `StoredObject`, `PresignedUploadForm`, `ImageObject`); `FileStorageServiceImpl`, `FileAccessPolicy`, `MinioConfig` → `storage.internal`; `FileController`, `FileUrlResponse` → `storage.web` (D15). `FileControllerTest` found the envelope scope bug (D25). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2336 → 2300. | `6eaa1df` |
+| 2026-11-30 | Phase 1, `audit`: API in `audit`: `AuditLogService`, `AdminAuditAction`, `AuditTargetType`, and the types in its search signature (`AdminAuditLogDTO`, `AuditLogSearchRequest`); entity + repository → `audit.internal`; `AdminAuditLogController` → `audit.web`. Its read of `UserRepository` stays until D18. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2300 → 2222. | `c2d8723` |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 
 ---
