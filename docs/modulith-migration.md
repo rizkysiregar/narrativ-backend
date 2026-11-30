@@ -411,7 +411,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 |---|---|---|---|
 | common | ☑ | ☑ | `6ce6db8` (move), `a92e86c` (open module) |
 | legal | ☑ | ☑ | `12f331f` |
-| email | ☐ | ☐ | |
+| email | ☑ | ☑ | `a154328` |
 | storage | ☐ | ☐ | |
 | audit | ☐ | ☐ | |
 | parameter | ☐ | ☐ | |
@@ -445,6 +445,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 0 done: ADR 0002, `.git-blame-ignore-revs`, README notes. Exit criterion met (`./mvnw test` green with `ModularityTests` printing the model). | `a12b75b` |
 | 2026-11-30 | Phase 1, `common`: 45 main classes + 18 tests moved into `common/{web,exception,constant,i18n,config,security,messaging,validation,util}` (layout per §3.4 + D22; `UserPrincipal` moved whole, its thinning is D17). `common` declared `OPEN`. `./mvnw clean test`: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. Modulith: 2534 → 3391 after the move (expected, D9) → **2344** after `OPEN`. The only `common → other module` violations left are 12 references of `UserPrincipal` to `UserEntity`/`UserStatus`/`Role` (D17, §3.5). | `6ce6db8`, `a92e86c` |
 | 2026-11-30 | Phase 1, `legal`: `LegalController` → `legal.web`, `LegalPageService` (+ test) → `legal.internal`. `LegalPagesSecurityTest` stays with `SecurityConfig` (moves with `identity`). `./mvnw clean test`: 1164 run, 0 failed, 1 skipped. Modulith violations unchanged at 2344. | `12f331f` |
+| 2026-11-30 | Phase 1, `email`: `IEmailService` → `email` (API), `EmailService` + tests → `email.internal`; `EmailConsumer` stays for `notification` (D22). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2344 → 2336. | `a154328` |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 
 ---
