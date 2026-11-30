@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;

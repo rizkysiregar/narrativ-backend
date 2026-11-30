@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.model.dto;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
 import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
-import com.rizkysiregar.narrativ.model.enums.UserStatus;
+import com.rizkysiregar.narrativ.user.UserStatus;
 
 import java.time.Instant;
 import java.time.LocalDateTime;

@@ -1,9 +1,9 @@
 package com.rizkysiregar.narrativ.service;
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.Role;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.Role;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.service.impl.UserDetailsServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

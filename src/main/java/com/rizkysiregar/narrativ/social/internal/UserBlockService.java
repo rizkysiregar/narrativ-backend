@@ -1,13 +1,13 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.service.ProfileImageUrlResolver;
+import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.chat.internal.ChatBlockSync;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.Paging;

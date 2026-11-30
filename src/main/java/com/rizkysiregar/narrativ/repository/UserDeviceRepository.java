@@ -25,7 +25,7 @@ public interface UserDeviceRepository extends JpaRepository<UserDeviceEntity, UU
      */
     @Query("SELECT d FROM UserDeviceEntity d WHERE d.isActive = true AND d.id > :after AND d.platform IN :platforms "
             + "AND EXISTS (SELECT 1 FROM users u WHERE u.id = d.userId AND u.isDeleted = false "
-            + "AND u.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE) ORDER BY d.id")
+            + "AND u.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE) ORDER BY d.id")
     List<UserDeviceEntity> findBroadcastPage(@Param("after") UUID after, @Param("platforms") Collection<String> platforms,
                                              Pageable pageable);
 

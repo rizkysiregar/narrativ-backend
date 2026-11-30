@@ -3,8 +3,8 @@ package com.rizkysiregar.narrativ.storage.internal;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 

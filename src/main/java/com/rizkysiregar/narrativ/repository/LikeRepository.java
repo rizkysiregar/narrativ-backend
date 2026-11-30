@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
 import com.rizkysiregar.narrativ.model.dto.PostCountDTO;
 import com.rizkysiregar.narrativ.model.entity.LikeEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

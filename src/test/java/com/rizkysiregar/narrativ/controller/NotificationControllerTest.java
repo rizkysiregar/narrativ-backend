@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.entity.NotificationBroadcastEntity;
 import com.rizkysiregar.narrativ.model.enums.BroadcastStatus;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.model.request.BroadcastNotificationRequest;
 import com.rizkysiregar.narrativ.service.AdminBroadcastService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;

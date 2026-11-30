@@ -31,9 +31,9 @@ public interface PostCrudRepository extends JpaRepository<PostEntity, UUID>, Jpa
 
     // other users can interact with a post (like, comment) while it is not deleted, its author is not banned
     // and it is not taken down; a taken down post is still listed (with a status) but nothing new can be added to it
-    @Query("SELECT p FROM PostEntity p WHERE p.id = :id AND p.isDeleted = false AND p.user.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND p.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE")
+    @Query("SELECT p FROM PostEntity p WHERE p.id = :id AND p.isDeleted = false AND p.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND p.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE")
     Optional<PostEntity> findInteractableById(@Param("id") UUID id);
 
-    @Query("SELECT COUNT(p) > 0 FROM PostEntity p WHERE p.id = :id AND p.isDeleted = false AND p.user.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND p.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE")
+    @Query("SELECT COUNT(p) > 0 FROM PostEntity p WHERE p.id = :id AND p.isDeleted = false AND p.user.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND p.moderationStatus = com.rizkysiregar.narrativ.model.enums.ModerationStatus.ACTIVE")
     boolean existsInteractableById(@Param("id") UUID id);
 }

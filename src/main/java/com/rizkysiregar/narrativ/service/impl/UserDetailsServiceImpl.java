@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.service.impl;
 
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;

@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.model.enums.ReportAction;
 import com.rizkysiregar.narrativ.model.enums.ReportReason;
 import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.model.request.AdminReportSearchRequest;
 import com.rizkysiregar.narrativ.model.request.DismissReportRequest;
 import com.rizkysiregar.narrativ.model.request.ResolveReportRequest;

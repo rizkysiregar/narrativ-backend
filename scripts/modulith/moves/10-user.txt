@@ -1,0 +1,40 @@
+# Phase 1, module user. API (module root): what other modules call or pass in: UserManagementService (ban from
+# moderation), ProfileImageUrlResolver, UsernameGenerator, UsernameRules, PublicUserDTO, BanUserRequest, BanMessages,
+# UserStatus, Role. UserEntity goes to user.entity, exposed as a named interface in Phase 2 (D2). Everything else is
+# internal; AuthService's use of AdminCreateUserRequest ends with D16.
+com.rizkysiregar.narrativ.service.UserManagementService -> com.rizkysiregar.narrativ.user.UserManagementService
+com.rizkysiregar.narrativ.service.ProfileImageUrlResolver -> com.rizkysiregar.narrativ.user.ProfileImageUrlResolver
+com.rizkysiregar.narrativ.util.UsernameGenerator -> com.rizkysiregar.narrativ.user.UsernameGenerator
+com.rizkysiregar.narrativ.model.request.constraint.UsernameRules -> com.rizkysiregar.narrativ.user.UsernameRules
+com.rizkysiregar.narrativ.model.dto.PublicUserDTO -> com.rizkysiregar.narrativ.user.PublicUserDTO
+com.rizkysiregar.narrativ.model.request.BanUserRequest -> com.rizkysiregar.narrativ.user.BanUserRequest
+com.rizkysiregar.narrativ.util.BanMessages -> com.rizkysiregar.narrativ.user.BanMessages
+com.rizkysiregar.narrativ.model.enums.UserStatus -> com.rizkysiregar.narrativ.user.UserStatus
+com.rizkysiregar.narrativ.model.enums.Role -> com.rizkysiregar.narrativ.user.Role
+com.rizkysiregar.narrativ.model.entity.UserEntity -> com.rizkysiregar.narrativ.user.entity.UserEntity
+com.rizkysiregar.narrativ.repository.UserRepository -> com.rizkysiregar.narrativ.user.internal.UserRepository
+com.rizkysiregar.narrativ.service.ProfileImageService -> com.rizkysiregar.narrativ.user.internal.ProfileImageService
+com.rizkysiregar.narrativ.model.dto.UserDetailDTO -> com.rizkysiregar.narrativ.user.internal.UserDetailDTO
+com.rizkysiregar.narrativ.model.dto.AdminUserDetailDTO -> com.rizkysiregar.narrativ.user.internal.AdminUserDetailDTO
+com.rizkysiregar.narrativ.model.request.UpdateMyUserRequest -> com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest
+com.rizkysiregar.narrativ.model.request.SetProfileImageRequest -> com.rizkysiregar.narrativ.user.internal.SetProfileImageRequest
+com.rizkysiregar.narrativ.model.request.CreateProfileImageUploadUrlRequest -> com.rizkysiregar.narrativ.user.internal.CreateProfileImageUploadUrlRequest
+com.rizkysiregar.narrativ.model.request.DeleteAccountRequest -> com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest
+com.rizkysiregar.narrativ.model.request.AdminCreateUserRequest -> com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest
+com.rizkysiregar.narrativ.model.request.AdminUpdateUserRequest -> com.rizkysiregar.narrativ.user.internal.AdminUpdateUserRequest
+com.rizkysiregar.narrativ.model.request.AdminUserSearchRequest -> com.rizkysiregar.narrativ.user.internal.AdminUserSearchRequest
+com.rizkysiregar.narrativ.model.request.UnbanUserRequest -> com.rizkysiregar.narrativ.user.internal.UnbanUserRequest
+com.rizkysiregar.narrativ.model.response.ProfileImageUploadUrlResponse -> com.rizkysiregar.narrativ.user.internal.ProfileImageUploadUrlResponse
+com.rizkysiregar.narrativ.controller.UserAccountController -> com.rizkysiregar.narrativ.user.web.UserAccountController
+com.rizkysiregar.narrativ.controller.AdminUserController -> com.rizkysiregar.narrativ.user.web.AdminUserController
+com.rizkysiregar.narrativ.controller.AdminAccountController -> com.rizkysiregar.narrativ.user.web.AdminAccountController
+com.rizkysiregar.narrativ.service.UserManagementServiceTest -> com.rizkysiregar.narrativ.user.UserManagementServiceTest
+com.rizkysiregar.narrativ.service.UserAccountDeletionTest -> com.rizkysiregar.narrativ.user.UserAccountDeletionTest
+com.rizkysiregar.narrativ.service.ProfileImageUrlResolverTest -> com.rizkysiregar.narrativ.user.ProfileImageUrlResolverTest
+com.rizkysiregar.narrativ.util.UsernameGeneratorTest -> com.rizkysiregar.narrativ.user.UsernameGeneratorTest
+com.rizkysiregar.narrativ.model.dto.PublicUserDTOTest -> com.rizkysiregar.narrativ.user.PublicUserDTOTest
+com.rizkysiregar.narrativ.service.ProfileImageServiceTest -> com.rizkysiregar.narrativ.user.internal.ProfileImageServiceTest
+com.rizkysiregar.narrativ.repository.UserRepositoryTest -> com.rizkysiregar.narrativ.user.internal.UserRepositoryTest
+com.rizkysiregar.narrativ.controller.UserAccountControllerTest -> com.rizkysiregar.narrativ.user.web.UserAccountControllerTest
+com.rizkysiregar.narrativ.controller.AdminUserControllerTest -> com.rizkysiregar.narrativ.user.web.AdminUserControllerTest
+com.rizkysiregar.narrativ.controller.AdminAccountControllerTest -> com.rizkysiregar.narrativ.user.web.AdminAccountControllerTest
