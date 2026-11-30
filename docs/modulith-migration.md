@@ -286,7 +286,7 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D15 | `FileController` (`GET /files/presign-url`, uses only `FileStorageService` + `FileAccessPolicy`) goes to `storage`. | accepted 2026-11-30 |
 | D16 | Break `user ↔ identity` with **dependency inversion + events**. `user` defines a port in its API (working name `CredentialsPort`: verify identity by password or Google id token, produce an unusable password hash, encode a password for admin-created/seeded users); `identity` implements it. Refresh-token revocation is no longer called by `user`: `identity` listens to `UserBanned` / `UserDeleted` (and any password change event) with a synchronous after-commit listener. Result: `identity → user` only. Done in Phase 3. | accepted 2026-11-30 |
 | D17 | `UserPrincipal` becomes a **thin principal** in `common.security`: it holds primitive fields (id, username, password hash, role, status, ban reason) instead of a `UserEntity`. `identity` (`UserDetailsServiceImpl`) builds it from the user. Public getters stay the same, so controllers, `JwtFilter`, `RateLimitFilter`, `FileAccessPolicy` keep working unchanged (no caller reads the wrapped entity, checked 2026-11-30). `Role` and `UserStatus` move with it to `common` if the principal needs them, otherwise to `user`. Done in Phase 2. | accepted 2026-11-30, implemented `d6391aa` (`Role`/`UserStatus` stay in `user`: the principal keeps the role name as a string) |
-| D18 | `audit` is a **leaf** module: it depends on no other module, so every module may write audit entries. The admin usernames shown in the audit list are resolved by a read-only query on `users` inside `audit` (read-side exception like D3). No schema change. Done in Phase 2. | accepted 2026-11-30 |
+| D18 | `audit` is a **leaf** module: it depends on no other module, so every module may write audit entries. The admin usernames shown in the audit list are resolved by a read-only query on `users` inside `audit` (read-side exception like D3). No schema change. Done in Phase 2. | accepted 2026-11-30, implemented `5a73f79` |
 | D19 | `notification` may depend on `user`, `social`, `post`, `engagement`, `parameter`, `email`, `audit` (listening to events counts as a dependency). Follower fan-out and block checks ask `social` at send time (data must be current, so it cannot be carried in the event); the pinned-post check asks `post`. No module that `notification` depends on may call `notification`. | accepted 2026-11-30 (technical default) |
 | D20 | `engagement` exposes a small API to record engagement facts from other modules (working name `EngagementRecorder`, wraps `EngagementOutbox.record`) for `moderation`'s `REPORTED` / `REPORT_CLOSED`. It writes in the caller's transaction, so ADR 0001 guarantees stay. The `UNLIKED` rows on account deletion are written by `engagement`'s own synchronous `UserDeleted` listener (D4). | accepted 2026-11-30 (technical default) |
 | D22 | Placement of small shared types found by the dependency scan (2026-11-30): `ModerationStatus` → `post` API (it is a state of posts and comments, read by `engagement`, `feed`, `moderation`); `AdminDates` → `common`; `ImageObject` → `storage`; `GoogleSignInConfigResponse` → `identity`; `KafkaConfig` → `engagement` (it is the engagement topic config and references `EngagementEvent`); `RabbitMQConfig` → `common` (infrastructure only, no module types); `EmailConsumer` (sends the e-mail for `PostCreatedEvent`) → `notification`, so `email` stays a leaf with only `EmailService`; `PostEventPublisher` is split: `publishPostLiked` → `engagement`, post-created and thumbnail publishing stay in `post`; `ChatBlockSync.BlockChanged` → `social.events`, `ChatBlockSync` listens to it. | accepted 2026-11-30 (technical default), placements done in Phase 1, event moves implemented `2087269` |
@@ -363,7 +363,7 @@ ratchet active.
 - [ ] Repositories and implementations go to `internal`; other modules use only the API.
 - [x] Expose `entity` named interfaces only where D2 requires it (`user.entity`, `post.entity`, `engagement.entity`), and the `events` named interfaces of `post`, `engagement` (`0435255`).
 - [x] D17: thin `UserPrincipal` in `common.security`.
-- [ ] D18: `audit` as a leaf (read-only username lookup, no `UserRepository`).
+- [x] D18: `audit` as a leaf (read-only username lookup, no `UserRepository`).
 - [ ] D21: viewer-relative user views and `UserSearchController` to `social`.
 - [ ] D20: `EngagementRecorder` API; `moderation` uses it instead of `EngagementOutbox`.
 - [ ] D19: `notification` consumers use `social`/`post`/`user` APIs instead of their repositories.
@@ -411,7 +411,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2, D18 (`audit` as a leaf), then D23, D21, then the module APIs (`user` first).
+**Next task:** Phase 2, D23 (e-mail change endpoints → `identity`), then D21, then the module APIs (`user` first).
 
 ### Phase 1 module checklist
 
@@ -441,6 +441,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | `a083b9b` | 1061 | baseline (end of Phase 1, D9) |
 | 2026-11-30 | `0435255` | 504 | `entity` and `events` named interfaces (D2) |
 | 2026-11-30 | `2087269` | 481 | D22: `BlockChanged` → `social.events`, `publishPostLiked` → `engagement` |
+| 2026-11-30 | `5a73f79` | 449 | D18: `audit` is a leaf |
 
 ### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
 
@@ -504,6 +505,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 | 2026-11-30 | Phase 2, D22: `BlockChanged` moves from `chat`'s `ChatBlockSync` to `social.events` (new `events` named interface; social publishes, chat listens); `publishPostLiked` moves from `post`'s `PostEventPublisher` to `engagement.internal.PostLikedEventPublisher` (same `@Async` executor, exchange, routing key; test moved, plus a test that a failing publish does not propagate). `post` imports nothing from `engagement`/`feed` any more; `social` nothing from `chat`. `./mvnw clean test`: 1168 run, 0 failed. Violations 504 → 481. | `2087269` |
 | 2026-11-30 | Phase 2, D17: `UserPrincipal` holds plain values (id, username, password hash, role name, deleted, banned, ban reason) instead of `UserEntity`; `identity.internal.UserPrincipals.from(UserEntity)` builds it (`UserDetailsServiceImpl`, tests). Public getters unchanged; not a record so the hash never reaches a `toString`. `common` imports nothing from `user` any more. `UserPrincipalsTest` (4 tests) added. `./mvnw clean test`: 1172 run, 0 failed. Violations unchanged at 481 (`common → user` had stopped counting with the `entity` named interface; now the dependency itself is gone). | `d6391aa` |
+| 2026-11-30 | Phase 2, D18: `AuditLogService` no longer uses `UserRepository`; admin usernames come from `AdminAuditLogRepository.findAdminNames`, a read-only native query on `users` with an interface projection (skipped for an empty page: `IN ()` is invalid SQL). `audit` imports only `common`. New `AdminAuditLogRepositoryTest` (Postgres) and a guard test. `./mvnw clean test`: 1174 run, 0 failed. Violations 481 → 449 (the `audit` cycles are gone). | `5a73f79` |
 
 ---
 
