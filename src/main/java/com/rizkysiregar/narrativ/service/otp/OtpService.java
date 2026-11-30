@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.model.dto.ResetTokenDTO;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.service.email.IEmailService;
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

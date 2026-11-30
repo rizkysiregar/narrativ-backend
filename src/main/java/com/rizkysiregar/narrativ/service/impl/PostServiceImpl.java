@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.service.impl;
 
 
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
-import com.rizkysiregar.narrativ.constant.ObjectStorageTypeGroup;
+import com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;
 import com.rizkysiregar.narrativ.messaging.event.VideoThumbnailRequestedEvent;
@@ -22,11 +22,11 @@ import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
 import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
 import com.rizkysiregar.narrativ.repository.*;
-import com.rizkysiregar.narrativ.service.FileStorageService;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.service.PostService;
 import com.rizkysiregar.narrativ.service.MediaCleanupService;
 import com.rizkysiregar.narrativ.service.ProfileImageUrlResolver;
-import com.rizkysiregar.narrativ.service.UploadedObjectStats;
+import com.rizkysiregar.narrativ.storage.UploadedObjectStats;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.service.feed.RankedFeedService;
 import com.rizkysiregar.narrativ.util.FeedCursor;

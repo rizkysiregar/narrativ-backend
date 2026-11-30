@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.audit.AuditLogService;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -9,8 +11,8 @@ import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
 import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.messaging.outbox.EngagementOutbox;

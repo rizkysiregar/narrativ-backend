@@ -9,7 +9,7 @@ import com.rizkysiregar.narrativ.model.request.ConfirmEmailChangeRequest;
 import com.rizkysiregar.narrativ.model.response.LoginResponse;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.AuthService;
-import com.rizkysiregar.narrativ.service.email.IEmailService;
+import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

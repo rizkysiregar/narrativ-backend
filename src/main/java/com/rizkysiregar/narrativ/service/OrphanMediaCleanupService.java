@@ -1,7 +1,8 @@
 package com.rizkysiregar.narrativ.service;
 
-import com.rizkysiregar.narrativ.constant.ObjectStorageTypeGroup;
-import com.rizkysiregar.narrativ.model.dto.StoredObject;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
+import com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup;
+import com.rizkysiregar.narrativ.storage.StoredObject;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;

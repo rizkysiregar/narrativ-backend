@@ -1,5 +1,6 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.storage.FileStorageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

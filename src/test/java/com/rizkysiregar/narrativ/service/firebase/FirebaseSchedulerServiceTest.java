@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.model.entity.JobExecutionLog;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
 import com.rizkysiregar.narrativ.repository.JobExecutionLogRepository;
 import com.rizkysiregar.narrativ.repository.NotificationTemplateRepository;
-import com.rizkysiregar.narrativ.service.FeatureFlagService;
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

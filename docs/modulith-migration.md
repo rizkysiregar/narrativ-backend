@@ -403,7 +403,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** move module `email` (next in the Phase 1 order), on branch `refactor/modulith-email`.
+**Next task:** move module `social` (next in the Phase 1 order; first of the core modules), on branch `refactor/modulith-social`.
 
 ### Phase 1 module checklist
 
@@ -411,12 +411,12 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 |---|---|---|---|
 | common | ☑ | ☑ | `6ce6db8` (move), `a92e86c` (open module) |
 | legal | ☑ | ☑ | `12f331f` |
-| email | ☐ | ☐ | |
-| storage | ☐ | ☐ | |
-| audit | ☐ | ☐ | |
-| parameter | ☐ | ☐ | |
-| chat | ☐ | ☐ | |
-| metrics | ☐ | ☐ | |
+| email | ☑ | ☑ | `a154328` |
+| storage | ☑ | ☑ | `6eaa1df` |
+| audit | ☑ | ☑ | `c2d8723` |
+| parameter | ☑ | ☑ | `1da59f7` |
+| chat | ☑ | ☑ | `c0d4295` |
+| metrics | ☑ | ☑ | `af27b65` |
 | social | ☐ | ☐ | |
 | user | ☐ | ☐ | |
 | identity | ☐ | ☐ | |
@@ -445,6 +445,13 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 0 done: ADR 0002, `.git-blame-ignore-revs`, README notes. Exit criterion met (`./mvnw test` green with `ModularityTests` printing the model). | `a12b75b` |
 | 2026-11-30 | Phase 1, `common`: 45 main classes + 18 tests moved into `common/{web,exception,constant,i18n,config,security,messaging,validation,util}` (layout per §3.4 + D22; `UserPrincipal` moved whole, its thinning is D17). `common` declared `OPEN`. `./mvnw clean test`: 1164 run, 0 failed, 1 skipped, JaCoCo gate passes. Modulith: 2534 → 3391 after the move (expected, D9) → **2344** after `OPEN`. The only `common → other module` violations left are 12 references of `UserPrincipal` to `UserEntity`/`UserStatus`/`Role` (D17, §3.5). | `6ce6db8`, `a92e86c` |
 | 2026-11-30 | Phase 1, `legal`: `LegalController` → `legal.web`, `LegalPageService` (+ test) → `legal.internal`. `LegalPagesSecurityTest` stays with `SecurityConfig` (moves with `identity`). `./mvnw clean test`: 1164 run, 0 failed, 1 skipped. Modulith violations unchanged at 2344. | `12f331f` |
+| 2026-11-30 | Phase 1, `email`: `IEmailService` → `email` (API), `EmailService` + tests → `email.internal`; `EmailConsumer` stays for `notification` (D22). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2344 → 2336. | `a154328` |
+| 2026-11-30 | Phase 1, `storage`: API in `storage`: `FileStorageService` and the types in its signatures (`UploadedObjectStats`, `ObjectStorageTypeGroup`, `ObjectStat`, `StoredObject`, `PresignedUploadForm`, `ImageObject`); `FileStorageServiceImpl`, `FileAccessPolicy`, `MinioConfig` → `storage.internal`; `FileController`, `FileUrlResponse` → `storage.web` (D15). `FileControllerTest` found the envelope scope bug (D25). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2336 → 2300. | `6eaa1df` |
+| 2026-11-30 | Phase 1, `audit`: API in `audit`: `AuditLogService`, `AdminAuditAction`, `AuditTargetType`, and the types in its search signature (`AdminAuditLogDTO`, `AuditLogSearchRequest`); entity + repository → `audit.internal`; `AdminAuditLogController` → `audit.web`. Its read of `UserRepository` stays until D18. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2300 → 2222. | `c2d8723` |
+| 2026-11-30 | Phase 1, `parameter`: API in `parameter`: `FeatureFlagService` (used by `chat` and `notification`); `ParameterService`, `AdminParameterService`, entity, repository, admin DTO/requests → `parameter.internal`; `AdminParameterController`, `ClientConfigController`, `ClientConfigResponse` → `parameter.web`. `RankedFeedService` still reads `ParameterRepository`/`ParameterEntity` directly (Phase 2 API). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2222 → 2155. | `1da59f7` |
+| 2026-11-30 | Phase 1, `chat`: Everything in `chat.internal` (services, `MarpokatClient`, `MarpokatProperties`, responses) except `ChatController` → `chat.web`; no API yet. `UserBlockService` still publishes `ChatBlockSync.BlockChanged` (event type moves to `social.events`, D22). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2155 → 2144. | `c0d4295` |
+| 2026-11-30 | Test support: `PostgresRepositoryTest` and `RepositoryTestData` moved from the test `repository` package to `support` and made public, so repository tests can live in their modules (needed by `AdminMetricsRepositoryTest`). `./mvnw clean test`: 1166 run, 136 repository tests ran. | `d54b7a1` |
+| 2026-11-30 | Phase 1, `metrics`: Everything in `metrics.internal` (service, read-side repository, DTOs, enums) except `AdminMetricsController` → `metrics.web`; no API (D3). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2144 → 2074. | `af27b65` |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 
 ---

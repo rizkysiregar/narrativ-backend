@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.model.response;
 
-import com.rizkysiregar.narrativ.model.dto.PresignedUploadForm;
+import com.rizkysiregar.narrativ.storage.PresignedUploadForm;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

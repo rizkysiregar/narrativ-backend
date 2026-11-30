@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.model.entity.JobExecutionLog;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
 import com.rizkysiregar.narrativ.repository.JobExecutionLogRepository;
 import com.rizkysiregar.narrativ.repository.NotificationTemplateRepository;
-import com.rizkysiregar.narrativ.service.FeatureFlagService;
+import com.rizkysiregar.narrativ.parameter.FeatureFlagService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.PageRequest;

@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.model.response;
 
-import com.rizkysiregar.narrativ.model.dto.PresignedUploadForm;
+import com.rizkysiregar.narrativ.storage.PresignedUploadForm;
 
 /**
  * Where to upload a new profile picture. {@code uploadForm} (presigned POST, refused by storage above 2 MB) is

@@ -1,0 +1,16 @@
+# Phase 1, module storage (leaf). API: the service and the types in its signatures.
+com.rizkysiregar.narrativ.service.FileStorageService -> com.rizkysiregar.narrativ.storage.FileStorageService
+com.rizkysiregar.narrativ.service.UploadedObjectStats -> com.rizkysiregar.narrativ.storage.UploadedObjectStats
+com.rizkysiregar.narrativ.constant.ObjectStorageTypeGroup -> com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup
+com.rizkysiregar.narrativ.model.dto.ObjectStat -> com.rizkysiregar.narrativ.storage.ObjectStat
+com.rizkysiregar.narrativ.model.dto.StoredObject -> com.rizkysiregar.narrativ.storage.StoredObject
+com.rizkysiregar.narrativ.model.dto.PresignedUploadForm -> com.rizkysiregar.narrativ.storage.PresignedUploadForm
+com.rizkysiregar.narrativ.model.dto.ImageObject -> com.rizkysiregar.narrativ.storage.ImageObject
+com.rizkysiregar.narrativ.service.impl.FileStorageServiceImpl -> com.rizkysiregar.narrativ.storage.internal.FileStorageServiceImpl
+com.rizkysiregar.narrativ.service.FileAccessPolicy -> com.rizkysiregar.narrativ.storage.internal.FileAccessPolicy
+com.rizkysiregar.narrativ.config.MinioConfig -> com.rizkysiregar.narrativ.storage.internal.MinioConfig
+com.rizkysiregar.narrativ.controller.FileController -> com.rizkysiregar.narrativ.storage.web.FileController
+com.rizkysiregar.narrativ.model.response.FileUrlResponse -> com.rizkysiregar.narrativ.storage.web.FileUrlResponse
+com.rizkysiregar.narrativ.service.FileStorageServiceTest -> com.rizkysiregar.narrativ.storage.internal.FileStorageServiceTest
+com.rizkysiregar.narrativ.service.FileAccessPolicyTest -> com.rizkysiregar.narrativ.storage.internal.FileAccessPolicyTest
+com.rizkysiregar.narrativ.controller.FileControllerTest -> com.rizkysiregar.narrativ.storage.web.FileControllerTest

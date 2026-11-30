@@ -1,8 +1,9 @@
 package com.rizkysiregar.narrativ.service;
 
+import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.model.dto.GoogleUserInfo;
-import com.rizkysiregar.narrativ.model.enums.AdminAuditAction;
-import com.rizkysiregar.narrativ.model.enums.AuditTargetType;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.model.enums.Role;
 import com.rizkysiregar.narrativ.model.enums.UserStatus;
 import com.rizkysiregar.narrativ.model.request.*;

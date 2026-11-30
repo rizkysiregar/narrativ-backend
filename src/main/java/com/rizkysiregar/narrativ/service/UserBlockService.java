@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.repository.FollowRepository;
 import com.rizkysiregar.narrativ.repository.UserBlockRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.service.chat.ChatBlockSync;
+import com.rizkysiregar.narrativ.chat.internal.ChatBlockSync;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.Paging;
 import lombok.RequiredArgsConstructor;

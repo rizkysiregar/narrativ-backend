@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.support.RepositoryTestData;
+import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
 import org.junit.jupiter.api.BeforeEach;
