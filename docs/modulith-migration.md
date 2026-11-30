@@ -295,6 +295,10 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D25 | **The response envelope applies to every controller of the application, not to one package.** Found while moving `storage` (2026-11-30): `CustomResponseAdvise` was `@RestControllerAdvice(basePackages = "com.rizkysiregar.narrativ.controller")` and `ResponseEnvelopeCustomizer` (OpenAPI) used the same string, so a controller moved to `<module>.web` lost the `{code, message, data}` envelope (caught by `FileControllerTest`). The PR #98 move of `LegalController` was affected only in the OpenAPI document (its `default`/error responses disappeared); at runtime it returns `ResponseEntity<String>`, which is never wrapped, and the error handler is global. Scope is now `basePackageClasses = NarrativApplication.class` and `APPLICATION_PACKAGE` for the customizer: the same set of controllers as before the migration (all of them lived in `controller`), and robust to moves. Guarded by `ResponseEnvelopeScopeTest` (fails with the old scope). | accepted 2026-11-30, implemented before the `email` PR |
 | D26 | Delete `CachedBodyHttpServletRequest` (moved into `common.security` in Phase 1): no class has used it since the request body caching of the early auth code was removed. | accepted 2026-11-30, implemented `cc6920e` |
 | D27 | The user API (`UserQueries.searchActive`) keeps the existing native SQL of the user search, which excludes blocked users with `NOT EXISTS` on the social module's `user_blocks` table. Rewriting it to take excluded ids (`NOT IN`) would change tested, index-tuned SQL only for structure; the dependency is on a table, not on social's code. Revisit if social's schema changes. The simpler search (`findActive`) does take excluded ids from social. | accepted 2026-11-30, implemented `1a1eee1` |
+| D28 | **`post` API.** `post.PostQueries` (read, for engagement, notification, moderation, feed): `findById`, `findInteractableById`, `existsInteractableById`, `findAuthorIdById`, `getReferenceById`, media of one post and of several posts. `post.PostCommands` (writes that other modules trigger, executed by `post` itself): `setPinnedComment(postId, commentId)` for engagement's pin/unpin, `takeDown`, `restore`, `hardDelete` (post + media rows; object storage cleanup after commit as today) for moderation. `PostCrudRepository`/`PostMediaRepository` become internal. | accepted 2026-11-30 (commands in the owning module) |
+| D29 | **`engagement` API.** `engagement.EngagementQueries` (read, for feed, moderation, notification): like/comment counts per post and for several posts, liked post ids of a viewer, whether a user liked a post, a comment by id. `engagement.EngagementRecorder` (D20). `engagement.CommentCommands` for moderation: `takeDown`/`restore` a comment, `deleteAllOfPost` (likes and comments of a post, with their outbox facts) used before `PostCommands.hardDelete` in the same transaction. `LikeRepository`/`CommentRepository`/`EngagementOutbox` become internal. | accepted 2026-11-30 (commands in the owning module) |
+| D30 | **Admin search lists** (`AdminContentModerationService.searchPosts`/`searchComments`, `Specification`s over posts and comments): the owning module offers the query with a criteria record in its API (`PostQueries.searchForAdmin(criteria, pageable)`, `EngagementQueries.searchCommentsForAdmin(...)`); moderation maps the result to its admin DTOs. Alternative: a D3-style read-side exception (moderation reads the published entities with its own read-only repositories). See §11. | accepted 2026-11-30 (option A: the owning module offers the admin query) |
+| D31 | **`parameter` API and the D3 read queries.** `parameter.ParameterQueries.valuesByKeyPrefix(prefix)` returns key → value (no entity) for feed's ranking settings. `metrics` gets its own read-only queries for the comment count and reports by status in `AdminMetricsRepository` (D3), instead of `CommentRepository`/`ReportRepository`. | accepted 2026-11-30 (technical default) |
 | D21 | Viewer-relative views of other users (public profile by id/username, user search; they hide users blocked either way) move from `AuthService` to **`social`**, together with `UserSearchController`. `user` keeps only the own account and admin management. HTTP paths do not change. Done in Phase 2. | accepted 2026-11-30, implemented `d432264` |
 
 ---
@@ -358,34 +362,44 @@ ratchet active.
 
 ### Phase 2 – Module APIs
 
-- [ ] For each module, define its API in the module root (facade/query interfaces + DTOs). Start with
-      `user` (`UserLookup`/`UserQueries` replacing the 23 direct `UserRepository` users) and `social`
-      (`BlockQueries.isBlockedEitherWay`, `FollowQueries`).
-  - [x] `user`: `UserQueries` + `UserAccounts` (see log).
-  - [x] `social`: `BlockQueries` + `FollowQueries` (see log).
-  - [ ] `post`, `engagement` (D20), `parameter`, D3 read queries.
-- [ ] Repositories and implementations go to `internal`; other modules use only the API.
-- [x] Expose `entity` named interfaces only where D2 requires it (`user.entity`, `post.entity`, `engagement.entity`), and the `events` named interfaces of `post`, `engagement` (`0435255`).
-- [x] D17: thin `UserPrincipal` in `common.security`.
-- [x] D18: `audit` as a leaf (read-only username lookup, no `UserRepository`).
-- [x] D21: viewer-relative user views and `UserSearchController` to `social`.
-- [ ] D20: `EngagementRecorder` API; `moderation` uses it instead of `EngagementOutbox`.
-- [ ] D19: `notification` consumers use `social`/`post`/`user` APIs instead of their repositories.
-- [ ] Ratchet down after every module.
+Done (details in §7 Log):
+- [x] `entity` named interfaces (`user`, `post`, `engagement`) and `events` (`post`, `engagement`, `social`) (D2).
+- [x] D22, D17, D18, D23, D21.
+- [x] `user` API: `UserQueries`, `UserAccounts` (D27 for the search SQL).
+- [x] `social` API: `BlockQueries`, `FollowQueries`.
 
-Exit: no module references another module's `internal` package (only remaining violations are cycles handled in
-Phase 3).
+Remaining, in this order (one PR each; lower the ratchet after each):
+- [ ] **2a `parameter` + D3** (D31): `ParameterQueries` for feed; `metrics` own read queries. Small, warms up the pattern.
+- [ ] **2b `post` API** (D28): `PostQueries` + `PostCommands`; switch engagement (incl. pin/unpin), notification, feed,
+      moderation (takedown/restore/hard delete). Depends on D30 for the admin post list.
+- [ ] **2c `engagement` API** (D29, D20): `EngagementQueries`, `EngagementRecorder`, `CommentCommands`; switch feed,
+      notification, moderation. Depends on D30 for the admin comment list.
+- [ ] **2d D19 check**: `notification` uses only APIs of `user`, `social`, `post`, `engagement` (expected done by 2b/2c).
+- [ ] **2e** Repositories and implementations of every module are internal; no class outside a module uses them,
+      except the ones Phase 3 removes (listed below).
+- [ ] **2f** Record the remaining violations; they must all belong to Phase 3.
+
+Not in Phase 2 (Phase 3 removes them): `UserManagementService` → post/engagement/social/moderation/notification
+repositories (D4), `UserManagementService` → `AuthService` and `AuthService` → `AdminCreateUserRequest` (D16),
+engagement/social → `NotificationInboxService`/`ActivityEventPublisher` (events). At the end of Phase 2 that is about
+100 non-exposed violations plus the cycles (40 today).
+
+Exit: every remaining violation is one of the Phase 3 items above.
 
 ### Phase 3 – Break cycles with events
 
-- [ ] Add `spring-modulith-starter-jpa`; Flyway `V24__event_publication.sql` (schema from the Modulith reference docs
-      for the chosen version); disable Modulith schema initialization.
-- [ ] `user.events`: `UserDeleted`, `UserBanned`, `UserUnbanned`; split `UserManagementService` (record split in D4).
-- [ ] D16: `CredentialsPort` in `user`, implemented by `identity`; token revocation via user events.
-- [ ] `moderation`: remove calls from `user` back into `ReportClosingService`; react to user events instead.
-- [ ] `engagement`/`social` → `notification`: replace direct `NotificationInboxService` calls with events.
-- [ ] Move `UserBlockService` → `ChatBlockSync` event into `social.events`.
-- [ ] Integration tests with `Scenario` (`@ApplicationModuleTest`) for each new event flow.
+- [ ] **3a** Add `spring-modulith-starter-jpa`; Flyway `V24__event_publication.sql` (schema from the Modulith
+      reference docs for 2.0.10); disable Modulith schema initialization (D5).
+- [ ] **3b** Fill the D4 table: for each side effect of account deletion and ban (posts, comments, likes + `UNLIKED`
+      outbox rows, follows, blocks, report closing, devices, media files, chat, token revocation) decide
+      *synchronous in the transaction* vs. *after commit* and write it into D4 before coding.
+- [ ] **3c** `user.events`: `UserDeleted`, `UserBanned`, `UserUnbanned`; split `UserManagementService`; each module
+      handles its own cleanup (post, engagement, social, moderation, notification, chat).
+- [ ] **3d** D16: `CredentialsPort` in `user`, implemented by `identity`; token revocation via the user events.
+- [ ] **3e** engagement/social → notification: application events instead of direct `NotificationInboxService` and
+      `ActivityEventPublisher` calls (D6, D19).
+- [x] ~~Move `UserBlockService` → `ChatBlockSync` event into `social.events`~~ (done in Phase 2 with D22).
+- [ ] **3f** Integration tests with `Scenario` (`@ApplicationModuleTest`) for each new event flow.
 
 Exit: `ApplicationModules.detectViolations()` is empty.
 
@@ -414,8 +428,23 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 
 ## 7. Progress
 
+### Status at a glance (2026-11-30)
+
+| Phase | State | Result | PRs |
+|---|---|---|---|
+| 0 – Setup | done | Modulith 2.0.10, informational test, ADR 0002, D24 guard | (direct commits) |
+| 1 – Package-by-feature | done | 16 modules, no layer package left; ratchet at 1061 | #97–#116 |
+| 2 – Module APIs | **in progress** | named interfaces, D17/D18/D21/D22/D23, `user` and `social` APIs; violations 1061 → **252** | #117–#124 |
+| 3 – Events | not started | | |
+| 4 – Lock it in | not started | | |
+
+Build on `refactor/spring-modulith` (`8d798f8`): 1178 tests, 0 failed; line coverage 91.4% with Docker, 90.6% without
+(gate 0.90). `master` has not moved since the branch was cut. Violations: 2534 (layers) → 1061 (end of Phase 1) →
+252 now (212 non-exposed, 40 cycles).
+
+
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2, the `post` API (`PostCrudRepository`/`PostMediaRepository` used by moderation, engagement, notification, feed), `engagement` (D20 `EngagementRecorder`, like/comment queries for feed and moderation), `parameter` (feed), the D3 read queries (`metrics`).
+**Next task:** Phase 2 step 2a (`parameter` API for feed, D3 read queries for `metrics`; D31).
 
 ### Phase 1 module checklist
 
@@ -518,6 +547,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Phase 2, D21: `getUserById`, `getUserByUsername`, `search`, `searchUsers` (+ `toPublicUser`) move from `AuthService` to `social.internal.PublicUserService` (`UserRepository`, `UserBlockRepository`, `ProfileImageUrlResolver`); `UserSearchController` uses it; `UserSearchRequest` → `social.internal`. `AuthService` drops `UserBlockRepository` and `ProfileImageUrlResolver`: `identity` imports nothing from `social`. Tests split by the method they call: `AuthServiceTest` 52 = 40 + 12 (`PublicUserServiceTest`). `./mvnw clean test`: 1174 run, 0 failed. Violations 431 → 400. | `d432264` |
 | 2026-11-30 | Phase 2, `user` API: `user.UserQueries` (read: `findById`, `findActiveById`, `findActiveByUsername`, `findAllById`, `getReferenceById`, `findReferencedProfileImages`, `findActive`, `searchActive`) and `user.UserAccounts extends UserQueries` (for `identity`: `findByUsername`, `findByEmail`, `findByGoogleId`, `existsByEmailAndIdNot`, `save`), implemented by `user.internal.UserAccountsImpl`. 21 classes in 8 modules switched from `UserRepository` (same method names); the search `Specification` moved into `user` as `findActive` (its two tests moved to `UserAccountsImplTest`, plus exclusion and delegation tests); `searchActive` keeps its SQL (D27). No class outside `user` uses `UserRepository`. `./mvnw clean test`: 1177 run, 0 failed; without Docker line coverage 90.58%. Violations 400 → 291. | `1a1eee1` |
 | 2026-11-30 | Phase 2, `social` API: `social.BlockQueries` (`existsBetween`, `findRelatedUserIds`) and `social.FollowQueries` (`existsActiveFollow`, follower pages, `findFollowedIdsAmong`, counts), implemented by `social.internal.SocialQueriesImpl`; 8 classes in chat, engagement, feed, notification switched (same method names) + `SocialQueriesImplTest`. `UserManagementService` keeps `deleteAllByUserId`/counts on the repositories until D4 (Phase 3). `./mvnw clean test`: 1178 run, 0 failed. Violations 291 → 252. | `d4df742` |
+| 2026-11-30 | Checkpoint: #118–#124 merged (tree identical to the tested tip; 1178 tests green on the integration branch). Plan tidied: status table, Phase 2 split into steps 2a–2f from a fresh inventory of cross-module repository use, Phase 3 made concrete, D28–D31 proposed, then decided with the owner the same day (D28/D29 commands in the owning module, D30 option A, D31 technical default). | #125 |
 
 ---
 
@@ -601,5 +631,7 @@ None open. Resolved on 2026-11-30:
 | Public profile / user search (in `AuthService`) | D21 |
 | Phase 1 moves vs. ratchet | D9 (revised) |
 | `post ↔ engagement` cycle through `PostFeedResponse` counts | D12 (extended: post detail to `feed`) |
+| D30: who owns the admin search lists over posts and comments? | D30 (the owning module, criteria record in its API) |
+| D28/D29: commands or events for writes other modules trigger? | D28, D29 (commands in the owning module; events stay for Phase 3 side effects) |
 
 Add new questions here as they come up; move them to §5 once decided.
