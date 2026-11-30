@@ -298,7 +298,7 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D28 | **`post` API.** `post.PostQueries` (read, for engagement, notification, moderation, feed): `findById`, `findInteractableById`, `existsInteractableById`, `findAuthorIdById`, `getReferenceById`, media of one post and of several posts. `post.PostCommands` (writes that other modules trigger, executed by `post` itself): `setPinnedComment(postId, commentId)` for engagement's pin/unpin, `takeDown`, `restore`, `hardDelete` (post + media rows; object storage cleanup after commit as today) for moderation. `PostCrudRepository`/`PostMediaRepository` become internal. | accepted 2026-11-30 (commands in the owning module) |
 | D29 | **`engagement` API.** `engagement.EngagementQueries` (read, for feed, moderation, notification): like/comment counts per post and for several posts, liked post ids of a viewer, whether a user liked a post, a comment by id. `engagement.EngagementRecorder` (D20). `engagement.CommentCommands` for moderation: `takeDown`/`restore` a comment, `deleteAllOfPost` (likes and comments of a post, with their outbox facts) used before `PostCommands.hardDelete` in the same transaction. `LikeRepository`/`CommentRepository`/`EngagementOutbox` become internal. | accepted 2026-11-30 (commands in the owning module) |
 | D30 | **Admin search lists** (`AdminContentModerationService.searchPosts`/`searchComments`, `Specification`s over posts and comments): the owning module offers the query with a criteria record in its API (`PostQueries.searchForAdmin(criteria, pageable)`, `EngagementQueries.searchCommentsForAdmin(...)`); moderation maps the result to its admin DTOs. Alternative: a D3-style read-side exception (moderation reads the published entities with its own read-only repositories). See §11. | accepted 2026-11-30 (option A: the owning module offers the admin query) |
-| D31 | **`parameter` API and the D3 read queries.** `parameter.ParameterQueries.valuesByKeyPrefix(prefix)` returns key → value (no entity) for feed's ranking settings. `metrics` gets its own read-only queries for the comment count and reports by status in `AdminMetricsRepository` (D3), instead of `CommentRepository`/`ReportRepository`. | accepted 2026-11-30 (technical default) |
+| D31 | **`parameter` API and the D3 read queries.** `parameter.ParameterQueries.valuesByKeyPrefix(prefix)` returns key → value (no entity) for feed's ranking settings. `metrics` gets its own read-only queries for the comment count and reports by status in `AdminMetricsRepository` (D3), instead of `CommentRepository`/`ReportRepository`. | accepted 2026-11-30 (technical default), implemented `10233af` |
 | D21 | Viewer-relative views of other users (public profile by id/username, user search; they hide users blocked either way) move from `AuthService` to **`social`**, together with `UserSearchController`. `user` keeps only the own account and admin management. HTTP paths do not change. Done in Phase 2. | accepted 2026-11-30, implemented `d432264` |
 
 ---
@@ -369,7 +369,7 @@ Done (details in §7 Log):
 - [x] `social` API: `BlockQueries`, `FollowQueries`.
 
 Remaining, in this order (one PR each; lower the ratchet after each):
-- [ ] **2a `parameter` + D3** (D31): `ParameterQueries` for feed; `metrics` own read queries. Small, warms up the pattern.
+- [x] **2a `parameter` + D3** (D31): `ParameterQueries` for feed; `metrics` own read queries. Small, warms up the pattern.
 - [ ] **2b `post` API** (D28): `PostQueries` + `PostCommands`; switch engagement (incl. pin/unpin), notification, feed,
       moderation (takedown/restore/hard delete). Depends on D30 for the admin post list.
 - [ ] **2c `engagement` API** (D29, D20): `EngagementQueries`, `EngagementRecorder`, `CommentCommands`; switch feed,
@@ -444,7 +444,7 @@ Build on `refactor/spring-modulith` (`8d798f8`): 1178 tests, 0 failed; line cove
 
 
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2 step 2a (`parameter` API for feed, D3 read queries for `metrics`; D31).
+**Next task:** Phase 2 step 2b: `post` API (D28 + D30): `PostQueries` + `PostCommands`; switch engagement (incl. pin/unpin), notification, feed, moderation.
 
 ### Phase 1 module checklist
 
@@ -479,6 +479,7 @@ Build on `refactor/spring-modulith` (`8d798f8`): 1178 tests, 0 failed; line cove
 | 2026-11-30 | `d432264` | 400 | D21: public profile and user search → `social` |
 | 2026-11-30 | `1a1eee1` | 291 | `user` API (`UserQueries`, `UserAccounts`) |
 | 2026-11-30 | `d4df742` | 252 | `social` API (`BlockQueries`, `FollowQueries`) |
+| 2026-11-30 | `10233af` | 238 | 2a: `ParameterQueries`, `metrics` read queries (D31) |
 
 ### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
 
@@ -548,6 +549,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Phase 2, `user` API: `user.UserQueries` (read: `findById`, `findActiveById`, `findActiveByUsername`, `findAllById`, `getReferenceById`, `findReferencedProfileImages`, `findActive`, `searchActive`) and `user.UserAccounts extends UserQueries` (for `identity`: `findByUsername`, `findByEmail`, `findByGoogleId`, `existsByEmailAndIdNot`, `save`), implemented by `user.internal.UserAccountsImpl`. 21 classes in 8 modules switched from `UserRepository` (same method names); the search `Specification` moved into `user` as `findActive` (its two tests moved to `UserAccountsImplTest`, plus exclusion and delegation tests); `searchActive` keeps its SQL (D27). No class outside `user` uses `UserRepository`. `./mvnw clean test`: 1177 run, 0 failed; without Docker line coverage 90.58%. Violations 400 → 291. | `1a1eee1` |
 | 2026-11-30 | Phase 2, `social` API: `social.BlockQueries` (`existsBetween`, `findRelatedUserIds`) and `social.FollowQueries` (`existsActiveFollow`, follower pages, `findFollowedIdsAmong`, counts), implemented by `social.internal.SocialQueriesImpl`; 8 classes in chat, engagement, feed, notification switched (same method names) + `SocialQueriesImplTest`. `UserManagementService` keeps `deleteAllByUserId`/counts on the repositories until D4 (Phase 3). `./mvnw clean test`: 1178 run, 0 failed. Violations 291 → 252. | `d4df742` |
 | 2026-11-30 | Checkpoint: #118–#124 merged (tree identical to the tested tip; 1178 tests green on the integration branch). Plan tidied: status table, Phase 2 split into steps 2a–2f from a fresh inventory of cross-module repository use, Phase 3 made concrete, D28–D31 proposed, then decided with the owner the same day (D28/D29 commands in the owning module, D30 option A, D31 technical default). | #125 |
+| 2026-11-30 | Phase 2, step 2a (D31): `parameter.ParameterQueries.valuesByKeyPrefix` (key → value, no entity) replaces `RankedFeedService`'s use of `ParameterRepository`/`ParameterEntity`; `AdminMetricsRepository.countComments()` and `countReportsByStatus(String)` (read-only native SQL on `comments` and `reports`) replace `CommentRepository`/`ReportRepository` in `AdminMetricsService`. New tests: `ParameterQueriesImplTest` (2), two Postgres tests in `AdminMetricsRepositoryTest`. `./mvnw clean test`: 1182 run, 0 failed. Violations 252 → 238. | `10233af` |
 
 ---
 
