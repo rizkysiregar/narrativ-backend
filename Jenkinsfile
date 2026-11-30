@@ -38,9 +38,17 @@ pipeline {
                     # the build container is thrown away (--rm), so a repository inside it is downloaded again on every
                     # build. JENKINS_HOME is shared with it through --volumes-from, so the cache lives there and stays.
                     MAVEN_REPO="${JENKINS_HOME:-/tmp}/.m2/repository"
+                    # The repository tests start a PostgreSQL container (Testcontainers) through the Docker socket this
+                    # container gets with --volumes-from. That container runs on the host, next to this one, so from in here
+                    # it is reached at the host and not at localhost: --add-host gives the host a name and
+                    # TESTCONTAINERS_HOST_OVERRIDE tells Testcontainers to use it. Its containers have random names and
+                    # ports, and only those of the build itself are removed afterwards. To turn these tests off, add
+                    # -Dnarrativ.docker-tests=false to the mvn command.
                     docker run --rm \\
                       --user "$(id -u):$(id -g)" \\
                       --volumes-from "${JENKINS_CONTAINER_ID:-$HOSTNAME}" \\
+                      --add-host=host.docker.internal:host-gateway \\
+                      --env TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \\
                       --workdir "$WORKSPACE" \\
                       "$MAVEN_IMAGE" \\
                       mvn -B -ntp -Dmaven.repo.local="$MAVEN_REPO" clean test

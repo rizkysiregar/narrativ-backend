@@ -1,5 +1,7 @@
 package com.rizkysiregar.narrativ.repository;
 
+import com.rizkysiregar.narrativ.support.DockerTestsCondition;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -16,8 +18,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * Spring keeps the cached context, which then points at a port nobody listens on any more. It is started when the
  * first context is built, so a run without Docker skips these tests (nothing is started) instead of failing them;
  * the Testcontainers reaper removes the container when the JVM ends.
+ * <p>
+ * {@code -Dnarrativ.docker-tests=false} turns them off, see {@link DockerTestsCondition}.
  */
 @DataJpaTest
+@ExtendWith(DockerTestsCondition.class)
 @Testcontainers(disabledWithoutDocker = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = {
