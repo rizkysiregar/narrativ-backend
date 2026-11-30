@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.identity.internal;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class UserDetailsServiceImplTest {
 
     @Mock
-    private UserRepository userRepository;
+    private UserAccounts userAccounts;
 
     @InjectMocks
     private UserDetailsServiceImpl service;
@@ -40,7 +40,7 @@ class UserDetailsServiceImplTest {
     @Test
     void loadsTheUserByUsernameAsAPrincipalWithItsRole() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findByUsername("budi")).thenReturn(Optional.of(user(id)));
+        when(userAccounts.findByUsername("budi")).thenReturn(Optional.of(user(id)));
 
         UserDetails details = service.loadUserByUsername("budi");
 
@@ -52,7 +52,7 @@ class UserDetailsServiceImplTest {
 
     @Test
     void anUnknownUsernameIsRefusedWithTheSameMessageAsAWrongPassword() {
-        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+        when(userAccounts.findByUsername("ghost")).thenReturn(Optional.empty());
 
         UsernameNotFoundException error = assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername("ghost"));
 
@@ -63,7 +63,7 @@ class UserDetailsServiceImplTest {
     @Test
     void loadsTheUserByIdForTheSubjectOfAnAccessToken() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findById(id)).thenReturn(Optional.of(user(id)));
+        when(userAccounts.findById(id)).thenReturn(Optional.of(user(id)));
 
         assertEquals(id, service.loadUserById(id).getUserId());
     }
@@ -71,7 +71,7 @@ class UserDetailsServiceImplTest {
     @Test
     void anUnknownIdIsRefusedTheSameWay() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findById(id)).thenReturn(Optional.empty());
+        when(userAccounts.findById(id)).thenReturn(Optional.empty());
 
         UsernameNotFoundException error = assertThrows(UsernameNotFoundException.class, () -> service.loadUserById(id));
 

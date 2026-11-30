@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PostLikeConsumer {
 
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final FirebaseNotificationService notificationService;
     private final PushTextResolver textResolver;
     private final EventDeduplicator deduplicator;
@@ -47,7 +47,7 @@ public class PostLikeConsumer {
         if (event.getPostOwnerId().equals(event.getLikerId())) {
             return;
         }
-        UserEntity owner = userRepository.findById(event.getPostOwnerId()).orElse(null);
+        UserEntity owner = userQueries.findById(event.getPostOwnerId()).orElse(null);
         if (owner == null || owner.isDeleted() || owner.getStatus() != UserStatus.ACTIVE) {
             log.debug("POST.LIKE.PUSH.SKIPPED reason=owner_unavailable ownerId={}", event.getPostOwnerId());
             return;

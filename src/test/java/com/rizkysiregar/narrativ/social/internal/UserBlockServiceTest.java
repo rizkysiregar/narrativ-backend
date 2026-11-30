@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +31,7 @@ class UserBlockServiceTest {
     @Mock
     private UserBlockRepository userBlockRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private FollowRepository followRepository;
     @Mock
@@ -47,7 +47,7 @@ class UserBlockServiceTest {
 
     @Test
     void blockStoresTheBlockAndEndsFollowsInBothDirections() {
-        when(userRepository.findActiveById(targetId)).thenReturn(Optional.of(new UserEntity()));
+        when(userQueries.findActiveById(targetId)).thenReturn(Optional.of(new UserEntity()));
 
         assertEquals(Operation.CREATED, service.block(blockerId, targetId));
 
@@ -68,7 +68,7 @@ class UserBlockServiceTest {
 
     @Test
     void cannotBlockAnInactiveOrUnknownUser() {
-        when(userRepository.findActiveById(targetId)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(targetId)).thenReturn(Optional.empty());
 
         BusinessException e = assertThrows(BusinessException.class, () -> service.block(blockerId, targetId));
 

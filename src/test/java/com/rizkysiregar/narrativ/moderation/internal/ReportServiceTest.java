@@ -23,7 +23,7 @@ import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -81,7 +81,7 @@ class ReportServiceTest {
     @Mock
     private CommentRepository commentRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private AdminContentModerationService moderationService;
     @Mock
@@ -172,7 +172,7 @@ class ReportServiceTest {
         CommentEntity myComment = comment(me, post(user("other")));
         when(commentRepository.findById(myComment.getId())).thenReturn(Optional.of(myComment));
         when(postRepository.existsInteractableById(myComment.getPost().getId())).thenReturn(true);
-        when(userRepository.findActiveById(reporterId)).thenReturn(Optional.of(me));
+        when(userQueries.findActiveById(reporterId)).thenReturn(Optional.of(me));
 
         assertFails(GlobalMessage.CANNOT_REPORT_OWN, HttpStatus.BAD_REQUEST, () -> service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.POST, mine.getId().toString(), ReportReason.SPAM, null)));
@@ -204,7 +204,7 @@ class ReportServiceTest {
                 new CreateReportRequest(ReportTargetType.COMMENT, onHiddenPost.getId().toString(), ReportReason.SPAM, null)));
 
         UUID bannedUserId = UUID.randomUUID();
-        when(userRepository.findActiveById(bannedUserId)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(bannedUserId)).thenReturn(Optional.empty());
         assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.USER, bannedUserId.toString(), ReportReason.SPAM, null)));
 
@@ -232,7 +232,7 @@ class ReportServiceTest {
                 new CreateReportRequest(ReportTargetType.USER, UUID.randomUUID().toString(), ReportReason.OTHER, "   ")));
         assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.createReport(reporterId,
                 new CreateReportRequest(ReportTargetType.POST, "not-a-uuid", ReportReason.SPAM, null)));
-        verifyNoInteractions(postRepository, userRepository);
+        verifyNoInteractions(postRepository, userQueries);
     }
 
     // ---------------------------------------------------------------- resolving
@@ -426,7 +426,7 @@ class ReportServiceTest {
         reporter.setId(reporterId);
         reporter.setUsername("reporter");
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(userRepository.findById(reporterId)).thenReturn(Optional.of(reporter));
+        when(userQueries.findById(reporterId)).thenReturn(Optional.of(reporter));
         when(postRepository.findById(post.getId())).thenReturn(Optional.of(post));
         when(reportRepository.countByTargetTypeAndTargetId(ReportTargetType.POST, post.getId())).thenReturn(3L);
         when(reportRepository.countByTargetTypeAndTargetIdAndStatus(ReportTargetType.POST, post.getId(), ReportStatus.OPEN)).thenReturn(2L);
@@ -482,7 +482,7 @@ class ReportServiceTest {
         reporter.setUsername("reporter");
         when(reportRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(report), PageRequest.of(2, 10), 21));
-        when(userRepository.findAllById(Set.of(reporterId))).thenReturn(List.of(reporter));
+        when(userQueries.findAllById(Set.of(reporterId))).thenReturn(List.of(reporter));
 
         PaginatedResponse<AdminReportDTO> result = service.search(request, PageRequest.of(2, 10));
 
@@ -626,8 +626,8 @@ class ReportServiceTest {
         reported.setStatus(UserStatus.BANNED);
         ReportEntity report = openReport(ReportTargetType.USER, reported.getId());
         when(reportRepository.findById(report.getId())).thenReturn(Optional.of(report));
-        when(userRepository.findById(reported.getId())).thenReturn(Optional.of(reported));
-        when(userRepository.findById(reporterId)).thenReturn(Optional.empty());
+        when(userQueries.findById(reported.getId())).thenReturn(Optional.of(reported));
+        when(userQueries.findById(reporterId)).thenReturn(Optional.empty());
 
         AdminReportDTO.Target target = service.getReport(report.getId().toString()).target();
 
@@ -644,8 +644,8 @@ class ReportServiceTest {
         when(reportRepository.findById(commentReport.getId())).thenReturn(Optional.of(commentReport));
         when(reportRepository.findById(userReport.getId())).thenReturn(Optional.of(userReport));
         when(commentRepository.findById(commentReport.getTargetId())).thenReturn(Optional.empty());
-        when(userRepository.findById(userReport.getTargetId())).thenReturn(Optional.empty());
-        when(userRepository.findById(reporterId)).thenReturn(Optional.empty());
+        when(userQueries.findById(userReport.getTargetId())).thenReturn(Optional.empty());
+        when(userQueries.findById(reporterId)).thenReturn(Optional.empty());
 
         assertFalse(service.getReport(commentReport.getId().toString()).target().exists());
         assertFalse(service.getReport(userReport.getId().toString()).target().exists());

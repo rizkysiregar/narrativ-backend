@@ -9,7 +9,7 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import java.util.List;
 import java.util.Optional;
@@ -41,7 +41,7 @@ class FollowServiceTest {
     private FollowRepository followRepository;
 
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private UserBlockRepository userBlockRepository;
     @Mock
@@ -86,26 +86,26 @@ class FollowServiceTest {
                 () -> followService.follow(requesterId, requesterId));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getHttpStatus());
-        verifyNoInteractions(userRepository, followRepository);
+        verifyNoInteractions(userQueries, followRepository);
     }
 
     @Test
     void followRejectsDeletedRequester() {
-        when(userRepository.findActiveById(requesterId)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(requesterId)).thenReturn(Optional.empty());
 
         BusinessException error = assertThrows(BusinessException.class,
                 () -> followService.follow(targetId, requesterId));
 
         assertEquals(GlobalMessage.USER_NOT_FOUND.getMessage(), error.getMessage());
         assertEquals(HttpStatus.NOT_FOUND, error.getHttpStatus());
-        verify(userRepository, never()).findActiveById(targetId);
+        verify(userQueries, never()).findActiveById(targetId);
         verifyNoInteractions(followRepository);
     }
 
     @Test
     void followRejectsDeletedTarget() {
-        when(userRepository.findActiveById(requesterId)).thenReturn(Optional.of(new UserEntity()));
-        when(userRepository.findActiveById(targetId)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(requesterId)).thenReturn(Optional.of(new UserEntity()));
+        when(userQueries.findActiveById(targetId)).thenReturn(Optional.empty());
 
         BusinessException error = assertThrows(BusinessException.class,
                 () -> followService.follow(targetId, requesterId));
@@ -125,7 +125,7 @@ class FollowServiceTest {
 
     @Test
     void unfollowRejectsInactiveTarget() {
-        when(userRepository.findActiveById(requesterId)).thenReturn(Optional.of(new UserEntity()));
+        when(userQueries.findActiveById(requesterId)).thenReturn(Optional.of(new UserEntity()));
 
         assertThrows(BusinessException.class, () -> followService.unfollow(targetId, requesterId));
         verifyNoInteractions(followRepository);
@@ -180,7 +180,7 @@ class FollowServiceTest {
 
     @Test
     void inactiveRequesterCannotReadLists() {
-        when(userRepository.findActiveById(requesterId)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(requesterId)).thenReturn(Optional.empty());
 
         assertThrows(BusinessException.class, () -> followService.getFollowers(targetId, requesterId, 0, 20));
         verifyNoInteractions(followRepository);
@@ -212,16 +212,16 @@ class FollowServiceTest {
     }
 
     private void activeUsers() {
-        when(userRepository.findActiveById(requesterId)).thenReturn(Optional.of(new UserEntity()));
-        when(userRepository.findActiveById(targetId)).thenReturn(Optional.of(new UserEntity()));
+        when(userQueries.findActiveById(requesterId)).thenReturn(Optional.of(new UserEntity()));
+        when(userQueries.findActiveById(targetId)).thenReturn(Optional.of(new UserEntity()));
     }
 
     @Test
     void aNewFollowTellsTheFollowedUserThroughAnActivityEvent() {
         UserEntity requester = new UserEntity();
         requester.setUsername("ani");
-        when(userRepository.findActiveById(requesterId)).thenReturn(Optional.of(requester));
-        when(userRepository.findActiveById(targetId)).thenReturn(Optional.of(new UserEntity()));
+        when(userQueries.findActiveById(requesterId)).thenReturn(Optional.of(requester));
+        when(userQueries.findActiveById(targetId)).thenReturn(Optional.of(new UserEntity()));
         when(followRepository.insertIfAbsent(any(UUID.class), org.mockito.ArgumentMatchers.eq(requesterId),
                 org.mockito.ArgumentMatchers.eq(targetId))).thenReturn(1);
 

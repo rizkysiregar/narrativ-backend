@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +46,7 @@ public class AdminBroadcastService {
 
     private final FirebaseNotificationService firebaseNotificationService;
     private final NotificationBroadcastRepository broadcastRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final AuditLogService auditLogService;
     private final TransactionTemplate transactionTemplate;
     private final BroadcastEventPublisher eventPublisher;
@@ -118,7 +118,7 @@ public class AdminBroadcastService {
 
     @Transactional(readOnly = true)
     public AdminBroadcastDTO toDto(NotificationBroadcastEntity entity) {
-        return AdminBroadcastDTO.from(entity, userRepository.findById(entity.getAdminId()).map(UserEntity::getUsername).orElse(null));
+        return AdminBroadcastDTO.from(entity, userQueries.findById(entity.getAdminId()).map(UserEntity::getUsername).orElse(null));
     }
 
     @Transactional(readOnly = true)
@@ -152,7 +152,7 @@ public class AdminBroadcastService {
 
         Set<UUID> adminIds = page.getContent().stream().map(NotificationBroadcastEntity::getAdminId).collect(Collectors.toSet());
         Map<UUID, String> usernames = new HashMap<>();
-        userRepository.findAllById(adminIds).forEach(user -> usernames.put(user.getId(), user.getUsername()));
+        userQueries.findAllById(adminIds).forEach(user -> usernames.put(user.getId(), user.getUsername()));
 
         return new PaginatedResponse<>(
                 page.getContent().stream().map(entity -> AdminBroadcastDTO.from(entity, usernames.get(entity.getAdminId()))).toList(),

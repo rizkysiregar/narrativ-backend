@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.post.MediaType;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Paging;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +43,7 @@ public class NotificationInboxService {
     static final int PREVIEW_LENGTH = 200;
 
     private final UserNotificationRepository notificationRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final PostMediaRepository postMediaRepository;
     private final FileStorageService fileStorageService;
     private final ProfileImageUrlResolver profileImageUrlResolver;
@@ -174,7 +174,7 @@ public class NotificationInboxService {
         row.setId(UUID.randomUUID());
         row.setRecipientId(recipientId);
         row.setType(type);
-        row.setActor(userRepository.getReferenceById(actorId));
+        row.setActor(userQueries.getReferenceById(actorId));
         row.setPostId(postId);
         row.setCommentId(commentId);
         row.setPreview(shorten(preview));

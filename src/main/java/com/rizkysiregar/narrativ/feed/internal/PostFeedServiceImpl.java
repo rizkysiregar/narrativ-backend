@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.post.ModerationStatus;
 import com.rizkysiregar.narrativ.post.PostMediaResponse;
 import com.rizkysiregar.narrativ.engagement.internal.LikeRepository;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
@@ -53,7 +53,7 @@ public class PostFeedServiceImpl implements PostFeedService {
     private final PostMediaRepository postMediaRepository;
     private final LikeRepository likeRepository;
     private final CommentRepository commentRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final FileStorageService fileStorageService;
     private final ProfileImageUrlResolver profileImageUrlResolver;
     private final RankedFeedService rankedFeedService;
@@ -189,7 +189,7 @@ public class PostFeedServiceImpl implements PostFeedService {
         FeedCursor after = cursor == null ? null : FeedCursor.decode(cursor);
         Pageable pageable = after == null ? Paging.of(page, size) : Paging.of(0, size);
 
-        UserEntity user = userRepository.findActiveByUsername(username)
+        UserEntity user = userQueries.findActiveByUsername(username)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
 
         if (userBlockRepository.existsBetween(viewerId, user.getId())) {

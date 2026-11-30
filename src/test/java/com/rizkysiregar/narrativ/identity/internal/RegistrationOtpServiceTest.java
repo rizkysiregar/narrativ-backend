@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.identity.internal;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserAccounts;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,14 +27,14 @@ class RegistrationOtpServiceTest {
     private static final String EMAIL = "new@mail.com";
 
     @Mock private IEmailService emailService;
-    @Mock private UserRepository userRepository;
+    @Mock private UserAccounts userAccounts;
     @Mock private RedisUtil redisUtil;
 
     private RegistrationOtpService service;
 
     @BeforeEach
     void enabledService() {
-        service = new RegistrationOtpService(emailService, userRepository, redisUtil, new MockEnvironment(), true);
+        service = new RegistrationOtpService(emailService, userAccounts, redisUtil, new MockEnvironment(), true);
     }
 
     @Test
@@ -65,7 +65,7 @@ class RegistrationOtpServiceTest {
 
     @Test
     void sendOtp_EmailAlreadyRegistered_Rejected() {
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(new UserEntity()));
+        when(userAccounts.findByEmail(EMAIL)).thenReturn(Optional.of(new UserEntity()));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.sendOtp(EMAIL));
 
@@ -174,7 +174,7 @@ class RegistrationOtpServiceTest {
 
     @Test
     void disabled_SendOtpSendsNothingAndSaysSo() {
-        RegistrationOtpService off = new RegistrationOtpService(emailService, userRepository, redisUtil,
+        RegistrationOtpService off = new RegistrationOtpService(emailService, userAccounts, redisUtil,
                 new MockEnvironment(), false);
 
         RegisterOtpDTO result = off.sendOtp(EMAIL);
@@ -182,12 +182,12 @@ class RegistrationOtpServiceTest {
         assertFalse(result.isVerificationRequired());
         assertNull(result.getOtpSendToEmailAddress());
         assertFalse(off.isVerificationRequired());
-        verifyNoInteractions(emailService, redisUtil, userRepository);
+        verifyNoInteractions(emailService, redisUtil, userAccounts);
     }
 
     @Test
     void disabled_VerifyOtpIsRejected() {
-        RegistrationOtpService off = new RegistrationOtpService(emailService, userRepository, redisUtil,
+        RegistrationOtpService off = new RegistrationOtpService(emailService, userAccounts, redisUtil,
                 new MockEnvironment(), false);
 
         assertThrows(BusinessException.class, () -> off.verifyOtp(EMAIL, "123456"));
@@ -199,7 +199,7 @@ class RegistrationOtpServiceTest {
         prod.setActiveProfiles("prod");
 
         assertThrows(IllegalStateException.class,
-                () -> new RegistrationOtpService(emailService, userRepository, redisUtil, prod, false));
-        assertDoesNotThrow(() -> new RegistrationOtpService(emailService, userRepository, redisUtil, prod, true));
+                () -> new RegistrationOtpService(emailService, userAccounts, redisUtil, prod, false));
+        assertDoesNotThrow(() -> new RegistrationOtpService(emailService, userAccounts, redisUtil, prod, true));
     }
 }

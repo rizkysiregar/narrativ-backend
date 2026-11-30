@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.engagement.events.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.email.IEmailService;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +51,7 @@ public class CommentReplyConsumer {
         }
     }
 
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final UserDeviceService userDeviceService;
     private final FirebaseNotificationService notificationService;
     private final PushTextResolver textResolver;
@@ -100,7 +100,7 @@ public class CommentReplyConsumer {
     }
 
     private void notifyRecipient(CommentRepliedEvent event, UUID recipientId, Kind kind) {
-        UserEntity recipient = userRepository.findById(recipientId).orElse(null);
+        UserEntity recipient = userQueries.findById(recipientId).orElse(null);
         if (recipient == null || recipient.isDeleted() || recipient.getStatus() != UserStatus.ACTIVE) {
             log.debug("COMMENT.REPLY.SKIPPED reason=recipient_unavailable recipientId={}", recipientId);
             return;

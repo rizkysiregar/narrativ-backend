@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 class ActivityConsumerTest {
 
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private FollowRepository followRepository;
     @Mock
@@ -66,7 +66,7 @@ class ActivityConsumerTest {
         UserEntity recipient = new UserEntity();
         recipient.setId(recipientId);
         recipient.setStatus(UserStatus.ACTIVE);
-        when(userRepository.findById(recipientId)).thenReturn(Optional.of(recipient));
+        when(userQueries.findById(recipientId)).thenReturn(Optional.of(recipient));
     }
 
     private ActivityEvent follow() {
@@ -148,6 +148,6 @@ class ActivityConsumerTest {
         consumer.handleActivity(ActivityEvent.builder().type(NotificationType.FOLLOWED)
                 .recipientId(actorId).actorId(actorId).build());
 
-        verifyNoInteractions(userRepository, inboxService, notificationService);
+        verifyNoInteractions(userQueries, inboxService, notificationService);
     }
 }

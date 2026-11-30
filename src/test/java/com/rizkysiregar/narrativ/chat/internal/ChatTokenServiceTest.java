@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.chat.internal;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -38,7 +38,7 @@ class ChatTokenServiceTest {
     private static final Instant NOW = Instant.parse("2026-11-22T08:00:00Z");
 
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
     @Mock
     private MarpokatClient marpokat;
 
@@ -58,11 +58,11 @@ class ChatTokenServiceTest {
     @Test
     void issueToken_UpsertsTheUserThenSignsAToken() {
         UserEntity u = user("Rizky", "Siregar", "https://lh3.googleusercontent.com/a/photo");
-        when(userRepository.findActiveById(u.getId())).thenReturn(Optional.of(u));
+        when(userQueries.findActiveById(u.getId())).thenReturn(Optional.of(u));
         MarpokatClient real = new MarpokatClient(enabled, Clock.fixed(NOW, ZoneOffset.UTC));
         when(marpokat.userToken(u.getId().toString())).thenReturn(real.userToken(u.getId().toString()));
 
-        ChatTokenResponse res = new ChatTokenService(enabled, marpokat, userRepository).issueToken(u.getId());
+        ChatTokenResponse res = new ChatTokenService(enabled, marpokat, userQueries).issueToken(u.getId());
 
         ArgumentCaptor<MarpokatClient.UserProfile> profile = ArgumentCaptor.forClass(MarpokatClient.UserProfile.class);
         verify(marpokat).upsertUser(eq(u.getId().toString()), profile.capture());
@@ -99,21 +99,21 @@ class ChatTokenServiceTest {
     void issueToken_ChatNotConfigured_Is503() {
         MarpokatProperties off = new MarpokatProperties("", "", "", Duration.ofHours(1));
 
-        assertThatThrownBy(() -> new ChatTokenService(off, marpokat, userRepository).issueToken(UUID.randomUUID()))
+        assertThatThrownBy(() -> new ChatTokenService(off, marpokat, userQueries).issueToken(UUID.randomUUID()))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
                     assertThat(e.getGlobalMessage()).isEqualTo(GlobalMessage.CHAT_UNAVAILABLE);
                     assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                 });
-        verifyNoInteractions(marpokat, userRepository);
+        verifyNoInteractions(marpokat, userQueries);
     }
 
     @Test
     void issueToken_MarpokatDown_Is503AndNoTokenIsSigned() {
         UserEntity u = user("Rizky", "Siregar", null);
-        when(userRepository.findActiveById(u.getId())).thenReturn(Optional.of(u));
+        when(userQueries.findActiveById(u.getId())).thenReturn(Optional.of(u));
         doThrow(new MarpokatClient.MarpokatException("connection refused")).when(marpokat).upsertUser(any(), any());
 
-        assertThatThrownBy(() -> new ChatTokenService(enabled, marpokat, userRepository).issueToken(u.getId()))
+        assertThatThrownBy(() -> new ChatTokenService(enabled, marpokat, userQueries).issueToken(u.getId()))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
         verify(marpokat, org.mockito.Mockito.never()).userToken(any());
@@ -122,9 +122,9 @@ class ChatTokenServiceTest {
     @Test
     void issueToken_UnknownUser_Is404() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findActiveById(id)).thenReturn(Optional.empty());
+        when(userQueries.findActiveById(id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> new ChatTokenService(enabled, marpokat, userRepository).issueToken(id))
+        assertThatThrownBy(() -> new ChatTokenService(enabled, marpokat, userQueries).issueToken(id))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
         verifyNoInteractions(marpokat);

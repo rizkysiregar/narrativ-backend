@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.post.internal;
 
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.storage.StoredObject;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,17 +32,17 @@ class OrphanMediaCleanupServiceTest {
     @Mock
     private PostMediaRepository postMediaRepository;
     @Mock
-    private UserRepository userRepository;
+    private UserQueries userQueries;
 
     private OrphanMediaCleanupService service(boolean dryRun, int cap) {
-        return new OrphanMediaCleanupService(fileStorageService, postMediaRepository, userRepository, Duration.ofHours(24), dryRun, cap);
+        return new OrphanMediaCleanupService(fileStorageService, postMediaRepository, userQueries, Duration.ofHours(24), dryRun, cap);
     }
 
     @BeforeEach
     void nothingIsReferencedByDefault() {
         org.mockito.Mockito.lenient().when(postMediaRepository.findReferencedMediaKeys(any())).thenReturn(List.of());
         org.mockito.Mockito.lenient().when(postMediaRepository.findReferencedThumbnailKeys(any())).thenReturn(List.of());
-        org.mockito.Mockito.lenient().when(userRepository.findReferencedProfileImages(any())).thenReturn(List.of());
+        org.mockito.Mockito.lenient().when(userQueries.findReferencedProfileImages(any())).thenReturn(List.of());
     }
 
     private void listing(StoredObject... objects) {
@@ -60,7 +60,7 @@ class OrphanMediaCleanupServiceTest {
                 new StoredObject("stray.txt", OLD));
         when(postMediaRepository.findReferencedMediaKeys(any())).thenReturn(List.of("alice/POST_FEED/used.jpg"));
         when(postMediaRepository.findReferencedThumbnailKeys(any())).thenReturn(List.of("alice/POST_FEED/used_thumb.jpg"));
-        when(userRepository.findReferencedProfileImages(any())).thenReturn(List.of("alice/PROFILE_PICTURE/avatar.png"));
+        when(userQueries.findReferencedProfileImages(any())).thenReturn(List.of("alice/PROFILE_PICTURE/avatar.png"));
 
         int found = service(false, 100).sweep(NOW);
 

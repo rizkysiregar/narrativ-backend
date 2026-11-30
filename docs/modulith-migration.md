@@ -294,6 +294,7 @@ Status: `proposed` → `accepted` / `rejected`. Accepted decisions are binding f
 | D24 | **Message wire formats must not depend on Java class names.** Findings (2026-11-30): **Kafka** already complies – `KafkaConfig` sets `setAddTypeInfo(false)` on the producer and `kafka.yml` sets `spring.json.use.type.headers: false`; only the config strings `spring.json.value.default.type` and `spring.json.trusted.packages` in `kafka.yml` name the package, and they must be updated in the same commit that moves `EngagementEvent` (`EngagementEventConsumerKafkaTest` loads `kafka.yml` and fails otherwise). **RabbitMQ** writes the class name into `__TypeId__`, but every `@RabbitListener` has a typed parameter, so the body is read by the inferred parameter type and the header is ignored; `RabbitMessageTypeTest` pins this (a message naming a class that no longer exists is still read; the same message without the inferred type fails). Rule for Phase 1: a `@RabbitListener` must keep a concrete event type as parameter (never `Object`/`Message` plus manual conversion). | accepted 2026-11-30, verified |
 | D25 | **The response envelope applies to every controller of the application, not to one package.** Found while moving `storage` (2026-11-30): `CustomResponseAdvise` was `@RestControllerAdvice(basePackages = "com.rizkysiregar.narrativ.controller")` and `ResponseEnvelopeCustomizer` (OpenAPI) used the same string, so a controller moved to `<module>.web` lost the `{code, message, data}` envelope (caught by `FileControllerTest`). The PR #98 move of `LegalController` was affected only in the OpenAPI document (its `default`/error responses disappeared); at runtime it returns `ResponseEntity<String>`, which is never wrapped, and the error handler is global. Scope is now `basePackageClasses = NarrativApplication.class` and `APPLICATION_PACKAGE` for the customizer: the same set of controllers as before the migration (all of them lived in `controller`), and robust to moves. Guarded by `ResponseEnvelopeScopeTest` (fails with the old scope). | accepted 2026-11-30, implemented before the `email` PR |
 | D26 | Delete `CachedBodyHttpServletRequest` (moved into `common.security` in Phase 1): no class has used it since the request body caching of the early auth code was removed. | accepted 2026-11-30, implemented `cc6920e` |
+| D27 | The user API (`UserQueries.searchActive`) keeps the existing native SQL of the user search, which excludes blocked users with `NOT EXISTS` on the social module's `user_blocks` table. Rewriting it to take excluded ids (`NOT IN`) would change tested, index-tuned SQL only for structure; the dependency is on a table, not on social's code. Revisit if social's schema changes. The simpler search (`findActive`) does take excluded ids from social. | accepted 2026-11-30, implemented `1a1eee1` |
 | D21 | Viewer-relative views of other users (public profile by id/username, user search; they hide users blocked either way) move from `AuthService` to **`social`**, together with `UserSearchController`. `user` keeps only the own account and admin management. HTTP paths do not change. Done in Phase 2. | accepted 2026-11-30, implemented `d432264` |
 
 ---
@@ -360,6 +361,8 @@ ratchet active.
 - [ ] For each module, define its API in the module root (facade/query interfaces + DTOs). Start with
       `user` (`UserLookup`/`UserQueries` replacing the 23 direct `UserRepository` users) and `social`
       (`BlockQueries.isBlockedEitherWay`, `FollowQueries`).
+  - [x] `user`: `UserQueries` + `UserAccounts` (see log).
+  - [ ] `social`, `post`, `engagement` (D20), `parameter`, D3 read queries.
 - [ ] Repositories and implementations go to `internal`; other modules use only the API.
 - [x] Expose `entity` named interfaces only where D2 requires it (`user.entity`, `post.entity`, `engagement.entity`), and the `events` named interfaces of `post`, `engagement` (`0435255`).
 - [x] D17: thin `UserPrincipal` in `common.security`.
@@ -411,7 +414,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 2 – Module APIs
-**Next task:** Phase 2, the module APIs that replace cross-module repository use: `user` first (`UserRepository` is used from `identity`, `notification`, `chat`, `engagement`, `post`, `social`, `moderation`, `feed`), then `social` (`BlockQueries`, `FollowQueries`), `post`, `engagement` (D20), `parameter` (feed), D3 read queries (`metrics`).
+**Next task:** Phase 2, the `social` API (`BlockQueries`, `FollowQueries`: `UserBlockRepository` and `FollowRepository` are used from engagement, notification, chat, feed, user), then `post`, `engagement` (D20), `parameter` (feed), the D3 read queries (`metrics`).
 
 ### Phase 1 module checklist
 
@@ -444,6 +447,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | `5a73f79` | 449 | D18: `audit` is a leaf |
 | 2026-11-30 | `74dbb52` | 431 | D23: e-mail change endpoints → `identity` |
 | 2026-11-30 | `d432264` | 400 | D21: public profile and user search → `social` |
+| 2026-11-30 | `1a1eee1` | 291 | `user` API (`UserQueries`, `UserAccounts`) |
 
 ### Phase 1 result: what the 1061 violations are (input for Phases 2 and 3)
 
@@ -510,6 +514,7 @@ Every pair matches §3.5; no unexpected edge appeared.
 | 2026-11-30 | Phase 2, D18: `AuditLogService` no longer uses `UserRepository`; admin usernames come from `AdminAuditLogRepository.findAdminNames`, a read-only native query on `users` with an interface projection (skipped for an empty page: `IN ()` is invalid SQL). `audit` imports only `common`. New `AdminAuditLogRepositoryTest` (Postgres) and a guard test. `./mvnw clean test`: 1174 run, 0 failed. Violations 481 → 449 (the `audit` cycles are gone). | `5a73f79` |
 | 2026-11-30 | Phase 2, D23: `POST /users/me/email/otp` and `POST /users/me/email` move from `UserAccountController` to `identity.web.EmailChangeController` (same `/users/me` mapping, `@Tag(name = "user-account-controller")` keeps the OpenAPI tag). `user.web` imports nothing from `identity`; the rest of `user → identity` is `UserManagementService → AuthService` (D16, Phase 3). Tests split 10 = 7 + 3 (`EmailChangeControllerTest`). `./mvnw clean test`: 1174 run, 0 failed. Violations 449 → 431. | `74dbb52` |
 | 2026-11-30 | Phase 2, D21: `getUserById`, `getUserByUsername`, `search`, `searchUsers` (+ `toPublicUser`) move from `AuthService` to `social.internal.PublicUserService` (`UserRepository`, `UserBlockRepository`, `ProfileImageUrlResolver`); `UserSearchController` uses it; `UserSearchRequest` → `social.internal`. `AuthService` drops `UserBlockRepository` and `ProfileImageUrlResolver`: `identity` imports nothing from `social`. Tests split by the method they call: `AuthServiceTest` 52 = 40 + 12 (`PublicUserServiceTest`). `./mvnw clean test`: 1174 run, 0 failed. Violations 431 → 400. | `d432264` |
+| 2026-11-30 | Phase 2, `user` API: `user.UserQueries` (read: `findById`, `findActiveById`, `findActiveByUsername`, `findAllById`, `getReferenceById`, `findReferencedProfileImages`, `findActive`, `searchActive`) and `user.UserAccounts extends UserQueries` (for `identity`: `findByUsername`, `findByEmail`, `findByGoogleId`, `existsByEmailAndIdNot`, `save`), implemented by `user.internal.UserAccountsImpl`. 21 classes in 8 modules switched from `UserRepository` (same method names); the search `Specification` moved into `user` as `findActive` (its two tests moved to `UserAccountsImplTest`, plus exclusion and delegation tests); `searchActive` keeps its SQL (D27). No class outside `user` uses `UserRepository`. `./mvnw clean test`: 1177 run, 0 failed; without Docker line coverage 90.58%. Violations 400 → 291. | `1a1eee1` |
 
 ---
 

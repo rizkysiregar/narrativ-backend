@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.chat.internal;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,14 +25,14 @@ public class ChatTokenService {
 
     private final MarpokatProperties properties;
     private final MarpokatClient marpokat;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
 
     public ChatTokenResponse issueToken(UUID userId) {
         if (!properties.enabled()) {
             log.warn("CHAT.TOKEN.DISABLED reason=app.marpokat.* not configured");
             throw new BusinessException(GlobalMessage.CHAT_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE);
         }
-        UserEntity user = userRepository.findActiveById(userId)
+        UserEntity user = userQueries.findActiveById(userId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
         String externalId = user.getId().toString();
         try {

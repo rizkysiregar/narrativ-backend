@@ -21,7 +21,7 @@ import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.engagement.internal.CommentRepository;
 import com.rizkysiregar.narrativ.post.internal.PostCrudRepository;
 import com.rizkysiregar.narrativ.post.internal.PostMediaRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +66,7 @@ public class ReportService {
     private final PostCrudRepository postRepository;
     private final PostMediaRepository postMediaRepository;
     private final CommentRepository commentRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final AdminContentModerationService moderationService;
     private final UserManagementService userManagementService;
     private final AuditLogService auditLogService;
@@ -127,7 +127,7 @@ public class ReportService {
                         .orElseThrow(this::notFound);
                 yield comment.getUser().getId();
             }
-            case USER -> userRepository.findActiveById(targetId).map(UserEntity::getId).orElseThrow(this::notFound);
+            case USER -> userQueries.findActiveById(targetId).map(UserEntity::getId).orElseThrow(this::notFound);
         };
     }
 
@@ -306,7 +306,7 @@ public class ReportService {
                             List.of(), comment.getModerationStatus().name(), comment.getUser().getStatus().name(), false,
                             comment.getPost().getId().toString()))
                     .orElseGet(AdminReportDTO.Target::missing);
-            case USER -> userRepository.findById(report.getTargetId())
+            case USER -> userQueries.findById(report.getTargetId())
                     .map(user -> new AdminReportDTO.Target(true,
                             user.getId().toString(), user.getUsername(), null, List.of(),
                             null, user.getStatus().name(), user.isDeleted(), null))
@@ -344,12 +344,12 @@ public class ReportService {
     }
 
     private String usernameOf(UUID userId) {
-        return userRepository.findById(userId).map(UserEntity::getUsername).orElse(null);
+        return userQueries.findById(userId).map(UserEntity::getUsername).orElse(null);
     }
 
     private Map<UUID, String> usernamesOf(Set<UUID> userIds) {
         Map<UUID, String> usernames = new HashMap<>();
-        userRepository.findAllById(userIds).forEach(user -> usernames.put(user.getId(), user.getUsername()));
+        userQueries.findAllById(userIds).forEach(user -> usernames.put(user.getId(), user.getUsername()));
         return usernames;
     }
 

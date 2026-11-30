@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
+import com.rizkysiregar.narrativ.user.UserQueries;
 import com.rizkysiregar.narrativ.social.events.BlockChanged;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.Paging;
@@ -31,7 +31,7 @@ public class UserBlockService {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final UserBlockRepository userBlockRepository;
-    private final UserRepository userRepository;
+    private final UserQueries userQueries;
     private final FollowRepository followRepository;
     private final ProfileImageUrlResolver profileImageUrlResolver;
     private final ApplicationEventPublisher events;
@@ -41,7 +41,7 @@ public class UserBlockService {
         if (blockerId.equals(targetId)) {
             throw new BusinessException(GlobalMessage.CANNOT_BLOCK_SELF, HttpStatus.BAD_REQUEST);
         }
-        userRepository.findActiveById(targetId)
+        userQueries.findActiveById(targetId)
                 .orElseThrow(() -> new BusinessException(GlobalMessage.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
 
         userBlockRepository.insertIfAbsent(UUID.randomUUID(), blockerId, targetId);
