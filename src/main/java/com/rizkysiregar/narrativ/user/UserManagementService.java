@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.user;
 
 import com.rizkysiregar.narrativ.post.internal.MediaCleanupService;
-import com.rizkysiregar.narrativ.service.ReportClosingService;
+import com.rizkysiregar.narrativ.moderation.internal.ReportClosingService;
 import com.rizkysiregar.narrativ.identity.internal.AuthService;
 import com.rizkysiregar.narrativ.notification.internal.UserDeviceService;
 import com.rizkysiregar.narrativ.user.internal.ProfileImageService;
@@ -15,8 +15,8 @@ import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.engagement.internal.EngagementOutbox;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.model.enums.ReportAction;
-import com.rizkysiregar.narrativ.model.enums.ReportTargetType;
+import com.rizkysiregar.narrativ.moderation.internal.ReportAction;
+import com.rizkysiregar.narrativ.moderation.internal.ReportTargetType;
 import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest;
