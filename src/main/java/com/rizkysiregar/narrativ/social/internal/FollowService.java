@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.service;
+package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.model.response.FollowStatusResponse;
-import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowStatusResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import java.util.UUID;

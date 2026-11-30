@@ -1,10 +1,10 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.social.web;
 
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
-import com.rizkysiregar.narrativ.model.response.FollowStatusResponse;
-import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowStatusResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.service.FollowService;
+import com.rizkysiregar.narrativ.social.internal.FollowService;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

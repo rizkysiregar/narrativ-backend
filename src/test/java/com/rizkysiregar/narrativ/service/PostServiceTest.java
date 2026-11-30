@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.service;
 
 
 import com.rizkysiregar.narrativ.storage.FileStorageService;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.messaging.event.PostCreatedEvent;

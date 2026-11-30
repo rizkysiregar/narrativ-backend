@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.model.request;
+package com.rizkysiregar.narrativ.social.web;
 
 public record UserSearchRequest(
    String username

@@ -20,7 +20,7 @@ import com.rizkysiregar.narrativ.model.request.UpdateMyUserRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.common.util.AdminDates;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
-import com.rizkysiregar.narrativ.repository.FollowRepository;
+import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;

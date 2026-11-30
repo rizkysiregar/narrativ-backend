@@ -1,5 +1,6 @@
-package com.rizkysiregar.narrativ.model.entity;
+package com.rizkysiregar.narrativ.social.internal;
 
+import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

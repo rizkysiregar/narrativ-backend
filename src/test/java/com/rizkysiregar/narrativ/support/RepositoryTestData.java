@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.model.entity.LikeEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
 import com.rizkysiregar.narrativ.model.entity.ReportEntity;
-import com.rizkysiregar.narrativ.model.entity.UserBlockEntity;
+import com.rizkysiregar.narrativ.social.internal.UserBlockEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.enums.MediaType;
 import com.rizkysiregar.narrativ.model.enums.ModerationStatus;

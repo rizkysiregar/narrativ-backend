@@ -327,6 +327,10 @@ Order: `common` first (everything depends on it), then leaves, then the core:
 `post`, `engagement`, `feed`, `notification`, `moderation`.
 
 Workflow (D10): one branch per module, `refactor/modulith-<module>` from `refactor/spring-modulith`, PR back into it.
+Stacked PRs (a branch on top of the previous module's branch): merge bottom first with **"Create a merge commit"**
+(never squash/rebase: the hashes in `.git-blame-ignore-revs` must stay valid), and **delete the merged branch** right
+away so GitHub retargets the next PR to `refactor/spring-modulith`. Without the delete, each PR merges into the branch
+below it and the work never reaches the integration branch (happened with #100–#105, fixed by #106).
 Moves are done with `scripts/modulith/move_classes.py <moves-file>`; each module's moves file is kept in
 `scripts/modulith/moves/` (e.g. `01-common.txt`) as the record of what moved where. After a move: `find src -type d
 -empty -delete`, check the diff only touches `package`/`import` lines and inline fully qualified names, and run
@@ -403,7 +407,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 ## 7. Progress
 
 **Active phase:** 1 – Package-by-feature (pure moves)
-**Next task:** move module `social` (next in the Phase 1 order; first of the core modules), on branch `refactor/modulith-social`.
+**Next task:** move module `user` (next in the Phase 1 order), on branch `refactor/modulith-user`.
 
 ### Phase 1 module checklist
 
@@ -417,7 +421,7 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | parameter | ☑ | ☑ | `1da59f7` |
 | chat | ☑ | ☑ | `c0d4295` |
 | metrics | ☑ | ☑ | `af27b65` |
-| social | ☐ | ☐ | |
+| social | ☑ | ☑ | `c35ba00` |
 | user | ☐ | ☐ | |
 | identity | ☐ | ☐ | |
 | post | ☐ | ☐ | |
@@ -452,6 +456,8 @@ Exit: CI fails on any boundary violation; docs generated; README updated. Merge 
 | 2026-11-30 | Phase 1, `chat`: Everything in `chat.internal` (services, `MarpokatClient`, `MarpokatProperties`, responses) except `ChatController` → `chat.web`; no API yet. `UserBlockService` still publishes `ChatBlockSync.BlockChanged` (event type moves to `social.events`, D22). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2155 → 2144. | `c0d4295` |
 | 2026-11-30 | Test support: `PostgresRepositoryTest` and `RepositoryTestData` moved from the test `repository` package to `support` and made public, so repository tests can live in their modules (needed by `AdminMetricsRepositoryTest`). `./mvnw clean test`: 1166 run, 136 repository tests ran. | `d54b7a1` |
 | 2026-11-30 | Phase 1, `metrics`: Everything in `metrics.internal` (service, read-side repository, DTOs, enums) except `AdminMetricsController` → `metrics.web`; no API (D3). `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. Modulith violations 2144 → 2074. | `af27b65` |
+| 2026-11-30 | Phase 1, `social`: Everything in `social.internal` (follow/block services, entities, repositories, follow responses) except the three controllers and `UserSearchRequest` → `social.web`; no API yet (other modules still use `FollowRepository`/`UserBlockRepository` until Phase 2). JPQL constructor expressions (`SELECT new ...FollowUserResponse`) rewritten by the mover. First full run: `SecurityHardeningTest` (401 → 404) and `EngagementEventConsumerKafkaTest` (send timeout) failed; both pass in isolation and the next `./mvnw clean test` was green (1166 run, 0 failed) – flaky, watch it. Modulith violations 2074 → 2146 (repositories now internal, used by 10 classes elsewhere; Phase 2). | `c35ba00` |
+| 2026-11-30 | Stack #100–#105 merged into the branches below each other instead of the integration branch; catch-up PR #106 (`refactor/modulith-chat` → `refactor/spring-modulith`, tree identical to the reviewed stack tip). Workflow note added above the per-module checklist. | #106 |
 | 2026-11-30 | D25: response envelope scoped to the application package instead of `controller` (found by `FileControllerTest` during the `storage` move; fixes the OpenAPI error responses of the legal endpoints lost in PR #98). `ResponseEnvelopeScopeTest` added. `./mvnw clean test`: 1166 run, 0 failed, 1 skipped. | (this PR) |
 
 ---

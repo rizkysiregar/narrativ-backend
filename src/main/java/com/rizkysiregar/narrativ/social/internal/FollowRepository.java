@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.repository;
+package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.model.entity.FollowEntity;
-import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowEntity;
+import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -64,7 +64,7 @@ public interface FollowRepository extends JpaRepository<FollowEntity, UUID> {
     long countActiveFollowing(@Param("followerId") UUID followerId);
 
     @Query(value = """
-            SELECT new com.rizkysiregar.narrativ.model.response.FollowUserResponse(
+            SELECT new com.rizkysiregar.narrativ.social.internal.FollowUserResponse(
                 follower.id, follower.username, follower.firstName, follower.lastName, follower.profileImage)
             FROM FollowEntity f JOIN f.follower follower JOIN f.followed followed
             WHERE followed.id = :followedId AND follower.isDeleted = false AND follower.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND followed.isDeleted = false AND followed.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
@@ -78,7 +78,7 @@ public interface FollowRepository extends JpaRepository<FollowEntity, UUID> {
     Page<FollowUserResponse> findActiveFollowers(@Param("followedId") UUID followedId, @Param("viewerId") UUID viewerId, Pageable pageable);
 
     @Query(value = """
-            SELECT new com.rizkysiregar.narrativ.model.response.FollowUserResponse(
+            SELECT new com.rizkysiregar.narrativ.social.internal.FollowUserResponse(
                 followed.id, followed.username, followed.firstName, followed.lastName, followed.profileImage)
             FROM FollowEntity f JOIN f.follower follower JOIN f.followed followed
             WHERE follower.id = :followerId AND follower.isDeleted = false AND follower.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND followed.isDeleted = false AND followed.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE

@@ -15,7 +15,7 @@ import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.UserEntity;
 import com.rizkysiregar.narrativ.repository.LikeRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.impl.LikeDislikeServiceImpl;
 import com.rizkysiregar.narrativ.common.util.Operation;

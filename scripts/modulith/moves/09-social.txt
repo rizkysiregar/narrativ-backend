@@ -1,0 +1,23 @@
+# Phase 1, module social. No API types yet: other modules still use FollowRepository / UserBlockRepository directly
+# until Phase 2 adds the social API (BlockQueries, FollowQueries). UserSearchController moves now, the search logic
+# itself leaves AuthService in Phase 2 (D21).
+com.rizkysiregar.narrativ.service.FollowService -> com.rizkysiregar.narrativ.social.internal.FollowService
+com.rizkysiregar.narrativ.service.impl.FollowServiceImpl -> com.rizkysiregar.narrativ.social.internal.FollowServiceImpl
+com.rizkysiregar.narrativ.service.UserBlockService -> com.rizkysiregar.narrativ.social.internal.UserBlockService
+com.rizkysiregar.narrativ.model.entity.FollowEntity -> com.rizkysiregar.narrativ.social.internal.FollowEntity
+com.rizkysiregar.narrativ.model.entity.UserBlockEntity -> com.rizkysiregar.narrativ.social.internal.UserBlockEntity
+com.rizkysiregar.narrativ.repository.FollowRepository -> com.rizkysiregar.narrativ.social.internal.FollowRepository
+com.rizkysiregar.narrativ.repository.UserBlockRepository -> com.rizkysiregar.narrativ.social.internal.UserBlockRepository
+com.rizkysiregar.narrativ.model.response.FollowStatusResponse -> com.rizkysiregar.narrativ.social.internal.FollowStatusResponse
+com.rizkysiregar.narrativ.model.response.FollowUserResponse -> com.rizkysiregar.narrativ.social.internal.FollowUserResponse
+com.rizkysiregar.narrativ.model.request.UserSearchRequest -> com.rizkysiregar.narrativ.social.web.UserSearchRequest
+com.rizkysiregar.narrativ.controller.FollowController -> com.rizkysiregar.narrativ.social.web.FollowController
+com.rizkysiregar.narrativ.controller.UserBlockController -> com.rizkysiregar.narrativ.social.web.UserBlockController
+com.rizkysiregar.narrativ.controller.UserSearchController -> com.rizkysiregar.narrativ.social.web.UserSearchController
+com.rizkysiregar.narrativ.service.FollowServiceTest -> com.rizkysiregar.narrativ.social.internal.FollowServiceTest
+com.rizkysiregar.narrativ.service.UserBlockServiceTest -> com.rizkysiregar.narrativ.social.internal.UserBlockServiceTest
+com.rizkysiregar.narrativ.repository.FollowRepositoryTest -> com.rizkysiregar.narrativ.social.internal.FollowRepositoryTest
+com.rizkysiregar.narrativ.repository.UserBlockRepositoryTest -> com.rizkysiregar.narrativ.social.internal.UserBlockRepositoryTest
+com.rizkysiregar.narrativ.controller.FollowControllerTest -> com.rizkysiregar.narrativ.social.web.FollowControllerTest
+com.rizkysiregar.narrativ.controller.UserBlockControllerTest -> com.rizkysiregar.narrativ.social.web.UserBlockControllerTest
+com.rizkysiregar.narrativ.controller.UserSearchControllerTest -> com.rizkysiregar.narrativ.social.web.UserSearchControllerTest

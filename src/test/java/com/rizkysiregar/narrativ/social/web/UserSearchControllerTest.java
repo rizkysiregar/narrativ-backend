@@ -1,7 +1,7 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.social.web;
 
 import com.rizkysiregar.narrativ.model.dto.PublicUserDTO;
-import com.rizkysiregar.narrativ.model.request.UserSearchRequest;
+import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AuthService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;

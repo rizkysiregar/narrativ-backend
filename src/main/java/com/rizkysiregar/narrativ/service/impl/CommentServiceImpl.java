@@ -14,7 +14,7 @@ import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.messaging.event.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.messaging.publisher.CommentEventPublisher;
 import com.rizkysiregar.narrativ.repository.CommentRepository;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.repository.PostCrudRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
 import com.rizkysiregar.narrativ.service.CommentService;

@@ -1,4 +1,4 @@
-package com.rizkysiregar.narrativ.service.impl;
+package com.rizkysiregar.narrativ.social.internal;
 
 import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
 import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
@@ -8,13 +8,13 @@ import com.rizkysiregar.narrativ.service.NotificationInboxService;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.response.FollowStatusResponse;
-import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowStatusResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.repository.FollowRepository;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.FollowRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.repository.UserRepository;
-import com.rizkysiregar.narrativ.service.FollowService;
+import com.rizkysiregar.narrativ.social.internal.FollowService;
 import com.rizkysiregar.narrativ.service.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.Paging;

@@ -1,8 +1,8 @@
-package com.rizkysiregar.narrativ.controller;
+package com.rizkysiregar.narrativ.social.web;
 
-import com.rizkysiregar.narrativ.model.response.FollowUserResponse;
+import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.service.UserBlockService;
+import com.rizkysiregar.narrativ.social.internal.UserBlockService;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

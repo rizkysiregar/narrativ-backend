@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.messaging.event.EngagementType;
 import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
 import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
 import com.rizkysiregar.narrativ.model.enums.NotificationType;
-import com.rizkysiregar.narrativ.repository.UserBlockRepository;
+import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.messaging.event.CommentRepliedEvent;
 import com.rizkysiregar.narrativ.messaging.publisher.CommentEventPublisher;
