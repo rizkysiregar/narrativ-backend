@@ -9,25 +9,39 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The module structure as Spring Modulith sees it (docs/modulith-migration.md).
  *
- * <p>Phase 0: informational only. It prints the modules and the number of violations and never fails, because the
- * code is still packaged by layer. At the end of Phase 1 this becomes a ratchet (the count may not exceed a recorded
- * baseline, D9), and in Phase 4 a strict {@code verify()}.
+ * <p>Phases 2 and 3: a ratchet (D9). The number of violations may not exceed {@link #BASELINE}; when a change
+ * removes violations, lower the baseline to the new count in the same commit and record it in §7 of the plan. Never
+ * raise it. Phase 4 replaces this with a strict {@code verify()}.
  */
 class ModularityTests {
+
+    /** Violations at the end of Phase 1 (2026-11-30), lowered as Phases 2 and 3 remove them. */
+    static final int BASELINE = 1061;
 
     private final ApplicationModules modules = ApplicationModules.of(NarrativApplication.class);
 
     @Test
-    void printsTheModuleStructure() {
+    void theApplicationConsistsOfThePlannedModules() {
+        assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
+                .containsExactlyInAnyOrder("common", "identity", "user", "social", "post", "engagement", "feed",
+                        "notification", "moderation", "audit", "parameter", "chat", "storage", "email", "metrics",
+                        "legal");
+    }
+
+    @Test
+    void theNumberOfViolationsNeverGrows() {
         Violations violations = modules.detectViolations();
+        int count = violations.getMessages().size();
 
         System.out.println(modules);
-        System.out.println("MODULITH violations=" + violations.getMessages().size());
+        System.out.println("MODULITH violations=" + count + " baseline=" + BASELINE);
         // the full list is long; ask for it with: ./mvnw test -Dtest=ModularityTests -Dmodulith.violations=print
         if ("print".equals(System.getProperty("modulith.violations"))) {
             violations.getMessages().forEach(message -> System.out.println("MODULITH violation: " + message));
         }
 
-        assertThat(modules.stream()).isNotEmpty();
+        assertThat(count)
+                .as("Spring Modulith violations (docs/modulith-migration.md, D9); lower BASELINE when this goes down")
+                .isLessThanOrEqualTo(BASELINE);
     }
 }
