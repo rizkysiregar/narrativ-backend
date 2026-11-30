@@ -8,7 +8,6 @@ import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.support.SpecificationProbe;
 import com.rizkysiregar.narrativ.common.util.ClientIpResolver;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -35,6 +34,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.eq;
@@ -52,8 +52,6 @@ class AuditLogServiceTest {
 
     @Mock
     private AdminAuditLogRepository auditLogRepository;
-    @Mock
-    private UserRepository userRepository;
     @Mock
     private ClientIpResolver clientIpResolver;
 
@@ -132,13 +130,10 @@ class AuditLogServiceTest {
                 .targetId("target-1")
                 .createdAt(Instant.parse("2026-11-07T01:00:00Z"))
                 .build();
-        UserEntity admin = new UserEntity();
-        admin.setId(adminId);
-        admin.setUsername("admin");
         Pageable pageable = PageRequest.of(0, 20);
         when(auditLogRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
-        when(userRepository.findAllById(any())).thenReturn(List.of(admin));
+        when(auditLogRepository.findAdminNames(Set.of(adminId))).thenReturn(List.of(new AdminName(adminId, "admin")));
 
         PaginatedResponse<AdminAuditLogDTO> result = auditLogService.search(
                 new AuditLogSearchRequest(null, null, null, null, null, null), pageable);
@@ -147,6 +142,19 @@ class AuditLogServiceTest {
         assertEquals("admin", result.getContent().get(0).adminUsername());
         assertEquals(AdminAuditAction.USER_BAN, result.getContent().get(0).action());
         assertEquals(1, result.getTotalElements());
+    }
+
+    @Test
+    void search_withoutRowsLooksUpNoUsernames() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(auditLogRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        PaginatedResponse<AdminAuditLogDTO> result = auditLogService.search(
+                new AuditLogSearchRequest(null, null, null, null, null, null), pageable);
+
+        assertEquals(0, result.getContent().size());
+        verify(auditLogRepository, never()).findAdminNames(any());
     }
 
     @Test
@@ -213,5 +221,8 @@ class AuditLogServiceTest {
         // whole admin days (UTC+7): from the start of the first up to the start of the day after the last
         verify(cb).greaterThanOrEqualTo(any(Expression.class), eq(Instant.parse("2026-10-31T17:00:00Z")));
         verify(cb).lessThan(any(Expression.class), eq(Instant.parse("2026-11-07T17:00:00Z")));
+    }
+
+    private record AdminName(UUID getId, String getUsername) implements AdminAuditLogRepository.AdminName {
     }
 }

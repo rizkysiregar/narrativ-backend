@@ -5,10 +5,8 @@ import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
-import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogRepository;
-import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.util.ClientIpResolver;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +37,6 @@ import java.util.stream.Collectors;
 public class AuditLogService {
 
     private final AdminAuditLogRepository auditLogRepository;
-    private final UserRepository userRepository;
     private final ClientIpResolver clientIpResolver;
 
     /**
@@ -102,8 +99,8 @@ public class AuditLogService {
         Set<UUID> adminIds = page.getContent().stream()
                 .map(AdminAuditLogEntity::getAdminId)
                 .collect(Collectors.toSet());
-        Map<UUID, String> usernames = userRepository.findAllById(adminIds).stream()
-                .collect(Collectors.toMap(UserEntity::getId, UserEntity::getUsername));
+        Map<UUID, String> usernames = adminIds.isEmpty() ? Map.of() : auditLogRepository.findAdminNames(adminIds).stream()
+                .collect(Collectors.toMap(AdminAuditLogRepository.AdminName::getId, AdminAuditLogRepository.AdminName::getUsername));
 
         List<AdminAuditLogDTO> content = page.getContent().stream()
                 .map(entity -> AdminAuditLogDTO.from(entity, usernames.get(entity.getAdminId())))
