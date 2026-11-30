@@ -1,28 +1,29 @@
 package com.rizkysiregar.narrativ.service;
 
 
+import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import com.rizkysiregar.narrativ.model.dto.GoogleUserInfo;
-import com.rizkysiregar.narrativ.model.dto.UserDetailDTO;
+import com.rizkysiregar.narrativ.user.internal.UserDetailDTO;
 import com.rizkysiregar.narrativ.model.response.LoginResponse;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.model.enums.Role;
-import com.rizkysiregar.narrativ.model.enums.UserStatus;
+import com.rizkysiregar.narrativ.user.Role;
+import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.model.request.*;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.service.auth.GoogleTokenVerifierService;
 import com.rizkysiregar.narrativ.service.auth.LoginAttemptGuard;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
-import com.rizkysiregar.narrativ.util.UsernameGenerator;
+import com.rizkysiregar.narrativ.user.UsernameGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,7 +49,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import com.rizkysiregar.narrativ.model.dto.PublicUserDTO;
+import com.rizkysiregar.narrativ.user.PublicUserDTO;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
@@ -932,8 +933,8 @@ public class AuthServiceTest {
 
     // ---- accounts an admin creates (POST /admin/users)
 
-    private static com.rizkysiregar.narrativ.model.request.AdminCreateUserRequest createRequest() {
-        return new com.rizkysiregar.narrativ.model.request.AdminCreateUserRequest(
+    private static com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest createRequest() {
+        return new com.rizkysiregar.narrativ.user.internal.AdminCreateUserRequest(
                 "sari", "password123", " Sari@Mail.com ", " Sari ", "Wulandari ");
     }
 
@@ -948,7 +949,7 @@ public class AuthServiceTest {
         UserEntity saved = authService.createSeededUser(createRequest());
 
         assertTrue(saved.isSeeded());
-        assertEquals(com.rizkysiregar.narrativ.model.enums.Role.USER, saved.getRole());
+        assertEquals(com.rizkysiregar.narrativ.user.Role.USER, saved.getRole());
         assertEquals("sari", saved.getUsername());
         assertEquals("sari@mail.com", saved.getEmail());
         assertEquals("Sari", saved.getFirstName());

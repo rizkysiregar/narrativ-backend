@@ -1,7 +1,7 @@
 package com.rizkysiregar.narrativ.model.response;
 
 
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import lombok.Builder;
 import lombok.Data;
 

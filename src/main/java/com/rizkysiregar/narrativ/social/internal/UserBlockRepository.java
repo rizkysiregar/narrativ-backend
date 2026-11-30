@@ -52,12 +52,12 @@ public interface UserBlockRepository extends JpaRepository<UserBlockEntity, UUID
                 u.id, u.username, u.firstName, u.lastName, u.profileImage)
             FROM UserBlockEntity b JOIN users u ON u.id = b.blockedId
             WHERE b.blockerId = :blockerId AND u.isDeleted = false
-              AND u.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+              AND u.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
             ORDER BY b.createdAt DESC, b.id DESC
             """, countQuery = """
             SELECT COUNT(b) FROM UserBlockEntity b JOIN users u ON u.id = b.blockedId
             WHERE b.blockerId = :blockerId AND u.isDeleted = false
-              AND u.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+              AND u.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
             """)
     Page<FollowUserResponse> findBlockedUsers(@Param("blockerId") UUID blockerId, Pageable pageable);
 }

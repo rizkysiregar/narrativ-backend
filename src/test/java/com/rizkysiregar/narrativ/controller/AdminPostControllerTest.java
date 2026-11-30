@@ -2,8 +2,8 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.dto.AdminPostDTO;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.model.request.AdminPostSearchRequest;
 import com.rizkysiregar.narrativ.model.request.ModerationReasonRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;

@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.parameter.web;
 
 import com.rizkysiregar.narrativ.parameter.internal.AdminParameterDTO;
 import com.rizkysiregar.narrativ.parameter.internal.ParameterEntity;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.parameter.internal.CreateParameterRequest;
 import com.rizkysiregar.narrativ.parameter.internal.UpdateParameterRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;

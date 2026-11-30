@@ -1,12 +1,12 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.service.ProfileImageUrlResolver;
+import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

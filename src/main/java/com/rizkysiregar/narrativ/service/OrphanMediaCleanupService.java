@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.storage.ObjectStorageTypeGroup;
 import com.rizkysiregar.narrativ.storage.StoredObject;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

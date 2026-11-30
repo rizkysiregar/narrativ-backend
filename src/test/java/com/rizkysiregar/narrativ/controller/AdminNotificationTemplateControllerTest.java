@@ -2,7 +2,7 @@ package com.rizkysiregar.narrativ.controller;
 
 import com.rizkysiregar.narrativ.model.dto.AdminNotificationTemplateDTO;
 import com.rizkysiregar.narrativ.model.entity.NotificationTemplateEntity;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.model.enums.TemplateCategory;
 import com.rizkysiregar.narrativ.model.enums.TemplateMode;
 import com.rizkysiregar.narrativ.model.request.CreateNotificationTemplateRequest;

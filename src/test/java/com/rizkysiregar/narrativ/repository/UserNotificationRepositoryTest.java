@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.support.RepositoryTestData;
 import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.entity.CommentEntity;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.entity.UserNotificationEntity;
 import com.rizkysiregar.narrativ.model.enums.ModerationStatus;
 import com.rizkysiregar.narrativ.model.enums.NotificationType;

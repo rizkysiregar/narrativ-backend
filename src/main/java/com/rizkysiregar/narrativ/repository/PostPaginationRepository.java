@@ -21,7 +21,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
     /** The home feed: the viewer's own posts and those of the people they follow. */
     @Query(value = """
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND (author.id = :viewerId OR EXISTS (
                   SELECT f.id FROM FollowEntity f
                   WHERE f.follower.id = :viewerId AND f.followed.id = author.id
@@ -30,7 +30,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
             ORDER BY p.createdAt DESC, p.id DESC
             """, countQuery = """
             SELECT COUNT(p) FROM PostEntity p JOIN p.user author
-            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND (author.id = :viewerId OR EXISTS (
                   SELECT f.id FROM FollowEntity f
                   WHERE f.follower.id = :viewerId AND f.followed.id = author.id
@@ -41,13 +41,13 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
 
     @Query(value = """
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE author.id = :userId AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND p.isDeleted = false
+            WHERE author.id = :userId AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND p.isDeleted = false
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
               AND (:mediaOnly = false OR EXISTS (SELECT m.id FROM PostMediaEntity m WHERE m.postId = p.id))
             ORDER BY p.createdAt DESC, p.id DESC
             """, countQuery = """
             SELECT COUNT(p) FROM PostEntity p JOIN p.user author
-            WHERE author.id = :userId AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND p.isDeleted = false
+            WHERE author.id = :userId AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND p.isDeleted = false
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
               AND (:mediaOnly = false OR EXISTS (SELECT m.id FROM PostMediaEntity m WHERE m.postId = p.id))
             """)
@@ -60,7 +60,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
      */
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE p.id = :postId AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+            WHERE p.id = :postId AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
             """)
     Optional<PostEntity> findVisibleById(@Param("postId") UUID postId, @Param("viewerId") UUID viewerId);
@@ -73,7 +73,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
      */
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
               AND (:mediaOnly = false OR EXISTS (SELECT m.id FROM PostMediaEntity m WHERE m.postId = p.id))
@@ -86,7 +86,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
 
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+            WHERE p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND (author.id = :viewerId OR EXISTS (
                   SELECT f.id FROM FollowEntity f
                   WHERE f.follower.id = :viewerId AND f.followed.id = author.id
@@ -101,7 +101,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
 
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE author.id = :userId AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE AND p.isDeleted = false
+            WHERE author.id = :userId AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE AND p.isDeleted = false
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
               AND (:mediaOnly = false OR EXISTS (SELECT m.id FROM PostMediaEntity m WHERE m.postId = p.id))
               AND (p.createdAt < :cursorAt OR (p.createdAt = :cursorAt AND p.id < :cursorId))
@@ -127,7 +127,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
                 COALESCE(s.likeCount, 0L), COALESCE(s.commentCount, 0L), COALESCE(s.openReportCount, 0L))
             FROM PostEntity p JOIN p.user author LEFT JOIN PostStatsEntity s ON s.postId = p.id
             WHERE p.createdAt >= :since
-              AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+              AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN
               AND (:onlyUnknown = false OR (author.id <> :viewerId
                   AND NOT EXISTS (SELECT f.id FROM FollowEntity f WHERE f.follower.id = :viewerId AND f.followed.id = author.id)))
@@ -145,7 +145,7 @@ public interface PostPaginationRepository extends PagingAndSortingRepository<Pos
      */
     @Query("""
             SELECT p FROM PostEntity p JOIN FETCH p.user author
-            WHERE p.id IN :postIds AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.model.enums.UserStatus.ACTIVE
+            WHERE p.id IN :postIds AND p.isDeleted = false AND author.isDeleted = false AND author.status = com.rizkysiregar.narrativ.user.UserStatus.ACTIVE
               AND p.moderationStatus <> com.rizkysiregar.narrativ.model.enums.ModerationStatus.TAKEN_DOWN
               AND NOT EXISTS (SELECT b.id FROM UserBlockEntity b WHERE (b.blockerId = :viewerId AND b.blockedId = author.id) OR (b.blockerId = author.id AND b.blockedId = :viewerId))
             """)

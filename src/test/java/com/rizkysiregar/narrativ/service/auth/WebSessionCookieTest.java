@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.service.auth;
 
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.model.response.LoginResponse;
 import com.rizkysiregar.narrativ.common.util.ClientPlatform;
 import jakarta.servlet.http.Cookie;

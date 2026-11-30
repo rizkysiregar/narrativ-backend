@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.support.PostgresRepositoryTest;
 import com.rizkysiregar.narrativ.model.dto.PostAuthorRef;
 import com.rizkysiregar.narrativ.model.dto.PostCountDTO;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.social.web;
 
-import com.rizkysiregar.narrativ.model.dto.PublicUserDTO;
+import com.rizkysiregar.narrativ.user.PublicUserDTO;
 import com.rizkysiregar.narrativ.social.web.UserSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.service.AuthService;

@@ -1,6 +1,8 @@
 package com.rizkysiregar.narrativ.service;
 
 
+import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
@@ -16,7 +18,7 @@ import com.rizkysiregar.narrativ.model.response.CreatePostUploadUrlResponse;
 import com.rizkysiregar.narrativ.model.response.PostFeedResponse;
 import com.rizkysiregar.narrativ.model.entity.PostEntity;
 import com.rizkysiregar.narrativ.model.entity.PostMediaEntity;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.model.request.AddPostRequest;
 import com.rizkysiregar.narrativ.model.request.CreatePostUploadUrlRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;

@@ -3,7 +3,7 @@ package com.rizkysiregar.narrativ.service;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.storage.StoredObject;
 import com.rizkysiregar.narrativ.repository.PostMediaRepository;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

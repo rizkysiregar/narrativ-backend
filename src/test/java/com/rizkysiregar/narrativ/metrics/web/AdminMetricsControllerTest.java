@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.metrics.internal.AdminGrowthDTO;
 import com.rizkysiregar.narrativ.metrics.internal.AdminOverviewDTO;
 import com.rizkysiregar.narrativ.metrics.internal.GrowthSource;
 import com.rizkysiregar.narrativ.metrics.internal.MetricGranularity;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.metrics.internal.AdminMetricsService;
 import com.rizkysiregar.narrativ.support.ControllerTestSupport;
 import org.junit.jupiter.api.AfterEach;

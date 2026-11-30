@@ -1,6 +1,6 @@
 package com.rizkysiregar.narrativ.social.internal;
 
-import com.rizkysiregar.narrativ.service.ProfileImageUrlResolver;
+import com.rizkysiregar.narrativ.user.ProfileImageUrlResolver;
 import com.rizkysiregar.narrativ.service.NotificationInboxService;
 import com.rizkysiregar.narrativ.messaging.event.ActivityEvent;
 import com.rizkysiregar.narrativ.messaging.publisher.ActivityEventPublisher;
@@ -8,12 +8,12 @@ import com.rizkysiregar.narrativ.model.enums.NotificationType;
 import com.rizkysiregar.narrativ.social.internal.UserBlockRepository;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.social.internal.FollowStatusResponse;
 import com.rizkysiregar.narrativ.social.internal.FollowUserResponse;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.social.internal.FollowRepository;
-import com.rizkysiregar.narrativ.repository.UserRepository;
+import com.rizkysiregar.narrativ.user.internal.UserRepository;
 import com.rizkysiregar.narrativ.social.internal.FollowServiceImpl;
 import com.rizkysiregar.narrativ.common.util.Operation;
 import java.util.List;

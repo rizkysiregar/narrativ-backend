@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.audit.AdminAuditLogDTO;
 import com.rizkysiregar.narrativ.audit.internal.AdminAuditLogEntity;
 import com.rizkysiregar.narrativ.audit.AdminAuditAction;
 import com.rizkysiregar.narrativ.audit.AuditTargetType;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.audit.AuditLogSearchRequest;
 import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
 import com.rizkysiregar.narrativ.audit.AuditLogService;

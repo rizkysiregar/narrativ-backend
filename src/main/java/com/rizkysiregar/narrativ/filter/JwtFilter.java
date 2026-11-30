@@ -8,7 +8,7 @@ import com.rizkysiregar.narrativ.common.security.UserPrincipal;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.common.web.BaseResponse;
 import com.rizkysiregar.narrativ.service.JWTService;
-import com.rizkysiregar.narrativ.util.BanMessages;
+import com.rizkysiregar.narrativ.user.BanMessages;
 import com.rizkysiregar.narrativ.service.impl.UserDetailsServiceImpl;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

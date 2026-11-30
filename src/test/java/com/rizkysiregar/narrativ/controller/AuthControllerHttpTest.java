@@ -4,7 +4,7 @@ import com.rizkysiregar.narrativ.model.dto.RegisterOtpDTO;
 import com.rizkysiregar.narrativ.model.dto.RegistrationTokenDTO;
 import com.rizkysiregar.narrativ.model.dto.ResetTokenDTO;
 import com.rizkysiregar.narrativ.model.dto.SentOtpDTO;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.model.request.GoogleLoginRequest;
 import com.rizkysiregar.narrativ.model.request.RegisterUserRequest;
 import com.rizkysiregar.narrativ.model.request.ResetPasswordRequest;
