@@ -19,8 +19,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * first context is built, so a run without Docker skips these tests (nothing is started) instead of failing them;
  * the Testcontainers reaper removes the container when the JVM ends.
  * <p>
- * A run inside a container (the Jenkins Test stage) skips them too, see {@link DockerTestsCondition}: there a Docker
- * socket is reachable but the database container is not.
+ * {@code -Dnarrativ.docker-tests=false} turns them off, see {@link DockerTestsCondition}.
  */
 @DataJpaTest
 @ExtendWith(DockerTestsCondition.class)

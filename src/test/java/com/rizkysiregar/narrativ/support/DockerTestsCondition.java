@@ -4,33 +4,24 @@ import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
-import java.io.File;
-
 /**
- * Keeps the tests that start a database container out of a run that itself happens inside a container.
+ * The switch of the tests that start a database container: they run, unless {@code -Dnarrativ.docker-tests=false} is
+ * passed to Maven. (Without Docker they are skipped anyway, by Testcontainers' own check.)
  * <p>
- * Testcontainers' own check ({@code disabledWithoutDocker}) only asks whether a Docker socket answers, and inside the
- * Maven container of the Jenkins Test stage one does: {@code --volumes-from} hands over every mount of the Jenkins
- * container, the Docker socket included. Testcontainers then starts PostgreSQL next to that container, but from inside
- * it {@code localhost} is not the Docker host, so every connection is refused and each of these tests fails.
- * <p>
- * Pass {@code -Dnarrativ.docker-tests=true} to run them anyway, for example once the pipeline is set up for it.
+ * The switch is there for a build where such a container cannot be reached, so that the tests can be turned off with
+ * one option in the Maven command instead of a code change. Inside the Maven container of the Jenkins Test stage the
+ * database container runs next to it on the host, and {@code localhost} there is not the host; the Jenkinsfile passes
+ * {@code TESTCONTAINERS_HOST_OVERRIDE} and {@code --add-host} so that it can be reached.
  */
 public class DockerTestsCondition implements ExecutionCondition {
 
-    static final String FORCE_PROPERTY = "narrativ.docker-tests";
-    // present in every Docker container, absent on a developer machine
-    private static final String CONTAINER_MARKER = "/.dockerenv";
+    static final String PROPERTY = "narrativ.docker-tests";
 
     @Override
     public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext context) {
-        if (Boolean.getBoolean(FORCE_PROPERTY)) {
-            return ConditionEvaluationResult.enabled("forced by -D" + FORCE_PROPERTY + "=true");
+        if ("false".equalsIgnoreCase(System.getProperty(PROPERTY))) {
+            return ConditionEvaluationResult.disabled("switched off by -D" + PROPERTY + "=false");
         }
-        if (new File(CONTAINER_MARKER).exists()) {
-            return ConditionEvaluationResult.disabled("running inside a container, where a database container cannot be reached; "
-                    + "pass -D" + FORCE_PROPERTY + "=true to run it anyway");
-        }
-        return ConditionEvaluationResult.enabled("not running inside a container");
+        return ConditionEvaluationResult.enabled("run unless -D" + PROPERTY + "=false");
     }
 }
