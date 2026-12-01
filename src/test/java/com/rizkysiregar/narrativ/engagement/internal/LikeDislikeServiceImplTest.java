@@ -8,6 +8,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.mockito.Spy;
+import java.time.Clock;
 import com.rizkysiregar.narrativ.engagement.EngagementType;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.engagement.events.PostLikedEvent;
@@ -57,6 +58,9 @@ class LikeDislikeServiceImplTest {
     // runs the callback right away; the transaction itself belongs to the integration, not to this test
     @Spy
     private TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
+
+    @Spy
+    private Clock clock = Clock.systemDefaultZone();
 
     @InjectMocks
     private LikeDislikeServiceImpl service;
@@ -199,11 +203,12 @@ class LikeDislikeServiceImplTest {
     }
 
     @Test
-    void unlikingALikeThatDoesNotExistRecordsNothing() {
+    void unlikingALikeThatDoesNotExistAnswersLikeTheFirstUnlikeAndRecordsNothing() {
         when(likeRepository.deleteDirectly(liker, postId)).thenReturn(0);
 
-        assertThrows(BusinessException.class, () -> service.dislikePost(postId, liker));
+        assertEquals(Operation.DISLIKED, service.dislikePost(postId, liker));
 
         verifyNoInteractions(engagementOutbox);
+        verifyNoInteractions(events);
     }
 }

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -37,6 +38,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
     private final ApplicationEventPublisher events;
     private final EngagementOutbox engagementOutbox;
     private final TransactionTemplate transactionTemplate;
+    private final Clock clock;
 
     @Override
     public Operation likePost(UUID postId, UUID userId) {
@@ -55,7 +57,7 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
                 LikeEntity likeEntity = new LikeEntity();
                 likeEntity.setUser(userQueries.getReferenceById(userId));
                 likeEntity.setPost(postQueries.getReferenceById(postId));
-                likeEntity.setCreatedAt(LocalDateTime.now());
+                likeEntity.setCreatedAt(LocalDateTime.now(clock));
                 // the like and its engagement event are one transaction: both exist or neither does. A duplicate
                 // (two taps at once) fails the insert here, rolls both back and is answered below like a repeat.
                 transactionTemplate.executeWithoutResult(status -> {
@@ -89,7 +91,8 @@ public class LikeDislikeServiceImpl implements LikeDislikeService {
         int deletedCount = likeRepository.deleteDirectly(userId, postId);
 
         if (deletedCount == 0) {
-            throw new BusinessException(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST);
+            // already unliked (a double tap or a retry): same answer as the first call, nothing to announce
+            return Operation.DISLIKED;
         }
         // an unliked post no longer says so in the owner's inbox: the notification module drops that row
         events.publishEvent(new PostUnliked(postId, userId));

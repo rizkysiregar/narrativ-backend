@@ -202,7 +202,6 @@ consumers deduplicate redeliveries through Redis (`EventDeduplicator`).
 | Routing key                 | Queue                            | Consumer                       | Effect                                            |
 |-----------------------------|----------------------------------|--------------------------------|---------------------------------------------------|
 | `post.created`              | `notification.queue`             | `NotificationConsumer`         | Push to the author's followers (skips blocks)     |
-| `post.created`              | `email.queue`                    | `EmailConsumer`                | "Your post status" email to the author            |
 | `post.liked`                | `post.liked.queue`               | `PostLikeConsumer`             | Inbox entry + "X liked your post" push, at most once per liker |
 | `comment.replied`           | `comment.reply.queue`            | `CommentReplyConsumer`         | Inbox entry + push/email to the replied-to user and post owner |
 | `activity.created`          | `activity.queue`                 | `ActivityConsumer`             | Inbox entry + push for a new follower or a pinned comment |
@@ -357,7 +356,7 @@ narrativ-backend/
 │   ├── db/migration/                # Flyway migrations V1..V24
 │   ├── i18n/messages*.properties    # EN (default) and ID messages
 │   ├── legal/                       # privacy policy, terms, delete-account pages (EN/ID)
-│   ├── templates/email/             # OTP, comment reply and post status emails
+│   ├── templates/email/             # OTP, comment reply and email change emails
 │   └── logback-spring.xml
 ├── src/test/java/...                # tests live in the package of the module they test (JUnit 5, Mockito, AssertJ)
 ├── deploy/                          # *.secrets.env.example for dev/prod Kubernetes secrets

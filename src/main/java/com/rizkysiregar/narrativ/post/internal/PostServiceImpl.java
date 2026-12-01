@@ -19,9 +19,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +38,7 @@ public class PostServiceImpl implements PostService {
     private final UserQueries userQueries;
     private final FileStorageService fileStorageService;
     private final PostEventPublisher postEventPublisher;
+    private final Clock clock;
 
     private static final int MAX_MEDIA_PER_POST = 5;
     private static final int MAX_CAPTION_LENGTH = 500;
@@ -46,6 +47,7 @@ public class PostServiceImpl implements PostService {
     private static final List<String> ALLOWED_VIDEO_TYPES = List.of("video/mp4", "video/quicktime", "video/webm");
     private static final Map<String, String> CONTENT_TYPE_EXTENSIONS = Map.of(
             "image/jpeg", ".jpg",
+            "image/jpg", ".jpg",
             "image/png", ".png",
             "image/webp", ".webp",
             "image/gif", ".gif",
@@ -72,10 +74,6 @@ public class PostServiceImpl implements PostService {
         }
 
         String extension = CONTENT_TYPE_EXTENSIONS.get(contentType);
-        if (extension == null) {
-            // derive from image sub type, e.g. image/avif -> .avif
-            extension = "." + contentType.substring(contentType.indexOf('/') + 1);
-        }
 
         // format it: userId/POST_FEED/{uuid}{ext}. The id, not the username: a username can be changed and then
         // taken by somebody else, who would otherwise own the folder of the earlier holder
@@ -131,21 +129,15 @@ public class PostServiceImpl implements PostService {
             mediaTypes.add(validateMedia(user, objectKey));
         }
 
-        Map<String, Object> emailProps = new HashMap<>();
-        emailProps.put("username", user.getUsername());
-        emailProps.put("isSuccess", true);
-        // the email shows this as the post title; a media-only post has no caption
-        emailProps.put("postTitle", caption != null ? caption : "Untitled post (" + mediaKeys.size() + " media)");
-
         PostEntity postEntity = postCrudRepository.save(
                 PostEntity.builder()
                         .caption(caption)
-                        .createdAt(LocalDateTime.now())
+                        .createdAt(LocalDateTime.now(clock))
                         .user(user)
                         .build()
         );
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         List<PostMediaEntity> items = new ArrayList<>();
         for (int i = 0; i < mediaKeys.size(); i++) {
             items.add(PostMediaEntity.builder()
@@ -167,8 +159,6 @@ public class PostServiceImpl implements PostService {
                 .caption(postEntity.getCaption())
                 .mediaCount(savedItems.size())
                 .createdAt(postEntity.getCreatedAt())
-                .email(user.getEmail())
-                .emailProps(emailProps)
                 .build();
 
         // Only once the post and its media are committed: the consumers and the media worker look them up by id.
@@ -259,7 +249,9 @@ public class PostServiceImpl implements PostService {
     }
 
     private boolean isAllowedContentType(String contentType) {
-        return contentType.startsWith("image/") || ALLOWED_VIDEO_TYPES.contains(contentType);
+        // exactly the types addNewPost accepts (resolveMediaTypeFromKey): a type allowed here but refused there
+        // would leave an uploaded file nobody can attach to a post
+        return CONTENT_TYPE_EXTENSIONS.containsKey(contentType);
     }
 
     private MediaType resolveMediaTypeFromKey(String objectKey) {

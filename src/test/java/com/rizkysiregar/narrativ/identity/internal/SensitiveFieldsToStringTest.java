@@ -1,6 +1,5 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
-import com.rizkysiregar.narrativ.post.events.PostCreatedEvent;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -54,12 +53,5 @@ class SensitiveFieldsToStringTest {
         assertFalse(otp.toString().contains("123456"));
         assertFalse(refresh.toString().contains("refresh-token-value"));
         assertFalse(google.toString().contains("google-id-token-value"));
-    }
-
-    @Test
-    void postCreatedEventHidesTheAuthorEmail() {
-        PostCreatedEvent event = PostCreatedEvent.builder().email("author@example.com").build();
-
-        assertFalse(event.toString().contains("author@example.com"));
     }
 }

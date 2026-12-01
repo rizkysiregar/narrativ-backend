@@ -22,7 +22,6 @@ public class RabbitMQConfig {
 
     // --- Queues ---
     public static final String NOTIFICATION_QUEUE = "notification.queue";
-    public static final String EMAIL_QUEUE = "email.queue";
     public static final String COMMENT_REPLY_QUEUE = "comment.reply.queue";
     public static final String POST_LIKED_QUEUE = "post.liked.queue";
     public static final String ACTIVITY_QUEUE = "activity.queue";
@@ -32,7 +31,6 @@ public class RabbitMQConfig {
 
     // --- Dead letter queues ---
     public static final String NOTIFICATION_DLQ = "notification.dlq";
-    public static final String EMAIL_DLQ = "email.dlq";
     public static final String COMMENT_REPLY_DLQ = "comment.reply.dlq";
     public static final String POST_LIKED_DLQ = "post.liked.dlq";
     public static final String ACTIVITY_DLQ = "activity.dlq";
@@ -51,7 +49,6 @@ public class RabbitMQConfig {
 
     // --- Consumer identities (used to build idempotency keys) ---
     public static final String NOTIFICATION_CONSUMER = "notification";
-    public static final String EMAIL_CONSUMER = "email";
     public static final String COMMENT_REPLY_CONSUMER = "comment-reply";
     public static final String POST_LIKE_CONSUMER = "post-like";
     public static final String ACTIVITY_CONSUMER = "activity";
@@ -128,36 +125,6 @@ public class RabbitMQConfig {
                 .bind(notificationDlq())
                 .to(deadLetterExchange())
                 .with(NOTIFICATION_DLQ);
-    }
-
-    // --- Email ---
-    @Bean
-    public Queue emailQueue() {
-        return QueueBuilder.durable(EMAIL_QUEUE)
-                .withArgument("x-dead-letter-exchange", DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", EMAIL_DLQ)
-                .build();
-    }
-
-    @Bean
-    public Binding emailBinding() {
-        return BindingBuilder
-                .bind(emailQueue())
-                .to(postExchange())
-                .with(POST_CREATED_ROUTING_KEY);
-    }
-
-    @Bean
-    public Queue emailDlq() {
-        return QueueBuilder.durable(EMAIL_DLQ).build();
-    }
-
-    @Bean
-    public Binding emailDlqBinding() {
-        return BindingBuilder
-                .bind(emailDlq())
-                .to(deadLetterExchange())
-                .with(EMAIL_DLQ);
     }
 
     // --- Post liked (push to the post owner) ---
