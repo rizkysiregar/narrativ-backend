@@ -60,7 +60,7 @@ class UserAccountControllerTest {
     }
 
     private UserDetailDTO profile(String username) {
-        return new UserDetailDTO("id-1", username, "me@mail.com", "Me", "Myself", "Me Myself", "08123456789", null);
+        return new UserDetailDTO("id-1", username, "me@mail.com", "Me", "Myself", "Me Myself", "08123456789", null, "A bio");
     }
 
     @Test
@@ -70,7 +70,20 @@ class UserAccountControllerTest {
         mockMvc.perform(get("/users/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.username").value("me"))
-                .andExpect(jsonPath("$.data.email").value("me@mail.com"));
+                .andExpect(jsonPath("$.data.email").value("me@mail.com"))
+                .andExpect(jsonPath("$.data.bio").value("A bio"));
+    }
+
+    @Test
+    void aBioInTheRequestReachesTheService() throws Exception {
+        when(userManagementService.updateMyProfile(eq(me), any(UpdateMyUserRequest.class))).thenReturn(profile("me"));
+
+        mockMvc.perform(patch("/users/me").contentType(MediaType.APPLICATION_JSON).content("{\"bio\":\"Penulis kopi\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<UpdateMyUserRequest> request = ArgumentCaptor.forClass(UpdateMyUserRequest.class);
+        verify(userManagementService).updateMyProfile(eq(me), request.capture());
+        assertEquals("Penulis kopi", request.getValue().bio());
     }
 
     @Test

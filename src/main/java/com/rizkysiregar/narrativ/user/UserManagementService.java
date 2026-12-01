@@ -79,6 +79,11 @@ public class UserManagementService {
                 null // the picture only changes through ProfileImageService
         );
 
+        if (request.bio() != null) {
+            String bio = request.bio().strip();
+            user.setBio(bio.isEmpty() ? null : bio);
+        }
+
         UserEntity savedUser = userRepository.save(user);
 
         return toUserDetail(savedUser);
@@ -109,6 +114,7 @@ public class UserManagementService {
         user.setFirstName("Deleted");
         user.setLastName("User");
         user.setPhoneNumber(null);
+        user.setBio(null);
         user.setGoogleId(null);
         user.setProfileImage(null);
         user.setPassword(credentialsPort.unusablePasswordHash());

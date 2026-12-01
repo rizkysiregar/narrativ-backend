@@ -51,7 +51,7 @@ class UserSearchControllerTest {
     }
 
     private PublicUserDTO budi() {
-        return new PublicUserDTO("id-1", "budi", "Budi", "S", "Budi S", null);
+        return new PublicUserDTO("id-1", "budi", "Budi", "S", "Budi S", null, "Suka kopi");
     }
 
     @Test

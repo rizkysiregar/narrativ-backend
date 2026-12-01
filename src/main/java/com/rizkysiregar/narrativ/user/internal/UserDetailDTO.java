@@ -10,10 +10,11 @@ public record UserDetailDTO(
         String lastName,
         String fullName,
         String phoneNumber,
-        String profileImageUrl
+        String profileImageUrl,
+        String bio
 ) {
     public UserDetailDTO withProfileImageUrl(String url) {
-        return new UserDetailDTO(id, username, email, firstName, lastName, fullName, phoneNumber, url);
+        return new UserDetailDTO(id, username, email, firstName, lastName, fullName, phoneNumber, url, bio);
     }
 
     public static UserDetailDTO from(UserEntity userEntity) {
@@ -25,7 +26,8 @@ public record UserDetailDTO(
                 userEntity.getLastName(),
                 userEntity.getFirstName() + " " + userEntity.getLastName(),
                 userEntity.getPhoneNumber(),
-                userEntity.getProfileImage()
+                userEntity.getProfileImage(),
+                userEntity.getBio()
         );
     }
 }

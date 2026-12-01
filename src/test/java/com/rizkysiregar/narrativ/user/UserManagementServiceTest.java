@@ -125,7 +125,7 @@ class UserManagementServiceTest {
         when(userRepository.findActiveById(id)).thenReturn(Optional.of(user(id, Role.USER)));
 
         assertFails(GlobalMessage.EMAIL_CHANGE_NOT_ALLOWED, HttpStatus.BAD_REQUEST, () -> userManagementService.updateMyProfile(id,
-                new UpdateMyUserRequest(null, "victim@mail.com", null, null, null)));
+                new UpdateMyUserRequest(null, "victim@mail.com", null, null, null, null)));
         verify(userRepository, never()).save(any());
     }
 
@@ -136,7 +136,7 @@ class UserManagementServiceTest {
         when(userRepository.findActiveById(id)).thenReturn(Optional.of(me));
         when(userRepository.save(me)).thenReturn(me);
 
-        userManagementService.updateMyProfile(id, new UpdateMyUserRequest(null, "SomeOne@mail.com", "New", null, null));
+        userManagementService.updateMyProfile(id, new UpdateMyUserRequest(null, "SomeOne@mail.com", "New", null, null, null));
 
         assertEquals("someone@mail.com", me.getEmail());
         assertEquals("New", me.getFirstName());
@@ -448,13 +448,40 @@ class UserManagementServiceTest {
         when(userRepository.findActiveById(id)).thenReturn(Optional.of(me));
         when(userRepository.save(me)).thenReturn(me);
 
-        userManagementService.updateMyProfile(id, new UpdateMyUserRequest("newname", null, "Jane", "Doe", "08123456789"));
+        userManagementService.updateMyProfile(id, new UpdateMyUserRequest("newname", null, "Jane", "Doe", "08123456789", null));
 
         assertEquals("newname", me.getUsername());
         assertEquals("Jane", me.getFirstName());
         assertEquals("Doe", me.getLastName());
         assertEquals("08123456789", me.getPhoneNumber());
         assertEquals("someone@mail.com", me.getEmail());
+    }
+
+    private UserEntity updateBio(String before, String sent) {
+        UUID id = UUID.randomUUID();
+        UserEntity me = user(id, Role.USER);
+        me.setBio(before);
+        when(userRepository.findActiveById(id)).thenReturn(Optional.of(me));
+        when(userRepository.save(me)).thenReturn(me);
+
+        userManagementService.updateMyProfile(id, new UpdateMyUserRequest(null, null, null, null, null, sent));
+        return me;
+    }
+
+    @Test
+    void updateMyProfile_aBioIsStoredWithoutTheSpacesAroundIt() {
+        assertEquals("Penulis kopi\ndan cerita", updateBio(null, "  Penulis kopi\ndan cerita \n").getBio());
+    }
+
+    @Test
+    void updateMyProfile_aBlankBioRemovesTheBio() {
+        assertNull(updateBio("old bio", "").getBio());
+        assertNull(updateBio("old bio", "   \n ").getBio());
+    }
+
+    @Test
+    void updateMyProfile_noBioInTheRequestLeavesTheBioAlone() {
+        assertEquals("old bio", updateBio("old bio", null).getBio());
     }
 
     @Test
@@ -465,7 +492,7 @@ class UserManagementServiceTest {
         when(userRepository.existsByUsernameAndIdNot("taken", id)).thenReturn(true);
 
         assertFails(GlobalMessage.USERNAME_ALREADY_TAKEN, HttpStatus.BAD_REQUEST, () -> userManagementService.updateMyProfile(id,
-                new UpdateMyUserRequest("taken", null, null, null, null)));
+                new UpdateMyUserRequest("taken", null, null, null, null, null)));
 
         assertEquals("someone", me.getUsername());
         verify(userRepository, never()).save(any());
