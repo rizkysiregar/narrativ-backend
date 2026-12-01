@@ -202,6 +202,7 @@ consumers deduplicate redeliveries through Redis (`EventDeduplicator`).
 | Routing key                 | Queue                            | Consumer                       | Effect                                            |
 |-----------------------------|----------------------------------|--------------------------------|---------------------------------------------------|
 | `post.created`              | `notification.queue`             | `NotificationConsumer`         | Push to the author's followers (skips blocks)     |
+| `email.requested`           | `email.send.queue`               | `EmailConsumer`                | Sends an OTP or a templated email (retry, then `email.send.dlq`); an OTP message expires with the code |
 | `post.liked`                | `post.liked.queue`               | `PostLikeConsumer`             | Inbox entry + "X liked your post" push, at most once per liker |
 | `comment.replied`           | `comment.reply.queue`            | `CommentReplyConsumer`         | Inbox entry + push/email to the replied-to user and post owner |
 | `activity.created`          | `activity.queue`                 | `ActivityConsumer`             | Inbox entry + push for a new follower or a pinned comment |

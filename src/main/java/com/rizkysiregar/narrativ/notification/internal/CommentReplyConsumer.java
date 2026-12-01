@@ -7,7 +7,7 @@ import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.UserQueries;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,7 +55,7 @@ public class CommentReplyConsumer {
     private final UserDeviceService userDeviceService;
     private final FirebaseNotificationService notificationService;
     private final PushTextResolver textResolver;
-    private final IEmailService emailService;
+    private final EmailDispatcher emailDispatcher;
     private final EventDeduplicator deduplicator;
     private final NotificationInboxService inboxService;
 
@@ -131,7 +131,7 @@ public class CommentReplyConsumer {
                     event.getCommentId(), recipient.getId());
             return;
         }
-        emailService.sendEmailTemplate(
+        emailDispatcher.sendTemplate(
                 recipient.getEmail(),
                 event.getReplierUsername() + " membalas komentar Anda",
                 "comment-reply",

@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.common.messaging.EventDeduplicator;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserStatus;
 import com.rizkysiregar.narrativ.user.UserQueries;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.notification.FirebaseNotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class CommentReplyConsumerTest {
     @Mock
     private PushTextResolver textResolver;
     @Mock
-    private IEmailService emailService;
+    private EmailDispatcher emailDispatcher;
     @Mock
     private EventDeduplicator deduplicator;
     @Mock
@@ -105,7 +105,7 @@ class CommentReplyConsumerTest {
                 eq(data("COMMENT_REPLIED", replierId)));
         verify(notificationService).sendNotificationToUserDevices(eq(postOwnerId), any(),
                 eq(data("POST_COMMENTED", replierId)));
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(emailDispatcher);
     }
 
     @Test
@@ -141,7 +141,7 @@ class CommentReplyConsumerTest {
 
         consumer.handleCommentReplied(event);
 
-        verifyNoInteractions(userQueries, notificationService, emailService);
+        verifyNoInteractions(userQueries, notificationService, emailDispatcher);
     }
 
     @Test
@@ -153,9 +153,9 @@ class CommentReplyConsumerTest {
 
         consumer.handleCommentReplied(event);
 
-        verify(emailService).sendEmailTemplate(eq(answeredOwnerId + "@mail.com"), eq("budi membalas komentar Anda"),
+        verify(emailDispatcher).sendTemplate(eq(answeredOwnerId + "@mail.com"), eq("budi membalas komentar Anda"),
                 eq("comment-reply"), any());
-        verify(emailService, org.mockito.Mockito.times(1)).sendEmailTemplate(anyString(), anyString(), anyString(), any());
+        verify(emailDispatcher, org.mockito.Mockito.times(1)).sendTemplate(anyString(), anyString(), anyString(), any());
         verifyNoInteractions(notificationService);
     }
 
@@ -179,7 +179,7 @@ class CommentReplyConsumerTest {
 
         consumer.handleCommentReplied(event);
 
-        verifyNoInteractions(notificationService, emailService);
+        verifyNoInteractions(notificationService, emailDispatcher);
     }
 
     @Test

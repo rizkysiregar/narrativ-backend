@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserAccounts;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assertions;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.*;
 public class OtpServiceTest {
 
     @Mock
-    private IEmailService emailService;
+    private EmailDispatcher emailDispatcher;
     @Mock
     private UserAccounts userAccounts;
     @Mock
@@ -53,7 +53,6 @@ public class OtpServiceTest {
 
         when(userAccounts.findByEmail(email)).thenReturn(Optional.of(userEntity));
         when(redisUtil.hasKey("otp:" + email)).thenReturn(false);
-        when(emailService.sendOtpEmail(eq(email), anyString())).thenReturn(true);
 
         ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
 
@@ -61,7 +60,7 @@ public class OtpServiceTest {
         SentOtpDTO result = otpService.sendOtp(email);
 
         // Assert
-        verify(emailService, times(1)).sendOtpEmail(eq(email), otpCaptor.capture());
+        verify(emailDispatcher, times(1)).sendOtp(eq(email), otpCaptor.capture(), eq(java.time.Duration.ofSeconds(60)));
         String generatedOtp = otpCaptor.getValue();
         Assertions.assertNotNull(generatedOtp);
         Assertions.assertTrue(generatedOtp.matches("\\d{6}"), "Generated OTP should be 6 digits");
@@ -84,7 +83,7 @@ public class OtpServiceTest {
         // same answer as for a registered email, so the endpoint does not tell which emails have an account
         Assertions.assertEquals("n****d@mail.com", result.getOtpSendToEmailAddress());
         Assertions.assertEquals("1", result.getExpirationTimeInMinute());
-        verify(emailService, never()).sendOtpEmail(anyString(), anyString());
+        verify(emailDispatcher, never()).sendOtp(anyString(), anyString(), any());
         // and the OTP is kept like a real one, so everything that follows behaves the same
         verify(redisUtil).set(eq("otp:" + email), argThat(otp -> otp.toString().matches("\\d{6}")), eq(60L));
     }
@@ -99,7 +98,7 @@ public class OtpServiceTest {
 
         otpService.sendOtp(email);
 
-        verify(emailService, never()).sendOtpEmail(anyString(), anyString());
+        verify(emailDispatcher, never()).sendOtp(anyString(), anyString(), any());
     }
 
     @Test
@@ -122,7 +121,7 @@ public class OtpServiceTest {
 
         BusinessException ex = Assertions.assertThrows(BusinessException.class, () -> otpService.sendOtp(email));
         Assertions.assertEquals(HttpStatus.TOO_MANY_REQUESTS, ex.getHttpStatus());
-        verify(emailService, never()).sendOtpEmail(anyString(), anyString());
+        verify(emailDispatcher, never()).sendOtp(anyString(), anyString(), any());
         verify(redisUtil, never()).set(anyString(), any(), anyInt());
         // decided before the user is looked up, so it is the same for every email
         verifyNoInteractions(userAccounts);
@@ -135,7 +134,8 @@ public class OtpServiceTest {
         userEntity.setEmail(email);
         when(userAccounts.findByEmail(email)).thenReturn(Optional.of(userEntity));
         when(redisUtil.hasKey("otp:" + email)).thenReturn(false);
-        when(emailService.sendOtpEmail(eq(email), anyString())).thenReturn(false);
+        doThrow(new BusinessException(GlobalMessage.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR))
+                .when(emailDispatcher).sendOtp(eq(email), anyString(), any());
 
         BusinessException ex = Assertions.assertThrows(BusinessException.class, () -> otpService.sendOtp(email));
         Assertions.assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, ex.getHttpStatus());
@@ -325,7 +325,7 @@ public class OtpServiceTest {
         BusinessException ex = Assertions.assertThrows(BusinessException.class, () -> otpService.sendOtp(email));
 
         Assertions.assertEquals(HttpStatus.TOO_MANY_REQUESTS, ex.getHttpStatus());
-        verify(emailService, never()).sendOtpEmail(anyString(), anyString());
+        verify(emailDispatcher, never()).sendOtp(anyString(), anyString(), any());
     }
 
 }

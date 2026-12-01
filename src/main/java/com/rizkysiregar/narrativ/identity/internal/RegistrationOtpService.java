@@ -1,9 +1,10 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
+import java.time.Duration;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.UserAccounts;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -32,13 +33,13 @@ public class RegistrationOtpService implements IRegistrationOtpService {
     private static final String COOLDOWN_KEY_PREFIX = "register_otp_cooldown:";
     private static final String TOKEN_KEY_PREFIX = "register_token:";
 
-    private final IEmailService emailService;
+    private final EmailDispatcher emailDispatcher;
     private final UserAccounts userAccounts;
     private final RedisUtil redisUtil;
     private final OtpChallenge challenge;
     private final boolean verificationEnabled;
 
-    public RegistrationOtpService(IEmailService emailService,
+    public RegistrationOtpService(EmailDispatcher emailDispatcher,
                                   UserAccounts userAccounts,
                                   RedisUtil redisUtil,
                                   Environment environment,
@@ -48,7 +49,7 @@ public class RegistrationOtpService implements IRegistrationOtpService {
             throw new IllegalStateException(
                     "app.registration.email-verification.enabled must be true in the prod profile");
         }
-        this.emailService = emailService;
+        this.emailDispatcher = emailDispatcher;
         this.userAccounts = userAccounts;
         this.redisUtil = redisUtil;
         this.challenge = new OtpChallenge(redisUtil, "register_otp", OTP_TTL_SECONDS);
@@ -80,10 +81,12 @@ public class RegistrationOtpService implements IRegistrationOtpService {
         }
 
         String otp = OtpChallenge.generateOtp();
-        if (!emailService.sendOtpEmail(email, otp)) {
+        try {
+            emailDispatcher.sendOtp(email, otp, Duration.ofSeconds(OTP_TTL_SECONDS));
+        } catch (BusinessException e) {
             log.error("OTP.REGISTRATION.SEND.FAILED email={}", EmailMasking.maskEmail(email));
-            redisUtil.delete(cooldownKey); // nothing was sent, so the user may try again right away
-            throw new BusinessException(GlobalMessage.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR);
+            redisUtil.delete(cooldownKey); // nothing was published, so the user may try again right away
+            throw e;
         }
         challenge.store(email, otp);
 

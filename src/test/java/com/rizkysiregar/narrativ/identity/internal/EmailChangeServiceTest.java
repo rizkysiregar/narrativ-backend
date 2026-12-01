@@ -5,7 +5,7 @@ import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.Role;
 import com.rizkysiregar.narrativ.user.UserAccounts;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ class EmailChangeServiceTest {
 
     @Mock private UserAccounts userAccounts;
     @Mock private AuthService authService;
-    @Mock private IEmailService emailService;
+    @Mock private EmailDispatcher emailDispatcher;
     @Mock private RedisUtil redisUtil;
 
     private EmailChangeService service;
@@ -47,7 +47,7 @@ class EmailChangeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EmailChangeService(userAccounts, authService, emailService, redisUtil);
+        service = new EmailChangeService(userAccounts, authService, emailDispatcher, redisUtil);
         user = new UserEntity();
         user.setId(userId);
         user.setUsername("rizky");
@@ -73,12 +73,11 @@ class EmailChangeServiceTest {
     @Test
     void sendOtp_mailsAnOtpToTheNewAddressBoundToTheUser() {
         when(redisUtil.setIfAbsent("email_change_otp_cooldown:" + userId, "1", 60)).thenReturn(true);
-        when(emailService.sendOtpEmail(eq(NEW_EMAIL), anyString())).thenReturn(true);
         ArgumentCaptor<String> otp = ArgumentCaptor.forClass(String.class);
 
         SentOtpDTO result = service.sendOtp(userId, "New@Mail.COM");
 
-        verify(emailService).sendOtpEmail(eq(NEW_EMAIL), otp.capture());
+        verify(emailDispatcher).sendOtp(eq(NEW_EMAIL), otp.capture(), eq(java.time.Duration.ofSeconds(300)));
         assertTrue(otp.getValue().matches("\\d{6}"));
         verify(redisUtil).set(otpKey(), otp.getValue(), 300L);
         assertEquals("n****w@mail.com", result.getOtpSendToEmailAddress());
@@ -91,7 +90,7 @@ class EmailChangeServiceTest {
         when(userAccounts.existsByEmailAndIdNot(NEW_EMAIL, userId)).thenReturn(true);
         assertFails(GlobalMessage.EMAIL_ALREADY_TAKEN, HttpStatus.BAD_REQUEST, () -> service.sendOtp(userId, NEW_EMAIL));
 
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(emailDispatcher);
     }
 
     @Test
@@ -99,7 +98,7 @@ class EmailChangeServiceTest {
         when(redisUtil.setIfAbsent("email_change_otp_cooldown:" + userId, "1", 60)).thenReturn(false);
 
         assertFails(GlobalMessage.OTP_RESEND_COOLDOWN, HttpStatus.TOO_MANY_REQUESTS, () -> service.sendOtp(userId, NEW_EMAIL));
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(emailDispatcher);
     }
 
     @Test
@@ -120,7 +119,7 @@ class EmailChangeServiceTest {
         order.verify(authService).startSession(user);
         // no transaction in a unit test, so the notice to the old address goes out right away
         ArgumentCaptor<java.util.Map<String, Object>> variables = ArgumentCaptor.forClass(java.util.Map.class);
-        verify(emailService).sendEmailTemplate(eq("old@mail.com"), anyString(), eq("email-changed"), variables.capture());
+        verify(emailDispatcher).sendTemplate(eq("old@mail.com"), anyString(), eq("email-changed"), variables.capture());
         assertEquals("rizky", variables.getValue().get("username"));
         assertEquals("n****w@mail.com", variables.getValue().get("newEmail"));
         assertTrue(variables.getValue().get("changedAt").toString().endsWith("WIB"));
