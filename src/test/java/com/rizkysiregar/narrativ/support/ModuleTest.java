@@ -40,6 +40,9 @@ import java.lang.annotation.Target;
         "spring.flyway.locations=classpath:db/migration",
         "spring.flyway.baseline-on-migrate=false",
         "spring.jpa.hibernate.ddl-auto=validate",
+        // small pools: many contexts stay cached in one run and share one database
+        "spring.datasource.hikari.maximum-pool-size=3",
+        "spring.datasource.hikari.minimum-idle=0",
         "management.tracing.export.zipkin.enabled=false",
         "management.zipkin.tracing.export.enabled=false",
         // the @RabbitListeners and @KafkaListeners of a module need their infrastructure to exist, but no module test talks

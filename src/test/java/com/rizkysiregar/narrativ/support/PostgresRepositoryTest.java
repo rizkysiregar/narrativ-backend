@@ -37,7 +37,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "spring.flyway.enabled=true",
         "spring.flyway.locations=classpath:db/migration",
         "spring.flyway.baseline-on-migrate=false",
-        "spring.jpa.hibernate.ddl-auto=validate"
+        "spring.jpa.hibernate.ddl-auto=validate",
+        // small pools: many contexts stay cached in one run and share one database
+        "spring.datasource.hikari.maximum-pool-size=3",
+        "spring.datasource.hikari.minimum-idle=0"
 })
 public abstract class PostgresRepositoryTest {
 

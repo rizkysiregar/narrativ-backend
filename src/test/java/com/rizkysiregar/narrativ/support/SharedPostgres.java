@@ -20,7 +20,10 @@ final class SharedPostgres {
 
     private static synchronized PostgreSQLContainer postgres() {
         if (postgres == null) {
-            PostgreSQLContainer container = new PostgreSQLContainer("postgres:17-alpine");
+            PostgreSQLContainer container = new PostgreSQLContainer("postgres:17-alpine")
+                    // Spring caches every context of a test run, and each holds a connection pool: the default of 100
+                    // connections ran out ("too many clients") once the module tests were added
+                    .withCommand("postgres", "-c", "max_connections=400");
             try {
                 container.start();
             } catch (RuntimeException e) {
