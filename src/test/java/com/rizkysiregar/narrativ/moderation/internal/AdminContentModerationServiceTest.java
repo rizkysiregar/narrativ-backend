@@ -1,0 +1,514 @@
+package com.rizkysiregar.narrativ.moderation.internal;
+
+import com.rizkysiregar.narrativ.audit.AuditLogService;
+import com.rizkysiregar.narrativ.storage.FileStorageService;
+import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
+import com.rizkysiregar.narrativ.common.exception.BusinessException;
+import com.rizkysiregar.narrativ.engagement.entity.CommentEntity;
+import com.rizkysiregar.narrativ.post.entity.PostEntity;
+import com.rizkysiregar.narrativ.post.entity.PostMediaEntity;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.audit.AdminAuditAction;
+import com.rizkysiregar.narrativ.audit.AuditTargetType;
+import com.rizkysiregar.narrativ.post.MediaType;
+import com.rizkysiregar.narrativ.post.ModerationStatus;
+import com.rizkysiregar.narrativ.common.web.PaginatedResponse;
+import com.rizkysiregar.narrativ.engagement.CommentAdminCriteria;
+import com.rizkysiregar.narrativ.engagement.CommentCommands;
+import com.rizkysiregar.narrativ.engagement.EngagementQueries;
+import com.rizkysiregar.narrativ.engagement.RemovedEngagement;
+import com.rizkysiregar.narrativ.post.HardDeletedPost;
+import com.rizkysiregar.narrativ.post.PostAdminCriteria;
+import com.rizkysiregar.narrativ.post.PostCommands;
+import com.rizkysiregar.narrativ.post.PostQueries;
+import com.rizkysiregar.narrativ.common.util.AdminDates;
+import com.rizkysiregar.narrativ.common.util.Operation;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.RETURNS_MOCKS;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AdminContentModerationServiceTest {
+
+    @Mock
+    private PostQueries postQueries;
+    @Mock
+    private PostCommands postCommands;
+    @Mock
+    private EngagementQueries engagementQueries;
+    @Mock
+    private CommentCommands commentCommands;
+    @Mock
+    private AuditLogService auditLogService;
+    @Mock
+    private FileStorageService fileStorageService;
+    @Mock
+    private ContentModerationNotifier notifier;
+    @Mock
+    private ReportClosingService reportClosingService;
+
+    @InjectMocks
+    private AdminContentModerationService service;
+
+    private final UUID adminId = UUID.randomUUID();
+    private final ModerationReasonRequest reason = new ModerationReasonRequest("  melanggar aturan  ");
+
+    private UserEntity author() {
+        UserEntity author = new UserEntity();
+        author.setId(UUID.randomUUID());
+        author.setUsername("author");
+        return author;
+    }
+
+    private PostEntity post(UserEntity author) {
+        return PostEntity.builder().id(UUID.randomUUID()).user(author).caption("a caption")
+                .createdAt(LocalDateTime.of(2026, 11, 7, 10, 0)).build();
+    }
+
+    private PostMediaEntity media(PostEntity post, int position, String key, MediaType type, String thumbnailKey) {
+        return PostMediaEntity.builder().id(UUID.randomUUID()).postId(post.getId()).position(position)
+                .mediaKey(key).mediaType(type).thumbnailKey(thumbnailKey).createdAt(LocalDateTime.now()).build();
+    }
+
+    private CommentEntity comment(UserEntity author, PostEntity post) {
+        return CommentEntity.builder().id(UUID.randomUUID()).user(author).post(post).content("rude").build();
+    }
+
+    private void assertFails(GlobalMessage expected, HttpStatus status, Runnable action) {
+        BusinessException exception = assertThrows(BusinessException.class, action::run);
+        assertEquals(expected.getMessage(), exception.getMessage());
+        assertEquals(status, exception.getHttpStatus());
+    }
+
+    // --------------------------------------------------------- post takedown
+
+    @Test
+    void takedownPost_asksThePostModuleThenClosesReportsAuditsAndNotifiesTheOwner() {
+        PostEntity post = post(author());
+        when(postCommands.takeDown(post.getId(), adminId, "melanggar aturan")).thenAnswer(invocation -> {
+            post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+            post.setModerationReason("melanggar aturan");
+            return post;
+        });
+
+        AdminPostDTO result = service.takedownPost(post.getId().toString(), reason, adminId);
+
+        assertEquals(ModerationStatus.TAKEN_DOWN, result.moderationStatus());
+        assertEquals("melanggar aturan", result.moderationReason());
+        verify(auditLogService).record(eq(AdminAuditAction.POST_TAKEDOWN), eq(AuditTargetType.POST),
+                eq(post.getId().toString()), eq("melanggar aturan"), any());
+        verify(notifier).postTakenDown(post.getUser().getId(), "melanggar aturan");
+        verify(reportClosingService).closeOpenReports(ReportTargetType.POST, post.getId(), adminId, ReportAction.TAKEDOWN);
+    }
+
+    @Test
+    void takedownPost_aRefusalOfThePostModuleOrAnInvalidIdChangesNothingElse() {
+        UUID id = UUID.randomUUID();
+        when(postCommands.takeDown(id, adminId, "melanggar aturan"))
+                .thenThrow(new BusinessException(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT));
+
+        assertFails(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT,
+                () -> service.takedownPost(id.toString(), reason, adminId));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST,
+                () -> service.takedownPost("not-a-uuid", reason, adminId));
+
+        verifyNoInteractions(auditLogService, notifier, reportClosingService);
+    }
+
+    @Test
+    void restorePost_asksThePostModuleAndAudits() {
+        PostEntity post = post(author());
+        post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+        when(postCommands.restore(post.getId())).thenAnswer(invocation -> {
+            post.setModerationStatus(ModerationStatus.ACTIVE);
+            return post;
+        });
+
+        AdminPostDTO result = service.restorePost(post.getId().toString());
+
+        assertEquals(ModerationStatus.ACTIVE, result.moderationStatus());
+        verify(auditLogService).record(eq(AdminAuditAction.POST_RESTORE), eq(AuditTargetType.POST),
+                eq(post.getId().toString()), isNull(), any());
+    }
+
+    @Test
+    void restorePost_aRefusalOfThePostModuleOrAnInvalidIdIsNotAudited() {
+        UUID id = UUID.randomUUID();
+        when(postCommands.restore(id)).thenThrow(new BusinessException(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT));
+
+        assertFails(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT, () -> service.restorePost(id.toString()));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.restorePost("not-a-uuid"));
+
+        verifyNoInteractions(auditLogService);
+    }
+
+    // ------------------------------------------------------- post hard delete
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void hardDeletePost_closesReportsRemovesLikesCommentsAndThePostThenAuditsASnapshot() {
+        PostEntity post = post(author());
+        post.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+        post.setModerationReason("melanggar");
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postCommands.hardDelete(post.getId())).thenReturn(new HardDeletedPost(post, List.of(
+                media(post, 0, "media.jpg", MediaType.IMAGE, null),
+                media(post, 1, "clip.mp4", MediaType.VIDEO, "thumb.jpg"))));
+        when(commentCommands.deleteAllOfPost(post.getId())).thenReturn(new RemovedEngagement(3, 2));
+        when(reportClosingService.closeOpenReports(ReportTargetType.POST, post.getId(), adminId, ReportAction.HARD_DELETE)).thenReturn(2);
+        when(reportClosingService.closeOpenReportsOfCommentsOnPost(post.getId(), adminId, ReportAction.HARD_DELETE)).thenReturn(1);
+
+        Operation result = service.hardDeletePost(post.getId().toString(), reason, adminId);
+
+        assertEquals(Operation.DELETED, result);
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        InOrder order = inOrder(reportClosingService, commentCommands, postCommands, auditLogService);
+        // the reports are closed before the comments they may point at are deleted
+        order.verify(reportClosingService).closeOpenReportsOfCommentsOnPost(post.getId(), adminId, ReportAction.HARD_DELETE);
+        order.verify(commentCommands).deleteAllOfPost(post.getId());
+        // the post module removes the media rows and the post (and the files after the commit), then it is audited
+        order.verify(postCommands).hardDelete(post.getId());
+        order.verify(auditLogService).record(eq(AdminAuditAction.POST_HARD_DELETE), eq(AuditTargetType.POST),
+                eq(post.getId().toString()), eq("melanggar aturan"), metadata.capture());
+
+        Map<String, Object> snapshot = metadata.getValue();
+        assertEquals("author", snapshot.get("authorUsername"));
+        assertEquals("a caption", snapshot.get("caption"));
+        assertEquals(List.of("media.jpg", "clip.mp4"), snapshot.get("mediaKeys"));
+        assertEquals(List.of("thumb.jpg"), snapshot.get("thumbnailKeys"));
+        assertEquals(List.of("IMAGE", "VIDEO"), snapshot.get("mediaTypes"));
+        assertEquals(3, snapshot.get("likesRemoved"));
+        assertEquals(2, snapshot.get("commentsRemoved"));
+        assertEquals(3, snapshot.get("reportsClosed"));
+        assertEquals("TAKEN_DOWN", snapshot.get("moderationStatus"));
+        assertEquals(false, snapshot.get("deletedByOwner"));
+        verify(fileStorageService, never()).deleteObject(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void hardDeletePost_worksOnAPostTheOwnerAlreadyDeletedAndRecordsNoThumbnailWhenThereIsNone() {
+        PostEntity post = post(author());
+        post.setDeleted(true);
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postCommands.hardDelete(post.getId()))
+                .thenReturn(new HardDeletedPost(post, List.of(media(post, 0, "media.jpg", MediaType.IMAGE, null))));
+        when(commentCommands.deleteAllOfPost(post.getId())).thenReturn(new RemovedEngagement(0, 0));
+
+        service.hardDeletePost(post.getId().toString(), reason, adminId);
+
+        ArgumentCaptor<Map<String, Object>> metadata = ArgumentCaptor.forClass(Map.class);
+        verify(auditLogService).record(eq(AdminAuditAction.POST_HARD_DELETE), eq(AuditTargetType.POST),
+                any(), any(), metadata.capture());
+        assertEquals(true, metadata.getValue().get("deletedByOwner"));
+        assertEquals(List.of("media.jpg"), metadata.getValue().get("mediaKeys"));
+        assertEquals(List.of(), metadata.getValue().get("thumbnailKeys"));
+    }
+
+    @Test
+    void hardDeletePost_unknownPostChangesNothing() {
+        UUID unknown = UUID.randomUUID();
+        when(postQueries.findById(unknown)).thenReturn(Optional.empty());
+
+        assertFails(GlobalMessage.NOT_FOUND, HttpStatus.NOT_FOUND, () -> service.hardDeletePost(unknown.toString(), reason, adminId));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.hardDeletePost("not-a-uuid", reason, adminId));
+
+        verifyNoInteractions(commentCommands, auditLogService, fileStorageService, postCommands, reportClosingService);
+    }
+
+    // ----------------------------------------------------------- admin detail
+
+    @Test
+    void getPost_includesRawCountsAndNoMediaUrlsForAPostTheOwnerDeleted() throws Exception {
+        PostEntity post = post(author());
+        post.setDeleted(true);
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(engagementQueries.countLikesOfPost(post.getId())).thenReturn(4L);
+        when(engagementQueries.countCommentsOfPost(post.getId())).thenReturn(6L);
+
+        AdminPostDTO result = service.getPost(post.getId().toString());
+
+        assertEquals(new AdminPostDTO.Stats(4, 6), result.stats());
+        assertTrue(result.media().isEmpty());
+        verify(fileStorageService, never()).getPresignUrl(any());
+    }
+
+    @Test
+    void getPost_aFailedPresignDoesNotBreakTheDetail() throws Exception {
+        PostEntity post = post(author());
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findMediaOfPosts(any()))
+                .thenReturn(List.of(media(post, 0, "media.jpg", MediaType.IMAGE, null)));
+        when(fileStorageService.getPresignUrl(any())).thenThrow(new RuntimeException("storage down"));
+
+        AdminPostDTO result = service.getPost(post.getId().toString());
+
+        assertNull(result.media().get(0).url());
+        assertEquals("a caption", result.caption());
+    }
+
+    @Test
+    void getPost_returnsEveryMediaInOrderWithPresignedUrls() throws Exception {
+        PostEntity post = post(author());
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+        when(postQueries.findMediaOfPosts(any())).thenReturn(List.of(
+                media(post, 0, "a.jpg", MediaType.IMAGE, null),
+                media(post, 1, "b.mp4", MediaType.VIDEO, "b_thumb.jpg")));
+        when(fileStorageService.getPresignUrl(anyString())).thenAnswer(inv -> "signed-" + inv.getArgument(0));
+
+        AdminPostDTO result = service.getPost(post.getId().toString());
+
+        assertEquals(2, result.media().size());
+        assertEquals("signed-a.jpg", result.media().get(0).url());
+        assertNull(result.media().get(0).thumbnailUrl());
+        assertEquals(MediaType.VIDEO, result.media().get(1).type());
+        assertEquals("signed-b_thumb.jpg", result.media().get(1).thumbnailUrl());
+    }
+
+    @Test
+    void getPost_captionOnlyPostHasNoMedia() {
+        PostEntity post = post(author());
+        when(postQueries.findById(post.getId())).thenReturn(Optional.of(post));
+
+        assertTrue(service.getPost(post.getId().toString()).media().isEmpty());
+    }
+
+    // ------------------------------------------------------------- comments
+
+    @Test
+    void takedownComment_asksTheEngagementModuleThenClosesReportsAuditsAndNotifiesTheAuthor() {
+        UserEntity author = author();
+        CommentEntity comment = comment(author, post(author));
+        when(commentCommands.takeDown(comment.getId(), adminId, "melanggar aturan")).thenAnswer(invocation -> {
+            comment.setModerationStatus(ModerationStatus.TAKEN_DOWN);
+            return comment;
+        });
+
+        AdminCommentDTO result = service.takedownComment(comment.getId().toString(), reason, adminId);
+
+        assertEquals("rude", result.content());
+        verify(auditLogService).record(eq(AdminAuditAction.COMMENT_TAKEDOWN), eq(AuditTargetType.COMMENT),
+                eq(comment.getId().toString()), eq("melanggar aturan"), any());
+        verify(notifier).commentTakenDown(author.getId(), "melanggar aturan");
+        verify(reportClosingService).closeOpenReports(ReportTargetType.COMMENT, comment.getId(), adminId, ReportAction.TAKEDOWN);
+    }
+
+    @Test
+    void takedownAndRestoreComment_aRefusalOfTheEngagementModuleOrAnInvalidIdChangesNothingElse() {
+        UUID id = UUID.randomUUID();
+        when(commentCommands.takeDown(id, adminId, "melanggar aturan"))
+                .thenThrow(new BusinessException(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT));
+        when(commentCommands.restore(id))
+                .thenThrow(new BusinessException(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT));
+
+        assertFails(GlobalMessage.CONTENT_ALREADY_TAKEN_DOWN, HttpStatus.CONFLICT,
+                () -> service.takedownComment(id.toString(), reason, adminId));
+        assertFails(GlobalMessage.CONTENT_NOT_TAKEN_DOWN, HttpStatus.CONFLICT, () -> service.restoreComment(id.toString()));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST,
+                () -> service.takedownComment("not-a-uuid", reason, adminId));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.restoreComment("not-a-uuid"));
+
+        verifyNoInteractions(auditLogService, notifier, reportClosingService);
+    }
+
+    @Test
+    void restoreComment_asksTheEngagementModuleAndAudits() {
+        UserEntity author = author();
+        CommentEntity comment = comment(author, post(author));
+        when(commentCommands.restore(comment.getId())).thenReturn(comment);
+
+        service.restoreComment(comment.getId().toString());
+
+        verify(auditLogService).record(eq(AdminAuditAction.COMMENT_RESTORE), eq(AuditTargetType.COMMENT),
+                eq(comment.getId().toString()), isNull(), any());
+    }
+
+    // --------------------------------------------------------------- filters
+
+    @Test
+    void search_rejectsInvalidFilters() {
+        PageRequest page = PageRequest.of(0, 20);
+
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchPosts(
+                new AdminPostSearchRequest("not-a-uuid", null, null, null, null, null, null, null), page));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchPosts(
+                new AdminPostSearchRequest(null, "AUDIO", null, null, null, null, null, null), page));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchPosts(
+                new AdminPostSearchRequest(null, null, null, "HIDDEN", null, null, null, null), page));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchPosts(
+                new AdminPostSearchRequest(null, null, null, null, null, null, LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 7)), page));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchComments(
+                new AdminCommentSearchRequest("not-a-uuid", null, null, null), page));
+        assertFails(GlobalMessage.BAD_REQUEST, HttpStatus.BAD_REQUEST, () -> service.searchComments(
+                new AdminCommentSearchRequest(null, null, "HIDDEN", null), page));
+
+        verifyNoInteractions(postQueries, engagementQueries);
+    }
+
+    // ------------------------------------------------------------ searching posts
+
+    private <T> Predicate[] predicatesBuiltBy(Specification<T> specification, CriteriaBuilder cb) {
+        @SuppressWarnings("unchecked")
+        Root<T> root = mock(Root.class, RETURNS_MOCKS);
+        specification.toPredicate(root, mock(CriteriaQuery.class, RETURNS_MOCKS), cb);
+        ArgumentCaptor<Predicate[]> predicates = ArgumentCaptor.forClass(Predicate[].class);
+        verify(cb).and(predicates.capture());
+        return predicates.getValue();
+    }
+
+    private PostAdminCriteria searchedCriteria(AdminPostSearchRequest request) {
+        when(postQueries.searchForAdmin(any(PostAdminCriteria.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<PostEntity>of(), PageRequest.of(0, 10), 0));
+        service.searchPosts(request, PageRequest.of(0, 10));
+        ArgumentCaptor<PostAdminCriteria> criteria = ArgumentCaptor.forClass(PostAdminCriteria.class);
+        verify(postQueries).searchForAdmin(criteria.capture(), any(Pageable.class));
+        return criteria.getValue();
+    }
+
+    @Test
+    void searchPosts_listsEachPostWithItsOwnMediaAndThePageInfo() throws Exception {
+        PostEntity withMedia = post(author());
+        PostEntity captionOnly = post(author());
+        PostMediaEntity photo = media(withMedia, 0, "photo.jpg", MediaType.IMAGE, null);
+        when(postQueries.searchForAdmin(any(PostAdminCriteria.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(withMedia, captionOnly), PageRequest.of(1, 2), 5));
+        when(postQueries.findMediaOfPosts(List.of(withMedia.getId(), captionOnly.getId())))
+                .thenReturn(List.of(photo));
+        when(fileStorageService.getPresignUrl("photo.jpg")).thenReturn("https://s/photo");
+
+        PaginatedResponse<AdminPostDTO> result = service.searchPosts(
+                new AdminPostSearchRequest(null, null, null, null, null, null, null, null), PageRequest.of(1, 2));
+
+        assertEquals(2, result.getContent().size());
+        assertEquals(1, result.getContent().get(0).media().size());
+        assertEquals("https://s/photo", result.getContent().get(0).media().get(0).url());
+        assertTrue(result.getContent().get(1).media().isEmpty());
+        assertEquals(1, result.getPageNumber());
+        assertEquals(2, result.getPageSize());
+        assertEquals(5, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+        assertFalse(result.isLast());
+    }
+
+    @Test
+    void searchPosts_anEmptyPageDoesNotAskForMedia() {
+        when(postQueries.searchForAdmin(any(PostAdminCriteria.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<PostEntity>of(), PageRequest.of(0, 10), 0));
+
+        PaginatedResponse<AdminPostDTO> result = service.searchPosts(
+                new AdminPostSearchRequest(null, null, null, null, null, null, null, null), PageRequest.of(0, 10));
+
+        assertTrue(result.getContent().isEmpty());
+        verify(postQueries, never()).findMediaOfPosts(any());
+    }
+
+    @Test
+    void searchPosts_withoutFiltersAsksForNoConditionAndABlankKeywordIsIgnored() {
+        PostAdminCriteria criteria = searchedCriteria(new AdminPostSearchRequest(" ", null, null, " ", null, "  ", null, null));
+
+        assertEquals(new PostAdminCriteria(null, null, null, null, null, null, null, null), criteria);
+    }
+
+    @Test
+    void searchPosts_everyFilterReachesThePostModuleParsed() {
+        UUID authorId = UUID.randomUUID();
+        PostAdminCriteria criteria = searchedCriteria(new AdminPostSearchRequest(
+                authorId.toString(), "video", true, "taken_down", false, "50%_off",
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 7)));
+
+        // the range is whole admin days: from the start of the first, up to (excluding) the start of the day after the last
+        assertEquals(new PostAdminCriteria(authorId, MediaType.VIDEO, true, ModerationStatus.TAKEN_DOWN, false, "50%_off",
+                AdminDates.startInclusive(LocalDate.of(2026, 11, 1)), AdminDates.endExclusive(LocalDate.of(2026, 11, 7))),
+                criteria);
+    }
+
+    @Test
+    void searchPosts_postsWithoutMediaAndDeletedOnesKeepTheirMeaning() {
+        PostAdminCriteria criteria = searchedCriteria(new AdminPostSearchRequest(null, null, false, null, true, null, null, null));
+
+        assertEquals(Boolean.FALSE, criteria.hasMedia());
+        assertEquals(Boolean.TRUE, criteria.deleted());
+    }
+
+    // --------------------------------------------------------- searching comments
+
+    private CommentAdminCriteria searchedCommentCriteria(AdminCommentSearchRequest request) {
+        when(engagementQueries.searchCommentsForAdmin(any(CommentAdminCriteria.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.<CommentEntity>of(), PageRequest.of(0, 10), 0));
+        service.searchComments(request, PageRequest.of(0, 10));
+        ArgumentCaptor<CommentAdminCriteria> criteria = ArgumentCaptor.forClass(CommentAdminCriteria.class);
+        verify(engagementQueries).searchCommentsForAdmin(criteria.capture(), any(Pageable.class));
+        return criteria.getValue();
+    }
+
+    @Test
+    void searchComments_listsTheCommentsOfThePage() {
+        CommentEntity rude = comment(author(), post(author()));
+        when(engagementQueries.searchCommentsForAdmin(any(CommentAdminCriteria.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(rude), PageRequest.of(0, 10), 1));
+
+        PaginatedResponse<AdminCommentDTO> result = service.searchComments(
+                new AdminCommentSearchRequest(null, null, null, null), PageRequest.of(0, 10));
+
+        assertEquals(1, result.getContent().size());
+        assertEquals(rude.getId().toString(), result.getContent().get(0).id());
+        assertEquals("rude", result.getContent().get(0).content());
+        assertEquals(1, result.getTotalElements());
+        assertTrue(result.isLast());
+    }
+
+    @Test
+    void searchComments_everyFilterReachesTheEngagementModuleParsed() {
+        UUID postId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        CommentAdminCriteria criteria = searchedCommentCriteria(new AdminCommentSearchRequest(
+                postId.toString(), authorId.toString(), "taken_down", "rude"));
+
+        assertEquals(new CommentAdminCriteria(postId, authorId, ModerationStatus.TAKEN_DOWN, "rude"), criteria);
+    }
+
+    @Test
+    void searchComments_withoutFiltersAsksForNoCondition() {
+        CommentAdminCriteria criteria = searchedCommentCriteria(new AdminCommentSearchRequest(null, " ", null, " "));
+
+        assertEquals(new CommentAdminCriteria(null, null, null, null), criteria);
+    }
+
+}

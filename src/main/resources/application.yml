@@ -7,6 +7,14 @@ server:
     context-path: ${SERVER_SERVLET_CONTEXT_PATH}
 
 spring:
+  modulith:
+    events:
+      # the registry (docs/modulith-migration.md, D5 and D33) holds only what is still to be delivered: a publication
+      # whose listeners completed is deleted, so the table stays small
+      completion-mode: delete
+      # after a crash or a broker outage the unfinished publications are handed to their listeners again; the
+      # consumers already deduplicate redeliveries through Redis
+      republish-outstanding-events-on-restart: true
   lifecycle:
     # per phase: web server, RabbitMQ listeners, executors. What is still running after it is cut off
     timeout-per-shutdown-phase: 20s

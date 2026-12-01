@@ -1,0 +1,7 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.metrics`
+|Bean references
+|* `c.r.n.c.util.RedisUtil` (in Common)
+|===

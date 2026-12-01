@@ -1,0 +1,16 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.identity`
+|Bean references
+|* `c.r.n.u.UserAccounts` (in User)
+* `c.r.n.c.util.RedisUtil` (in Common)
+* `c.r.n.u.UsernameGenerator` (in User)
+* `c.r.n.a.AuditLogService` (in Audit)
+* `c.r.n.e.IEmailService` (in E-mail)
+* `c.r.n.c.security.AppCheckFilter` (in Common)
+* `c.r.n.c.security.RateLimitFilter` (in Common)
+|Events listened to
+|* `c.r.n.u.events.UserDeleted` 
+* `c.r.n.u.events.UserUnbanned` 
+|===

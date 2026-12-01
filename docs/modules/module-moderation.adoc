@@ -1,0 +1,18 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.moderation`
+|Bean references
+|* `c.r.n.p.PostQueries` (in Post)
+* `c.r.n.p.PostCommands` (in Post)
+* `c.r.n.e.EngagementQueries` (in Engagement)
+* `c.r.n.e.CommentCommands` (in Engagement)
+* `c.r.n.a.AuditLogService` (in Audit)
+* `c.r.n.s.FileStorageService` (in Object storage)
+* `c.r.n.n.FirebaseNotificationService` (in Notification)
+* `c.r.n.e.EngagementRecorder` (in Engagement)
+* `c.r.n.u.UserQueries` (in User)
+* `c.r.n.u.UserManagementService` (in User)
+|Events listened to
+|* `c.r.n.u.events.UserBanned` 
+|===

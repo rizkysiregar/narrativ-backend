@@ -1,0 +1,39 @@
+# Configuration of the module tests (support.ModuleTest). application.yml is not loaded: it needs the environment of a
+# deployment. These are the properties the modules read without a default; the values are placeholders, no module test
+# reaches a real service.
+app:
+  cors:
+    allowed-origins: http://localhost
+  kafka:
+    topics:
+      engagement-events: engagement-events
+  messaging:
+    idempotency-ttl-seconds: 60
+  rate-limit:
+    default: 100
+    auth: 100
+    feed: 100
+    interaction: 100
+    post-create: 100
+  registration:
+    email-verification:
+      enabled: false
+google:
+  client-id: module-test
+mail:
+  username: module-test@example.com
+minio:
+  access-key: module-test
+  secret-key: module-test
+  bucket: module-test
+  endpoint: http://localhost:1
+secret:
+  key: bW9kdWxlLXRlc3Qtc2VjcmV0LWtleS1tb2R1bGUtdGVzdC1zZWNyZXQta2V5
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 1
+  kafka:
+    consumer:
+      group-id: module-test

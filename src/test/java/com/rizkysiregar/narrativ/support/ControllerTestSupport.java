@@ -1,10 +1,11 @@
 package com.rizkysiregar.narrativ.support;
 
-import com.rizkysiregar.narrativ.adviser.CustomResponseAdvise;
-import com.rizkysiregar.narrativ.adviser.RestErrorHandlerControllerAdviser;
-import com.rizkysiregar.narrativ.model.UserPrincipal;
-import com.rizkysiregar.narrativ.model.entity.UserEntity;
-import com.rizkysiregar.narrativ.model.enums.Role;
+import com.rizkysiregar.narrativ.identity.internal.UserPrincipals;
+import com.rizkysiregar.narrativ.common.web.CustomResponseAdvise;
+import com.rizkysiregar.narrativ.common.web.RestErrorHandlerControllerAdviser;
+import com.rizkysiregar.narrativ.common.security.UserPrincipal;
+import com.rizkysiregar.narrativ.user.entity.UserEntity;
+import com.rizkysiregar.narrativ.user.Role;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,7 +39,7 @@ public final class ControllerTestSupport {
         user.setId(userId);
         user.setUsername("user-" + userId.toString().substring(0, 8));
         user.setRole(role);
-        UserPrincipal principal = new UserPrincipal(user);
+        UserPrincipal principal = UserPrincipals.from(user);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
         return principal;

@@ -1,0 +1,13 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.parameter`
+|Spring components
+|_Services_
+
+* `c.r.n.p.FeatureFlagService`
+* `c.r.n.p.ParameterQueries` (via `c.r.n.p.internal.ParameterQueriesImpl`)
+|Bean references
+|* `c.r.n.c.util.RedisUtil` (in Common)
+* `c.r.n.a.AuditLogService` (in Audit)
+|===

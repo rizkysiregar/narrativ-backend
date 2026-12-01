@@ -1,0 +1,18 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.rizkysiregar.narrativ.post`
+|Spring components
+|_Services_
+
+* `c.r.n.p.PostCommands` (via `c.r.n.p.internal.PostCommandsImpl`)
+* `c.r.n.p.PostQueries` (via `c.r.n.p.internal.PostQueriesImpl`)
+|Bean references
+|* `c.r.n.s.FileStorageService` (in Object storage)
+* `c.r.n.u.UserQueries` (in User)
+|Aggregate roots
+|* `c.r.n.p.entity.PostEntity`
+* `c.r.n.p.entity.PostMediaEntity`
+|Events listened to
+|* `c.r.n.u.events.UserDeleted` 
+|===

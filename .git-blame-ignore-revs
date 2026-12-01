@@ -1,0 +1,59 @@
+# Commits that only move or rename code (no behaviour change), hidden from `git blame`.
+# GitHub reads this file automatically; locally run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Add the full hash of every pure-move commit of the Spring Modulith migration (docs/modulith-migration.md, Phase 1),
+# one per line, with a comment saying what moved.
+
+# Phase 1, module common: shared kernel classes moved into common
+6ce6db84024e7ec0cc1c8d89bc7acf9ee709daef
+
+# Phase 1, module legal
+12f331fffb47688e7dc47c156526527ff739cd92
+
+# Phase 1, module email
+a15432834e4a7b85ba1f3a91841f9892f4a4aa2a
+
+# Phase 1, module storage
+6eaa1df0e7db909a0d4bcf06eed30d2672365b44
+
+# Phase 1, module audit
+c2d8723d9cbece1d4f115718af704f0b8ff82f71
+
+# Phase 1, module parameter
+1da59f7efb92c4701adb62ca92b6cdff7421eb6d
+
+# Phase 1, module chat
+c0d4295f8035d7305f1a7b218c830a6cfba49db4
+
+# Phase 1, module metrics
+af27b65e0f62e62e2841b3d5dc76b449d1c12188
+
+# Phase 1, module social
+c35ba002517f1b343a14148d745dbd7b657dbef3
+
+# Phase 1, module user
+daa51e2de392356be6dc43dd563ac8d323ceaf82
+
+# Phase 1, module identity
+5981f8165af1e4eed5684ad1e8ca4b0aa63442e3
+
+# Phase 1, module post
+9140bcffe11a0eb54b4602f4a27fbf7db2e5c193
+
+# Phase 1, module engagement
+a13e4e199bcf99a66d93bfe9a368d81810a58f80
+
+# Phase 1, module feed
+d849a033bf270f441032c757229a55aaa98a556c
+
+# Phase 1, module notification
+c7b573353e922be094e544e5cd8ab20a19b5a2dc
+
+# Phase 1, module moderation
+ac600e31488107e73b1e65a0e3c2d5eb65f7fe2f
+
+# Phase 1 close: OpenApiResponseEnvelopeTest moved to common.web
+bb5f88429cf7773dd08d228aabb1dd70cc5ece62
+
+# Phase 1 cleanup: imports of the own package removed
+
