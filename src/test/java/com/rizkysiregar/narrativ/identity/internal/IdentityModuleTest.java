@@ -6,7 +6,7 @@ import com.rizkysiregar.narrativ.common.security.RateLimitFilter;
 import com.rizkysiregar.narrativ.common.security.AppCheckFilter;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.audit.AuditLogService;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.storage.FileStorageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,7 +60,7 @@ class IdentityModuleTest {
     @MockitoBean
     AuditLogService auditLogService;
     @MockitoBean
-    IEmailService iEmailService;
+    EmailDispatcher emailDispatcher;
     @MockitoBean
     FileStorageService fileStorageService;
     // @@MOCKS@@

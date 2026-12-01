@@ -3,7 +3,7 @@
 |Base package
 |`com.rizkysiregar.narrativ.email`
 |Spring components
-|_Services_
-
-* `c.r.n.e.IEmailService` (via `c.r.n.e.internal.EmailService`)
+|* `c.r.n.e.EmailDispatcher` (via `c.r.n.e.internal.RabbitEmailDispatcher`)
+|Bean references
+|* `c.r.n.c.messaging.EventDeduplicator` (in Common)
 |===

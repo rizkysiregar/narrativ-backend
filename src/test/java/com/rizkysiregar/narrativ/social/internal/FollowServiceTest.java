@@ -240,9 +240,20 @@ class FollowServiceTest {
     @Test
     void unfollowIsAnnouncedSoTheInboxDropsTheRow() {
         activeUsers();
+        when(followRepository.deleteByFollowerIdAndFollowedId(requesterId, targetId)).thenReturn(1);
 
         followService.unfollow(targetId, requesterId);
 
         verify(events).publishEvent(new UserUnfollowed(requesterId, targetId));
+    }
+
+    @Test
+    void unfollowingSomeoneYouDoNotFollowAnnouncesNothing() {
+        activeUsers();
+        when(followRepository.deleteByFollowerIdAndFollowedId(requesterId, targetId)).thenReturn(0);
+
+        followService.unfollow(targetId, requesterId);
+
+        verifyNoInteractions(events);
     }
 }

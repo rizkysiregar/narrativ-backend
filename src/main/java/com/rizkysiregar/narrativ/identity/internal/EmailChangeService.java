@@ -1,11 +1,12 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
+import java.time.Duration;
 import com.rizkysiregar.narrativ.common.constant.Constants;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.UserAccounts;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.common.util.AfterCommit;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import com.rizkysiregar.narrativ.common.util.EmailNormalizer;
@@ -42,15 +43,15 @@ public class EmailChangeService {
 
     private final UserAccounts userAccounts;
     private final AuthService authService;
-    private final IEmailService emailService;
+    private final EmailDispatcher emailDispatcher;
     private final RedisUtil redisUtil;
     private final OtpChallenge challenge;
 
-    public EmailChangeService(UserAccounts userAccounts, AuthService authService, IEmailService emailService,
+    public EmailChangeService(UserAccounts userAccounts, AuthService authService, EmailDispatcher emailDispatcher,
                               RedisUtil redisUtil) {
         this.userAccounts = userAccounts;
         this.authService = authService;
-        this.emailService = emailService;
+        this.emailDispatcher = emailDispatcher;
         this.redisUtil = redisUtil;
         this.challenge = new OtpChallenge(redisUtil, "email_change_otp", OTP_TTL_SECONDS);
     }
@@ -70,10 +71,12 @@ public class EmailChangeService {
         }
 
         String otp = OtpChallenge.generateOtp();
-        if (!emailService.sendOtpEmail(email, otp)) {
+        try {
+            emailDispatcher.sendOtp(email, otp, Duration.ofSeconds(OTP_TTL_SECONDS));
+        } catch (BusinessException e) {
             log.error("EMAIL.CHANGE.OTP.SEND.FAILED userId={} email={}", userId, EmailMasking.maskEmail(email));
-            redisUtil.delete(cooldownKey); // nothing was sent, so the user may try again right away
-            throw new BusinessException(GlobalMessage.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR);
+            redisUtil.delete(cooldownKey); // nothing was published, so the user may try again right away
+            throw e;
         }
         challenge.store(key, otp);
         log.info("EMAIL.CHANGE.OTP.SENT userId={} email={}", userId, EmailMasking.maskEmail(email));
@@ -107,7 +110,7 @@ public class EmailChangeService {
         LoginResponse session = authService.startSession(user);
 
         String changedAt = CHANGED_AT.format(ZonedDateTime.now(Constants.ADMIN_ZONE));
-        AfterCommit.run("notify old address of email change " + userId, () -> emailService.sendEmailTemplate(previous,
+        AfterCommit.run("notify old address of email change " + userId, () -> emailDispatcher.sendTemplate(previous,
                 "Your Narrativ email was changed / Email Narrativ Anda telah diubah",
                 "email-changed",
                 Map.of("username", user.getUsername(),

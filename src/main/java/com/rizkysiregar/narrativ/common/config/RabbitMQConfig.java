@@ -22,7 +22,7 @@ public class RabbitMQConfig {
 
     // --- Queues ---
     public static final String NOTIFICATION_QUEUE = "notification.queue";
-    public static final String EMAIL_QUEUE = "email.queue";
+    public static final String EMAIL_SEND_QUEUE = "email.send.queue";
     public static final String COMMENT_REPLY_QUEUE = "comment.reply.queue";
     public static final String POST_LIKED_QUEUE = "post.liked.queue";
     public static final String ACTIVITY_QUEUE = "activity.queue";
@@ -32,7 +32,7 @@ public class RabbitMQConfig {
 
     // --- Dead letter queues ---
     public static final String NOTIFICATION_DLQ = "notification.dlq";
-    public static final String EMAIL_DLQ = "email.dlq";
+    public static final String EMAIL_SEND_DLQ = "email.send.dlq";
     public static final String COMMENT_REPLY_DLQ = "comment.reply.dlq";
     public static final String POST_LIKED_DLQ = "post.liked.dlq";
     public static final String ACTIVITY_DLQ = "activity.dlq";
@@ -42,6 +42,7 @@ public class RabbitMQConfig {
 
     // --- Routing keys ---
     public static final String POST_CREATED_ROUTING_KEY = "post.created";
+    public static final String EMAIL_REQUESTED_ROUTING_KEY = "email.requested";
     public static final String COMMENT_REPLIED_ROUTING_KEY = "comment.replied";
     public static final String POST_LIKED_ROUTING_KEY = "post.liked";
     public static final String ACTIVITY_ROUTING_KEY = "activity.created";
@@ -130,34 +131,35 @@ public class RabbitMQConfig {
                 .with(NOTIFICATION_DLQ);
     }
 
-    // --- Email ---
+    // --- Email (OTPs and notices, sent by the email module) ---
+    // new names on purpose: the old email.queue was bound to post.created and may still be in the broker
     @Bean
-    public Queue emailQueue() {
-        return QueueBuilder.durable(EMAIL_QUEUE)
+    public Queue emailSendQueue() {
+        return QueueBuilder.durable(EMAIL_SEND_QUEUE)
                 .withArgument("x-dead-letter-exchange", DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", EMAIL_DLQ)
+                .withArgument("x-dead-letter-routing-key", EMAIL_SEND_DLQ)
                 .build();
     }
 
     @Bean
-    public Binding emailBinding() {
+    public Binding emailSendBinding() {
         return BindingBuilder
-                .bind(emailQueue())
+                .bind(emailSendQueue())
                 .to(postExchange())
-                .with(POST_CREATED_ROUTING_KEY);
+                .with(EMAIL_REQUESTED_ROUTING_KEY);
     }
 
     @Bean
-    public Queue emailDlq() {
-        return QueueBuilder.durable(EMAIL_DLQ).build();
+    public Queue emailSendDlq() {
+        return QueueBuilder.durable(EMAIL_SEND_DLQ).build();
     }
 
     @Bean
-    public Binding emailDlqBinding() {
+    public Binding emailSendDlqBinding() {
         return BindingBuilder
-                .bind(emailDlq())
+                .bind(emailSendDlq())
                 .to(deadLetterExchange())
-                .with(EMAIL_DLQ);
+                .with(EMAIL_SEND_DLQ);
     }
 
     // --- Post liked (push to the post owner) ---

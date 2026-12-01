@@ -1,10 +1,11 @@
 package com.rizkysiregar.narrativ.identity.internal;
 
+import java.time.Duration;
 import com.rizkysiregar.narrativ.common.util.RedisUtil;
 import com.rizkysiregar.narrativ.common.constant.GlobalMessage;
 import com.rizkysiregar.narrativ.common.exception.BusinessException;
 import com.rizkysiregar.narrativ.user.UserAccounts;
-import com.rizkysiregar.narrativ.email.IEmailService;
+import com.rizkysiregar.narrativ.email.EmailDispatcher;
 import com.rizkysiregar.narrativ.common.util.EmailMasking;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -16,7 +17,7 @@ import java.util.UUID;
 @Service
 public class OtpService implements IOtpService {
 
-    private final IEmailService emailService;
+    private final EmailDispatcher emailDispatcher;
     private final UserAccounts userAccounts;
     private final RedisUtil redisUtil;
 
@@ -24,8 +25,8 @@ public class OtpService implements IOtpService {
 
     private final OtpChallenge challenge;
 
-    public OtpService(IEmailService emailService, UserAccounts userAccounts, RedisUtil redisUtil) {
-        this.emailService = emailService;
+    public OtpService(EmailDispatcher emailDispatcher, UserAccounts userAccounts, RedisUtil redisUtil) {
+        this.emailDispatcher = emailDispatcher;
         this.userAccounts = userAccounts;
         this.redisUtil = redisUtil;
         this.challenge = new OtpChallenge(redisUtil, "otp", OTP_TTL_SECONDS);
@@ -46,11 +47,8 @@ public class OtpService implements IOtpService {
         // asking again or guessing it behaves exactly the same (too many requests, wrong code, lock after 5 guesses).
         boolean registered = userAccounts.findByEmail(email).filter(user -> !user.isDeleted()).isPresent();
         if (registered) {
-            boolean sendStatus = emailService.sendOtpEmail(email, otp);
-            if (!sendStatus) {
-                log.error("OTP.SEND.FAILED email={}", EmailMasking.maskEmail(email));
-                throw new BusinessException(GlobalMessage.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR);
-            }
+            // throws when the mail event cannot be published; nothing is stored then, so the user may ask again
+            emailDispatcher.sendOtp(email, otp, Duration.ofSeconds(OTP_TTL_SECONDS));
         } else {
             log.debug("OTP.REQUEST.IGNORED reason=no_account email={}", EmailMasking.maskEmail(email));
         }

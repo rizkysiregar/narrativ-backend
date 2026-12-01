@@ -41,7 +41,7 @@ class NotificationModuleTest {
     @MockitoBean
     com.rizkysiregar.narrativ.audit.AuditLogService auditLogService;
     @MockitoBean
-    com.rizkysiregar.narrativ.email.IEmailService emailService;
+    com.rizkysiregar.narrativ.email.EmailDispatcher emailDispatcher;
     @MockitoBean
     com.rizkysiregar.narrativ.user.CredentialsPort credentialsPort;
     @MockitoBean

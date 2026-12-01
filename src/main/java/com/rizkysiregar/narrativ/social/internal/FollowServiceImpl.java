@@ -51,8 +51,11 @@ public class FollowServiceImpl implements FollowService {
     @Transactional
     public Operation unfollow(UUID userId, UUID requesterId) {
         requireActiveUsers(userId, requesterId);
-        followRepository.deleteByFollowerIdAndFollowedId(requesterId, userId);
-        events.publishEvent(new UserUnfollowed(requesterId, userId));
+        int removed = followRepository.deleteByFollowerIdAndFollowedId(requesterId, userId);
+        // only a follow that was really removed is announced, like follow() does for an added one
+        if (removed > 0) {
+            events.publishEvent(new UserUnfollowed(requesterId, userId));
+        }
         return Operation.DELETED;
     }
 

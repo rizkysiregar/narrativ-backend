@@ -12,7 +12,7 @@
 * `c.r.n.p.PostQueries` (in Post)
 * `c.r.n.c.messaging.EventDeduplicator` (in Common)
 * `c.r.n.a.AuditLogService` (in Audit)
-* `c.r.n.e.IEmailService` (in E-mail)
+* `c.r.n.e.EmailDispatcher` (in E-mail)
 * `c.r.n.p.FeatureFlagService` (in Parameters)
 * `c.r.n.s.BlockQueries` (in Social)
 * `c.r.n.s.FileStorageService` (in Object storage)

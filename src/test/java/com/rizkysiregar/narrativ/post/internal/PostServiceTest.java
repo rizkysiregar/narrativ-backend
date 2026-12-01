@@ -16,9 +16,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -43,6 +45,9 @@ public class PostServiceTest {
     private FileStorageService fileStorageService;
     @Mock
     private PostEventPublisher postEventPublisher;
+
+    @Spy
+    private Clock clock = Clock.systemDefaultZone();
 
     @InjectMocks
     private PostServiceImpl postService;
@@ -119,6 +124,19 @@ public class PostServiceTest {
         // a video's POST form is capped at 50 MB by storage itself
         verify(fileStorageService).getPresignUploadForm(response.getObjectKey(), "video/mp4", 50L * 1024 * 1024);
         verify(fileStorageService).getPresignUploadUrl(eq(response.getObjectKey()), eq("video/mp4"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"image/avif", "image/svg+xml", "image/heic", "image/", "text/html"})
+    void createUploadUrl_refusesATypeThatAPostCouldNotUseAnyway(String contentType) {
+        UUID userId = UUID.randomUUID();
+        when(userQueries.findActiveById(userId)).thenReturn(Optional.of(author(userId)));
+
+        BusinessException e = assertThrows(BusinessException.class, () -> postService.createUploadUrl(
+                userId, CreatePostUploadUrlRequest.builder().contentType(contentType).build()));
+
+        assertEquals(HttpStatus.BAD_REQUEST, e.getHttpStatus());
+        verifyNoInteractions(fileStorageService);
     }
 
     @Test
@@ -240,10 +258,9 @@ public class PostServiceTest {
         assertEquals(List.of(MediaType.IMAGE, MediaType.VIDEO, MediaType.VIDEO),
                 saved.getValue().stream().map(PostMediaEntity::getMediaType).toList());
         verify(postEventPublisher, times(2)).publishVideoThumbnailRequested(any());
-        // no caption: the email gets a title that says what the post holds
         ArgumentCaptor<PostCreatedEvent> created = ArgumentCaptor.forClass(PostCreatedEvent.class);
         verify(postEventPublisher).publishPostCreatedEvent(created.capture());
-        assertEquals("Untitled post (3 media)", created.getValue().getEmailProps().get("postTitle"));
+        assertEquals(3, created.getValue().getMediaCount());
     }
 
     @Test

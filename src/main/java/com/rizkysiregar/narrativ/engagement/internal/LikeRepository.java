@@ -2,8 +2,6 @@ package com.rizkysiregar.narrativ.engagement.internal;
 
 import com.rizkysiregar.narrativ.post.PostAuthorRef;
 import com.rizkysiregar.narrativ.post.PostCountDTO;
-import com.rizkysiregar.narrativ.post.entity.PostEntity;
-import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -52,8 +50,4 @@ public interface LikeRepository extends JpaRepository<LikeEntity, UUID> {
     @Modifying
     @Query("DELETE FROM LikeEntity l WHERE l.user.id = :userId AND l.post.id = :postId")
     int deleteDirectly(UUID userId, UUID postId);
-
-    UUID user(UserEntity user);
-
-    UUID post(PostEntity post);
 }
