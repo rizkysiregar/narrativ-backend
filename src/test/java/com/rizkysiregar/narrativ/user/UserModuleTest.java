@@ -7,6 +7,7 @@ import com.rizkysiregar.narrativ.storage.FileStorageService;
 import com.rizkysiregar.narrativ.support.ModuleTest;
 import com.rizkysiregar.narrativ.user.entity.UserEntity;
 import com.rizkysiregar.narrativ.user.internal.DeleteAccountRequest;
+import com.rizkysiregar.narrativ.user.internal.UpdateMyUserRequest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -171,6 +172,28 @@ class UserModuleTest {
         assertThat(count("SELECT count(*) FROM user_blocks WHERE blocker_id = ?", ids[0])).isZero();
         // the files go after the commit
         verify(fileStorageService).deleteObject("ani/POST_FEED/a.jpg");
+    }
+
+    @Test
+    void theBioIsStoredTrimmedClearedAndErasedWithTheAccount() {
+        UUID id = scenario()[0];
+        java.util.function.Supplier<String> bio = () -> jdbc.queryForObject("SELECT bio FROM users WHERE id = ?", String.class, id);
+
+        users.updateMyProfile(id, new UpdateMyUserRequest(null, null, null, null, null, "  Penulis kopi  "));
+        assertThat(bio.get()).isEqualTo("Penulis kopi");
+
+        users.updateMyProfile(id, new UpdateMyUserRequest(null, null, null, null, null, "x".repeat(160)));
+        assertThat(bio.get()).hasSize(160);
+
+        users.updateMyProfile(id, new UpdateMyUserRequest(null, null, "Anita", null, null, null));
+        assertThat(bio.get()).hasSize(160); // not sent: unchanged
+
+        users.updateMyProfile(id, new UpdateMyUserRequest(null, null, null, null, null, " "));
+        assertThat(bio.get()).isNull();
+
+        users.updateMyProfile(id, new UpdateMyUserRequest(null, null, null, null, null, "private words"));
+        users.deleteMyAccount(id, new DeleteAccountRequest("secret", null));
+        assertThat(bio.get()).isNull();
     }
 
     @Test

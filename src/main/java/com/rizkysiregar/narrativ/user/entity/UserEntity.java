@@ -56,6 +56,10 @@ public class UserEntity {
 
     private String profileImage;
 
+    @Column(length = 160)
+    @Size(max = 160, message = "{validation.bio.size}")
+    private String bio; // null when the user wrote none
+
     @Column(name = "google_id", unique = true)
     private String googleId; // null for regular username/password
 

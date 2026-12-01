@@ -21,6 +21,10 @@ public record UpdateMyUserRequest(
 
         @Pattern(regexp = "^[0-9]+$", message = "{validation.phone.digits}")
         @Size(min = 10, max = 13, message = "{validation.phone.size}")
-        String phoneNumber
+        String phoneNumber,
+
+        // null leaves the bio as it is, an empty or blank text removes it
+        @Size(max = 160, message = "{validation.bio.size}")
+        String bio
 ) {
 }

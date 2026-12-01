@@ -15,6 +15,7 @@ public record AdminUserDetailDTO(
         String fullName,
         String phoneNumber,
         String profileImageUrl,
+        String bio,
         Role role,
         boolean deleted,
         UserStatus status,
@@ -28,7 +29,7 @@ public record AdminUserDetailDTO(
     public record Stats(long postCount, long commentCount, long followerCount, long followingCount) {}
 
     public AdminUserDetailDTO withProfileImageUrl(String url) {
-        return new AdminUserDetailDTO(id, username, email, firstName, lastName, fullName, phoneNumber, url, role,
+        return new AdminUserDetailDTO(id, username, email, firstName, lastName, fullName, phoneNumber, url, bio, role,
                 deleted, status, bannedAt, bannedBy, banReason, seeded, stats);
     }
 
@@ -46,6 +47,7 @@ public record AdminUserDetailDTO(
                 userEntity.getFirstName() + " " + userEntity.getLastName(),
                 userEntity.getPhoneNumber(),
                 userEntity.getProfileImage(),
+                userEntity.getBio(),
                 userEntity.getRole(),
                 userEntity.isDeleted(),
                 userEntity.getStatus(),

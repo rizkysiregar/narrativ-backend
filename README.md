@@ -39,7 +39,8 @@ client) and [narrativ-media-worker](https://github.com/rizkysiregar/narrativ-med
 
 - **Authentication**: register with an email OTP, log in with email/password or Google, refresh tokens, log out,
   forgot/reset password via OTP.
-- **Account**: view and edit your profile, upload/replace/remove a profile image, delete your account (password
+- **Account**: view and edit your profile (name, phone and a bio of up to 160 characters, shown on your public
+  profile; an empty bio removes it), upload/replace/remove a profile image, delete your account (password
   confirmation).
 - **Posts and feed**: create a post with up to 5 media (presigned upload URL per media), delete your own post, global
   home feed, following feed, a user's posts, open one post by id (the old explore feed stays for installed Android builds).
